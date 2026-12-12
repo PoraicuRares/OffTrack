@@ -45,4 +45,15 @@ class GuardStoreTest {
         assertEquals(15 * minute, store().takeFinished(20 * minute))
         assertNull(store().takeFinished(21 * minute))
     }
+
+    @Test
+    fun finishingEndsItNowAndItSettlesOnce() {
+        store().start(60, now = 0)
+        store().finish(now = 5 * minute)
+        assertEquals(0L, store().until(5 * minute))
+        assertEquals(5 * minute, store().takeFinished(5 * minute))
+        assertNull(store().takeFinished(5 * minute))
+        store().finish(now = 6 * minute) // nothing running: nothing changes
+        assertEquals(0L, saved)
+    }
 }

@@ -14,6 +14,8 @@ declare global {
             startGuard?: (minutes: number) => void;
             /** When the running "Paza" ends, epoch ms; 0 = none. */
             guardUntil?: () => number;
+            /** Dev only: ends the running guard now (it then counts as a good decision). */
+            stopGuard?: () => void;
         };
     }
 }
