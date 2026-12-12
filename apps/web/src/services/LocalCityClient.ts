@@ -37,6 +37,15 @@ export class LocalCityClient implements CityClient {
     return () => void set.delete(onMessage);
   }
 
+  setPoints(userId: string, points: number): void {
+    const state = this.city(userId).toState();
+    const next = Math.max(0, Math.min(Math.floor(points), state.buildings_total * this.config.pointsPerRuin));
+    if (next === state.points) return;
+    const before = this.view(userId);
+    this.cities.set(userId, City.fromState({ ...state, points: next }, this.config));
+    this.publish(userId, before);
+  }
+
   async simulate(userId: string, profile: DemoProfile, days: number, durationSec: number): Promise<void> {
     const run = this.cancel(userId);
     const now = new Date();

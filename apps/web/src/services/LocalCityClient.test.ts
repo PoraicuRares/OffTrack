@@ -37,6 +37,18 @@ describe("LocalCityClient", () => {
     expect(messages).toContainEqual({ type: "event", data: { kind: "ruin", text: "O clădire s-a prăbușit" } });
   });
 
+  it("takes its points from outside and ruins buildings", async () => {
+    const client = new LocalCityClient();
+    const messages = watch(client);
+    client.setPoints(user, 25);
+    expect(await client.getCity(user)).toMatchObject({ points: 25, ruins: 2 });
+    expect(messages).toContainEqual({ type: "event", data: { kind: "ruin", text: "O clădire s-a prăbușit" } });
+    client.setPoints(user, 9999);
+    expect(await client.getCity(user)).toMatchObject({ points: 60, ruins: 6 });
+    client.setPoints(user, 0);
+    expect(await client.getCity(user)).toMatchObject({ points: 0, ruins: 0 });
+  });
+
   it("reset gives a fresh city", async () => {
     const client = new LocalCityClient();
     await client.decision(user, "drift20");
