@@ -8,9 +8,9 @@ the §14 names and test with small fakes inside `apps/server/test/`.
 **Rules:** no city math here — only calls into `@busola/engine`. zod at every edge. Errors via one middleware.
 
 ## M1 — Skeleton
-- [ ] `container.ts` (manual DI), `SystemClock`, `JsonFileStore` (data/db.json, debounced 500 ms, zod-validated load)
-- [ ] `GET /api/health`, `POST /api/users`, seed user `demo`, `errorMiddleware`
-- [ ] Serve `apps/web/dist` at `/` with SPA fallback when it exists; CORS open; `0.0.0.0:${PORT ?? 3000}`
+- [x] `container.ts` (manual DI), `SystemClock`, `JsonFileStore` (data/db.json, debounced 500 ms, zod-validated load)
+- [x] `GET /api/health`, `POST /api/users`, seed user `demo`, `errorMiddleware`
+- [x] Serve `apps/web/dist` at `/` with SPA fallback when it exists; CORS open; `0.0.0.0:${PORT ?? 3000}`
 
 ## M2 — City and sessions
 - [ ] `CityService`, `GET /api/users/:id/city`, `POST /api/sessions`, `GET /api/users/:id/sessions?day=`
