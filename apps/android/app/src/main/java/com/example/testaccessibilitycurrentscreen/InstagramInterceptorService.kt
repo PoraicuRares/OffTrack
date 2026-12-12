@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -18,6 +19,7 @@ import androidx.core.content.ContextCompat
 /**
  * Records how long the user stays in Instagram Reels. After [INTERVENTION_AFTER_MS] in one visit it asks
  * "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm" covers Reels until they leave Instagram.
+ * A reel opened from a DM is left alone until the user swipes to another one ([ReelsEntryClassifier]).
  * Non-Instagram foreground changes are needed to detect when the Reels session (and calm mode) ends.
  */
 class InstagramInterceptorService : AccessibilityService() {
@@ -26,6 +28,8 @@ class InstagramInterceptorService : AccessibilityService() {
     private var lastNotifiedAt = 0L
     private var calmOn = false
     private var ignoreReelsUntil = 0L
+    private val entry = ReelsEntryClassifier()
+    private var lastLoggedScreen: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val overlays by lazy { Overlays(this) }
 
@@ -59,31 +63,88 @@ class InstagramInterceptorService : AccessibilityService() {
         if (packageName != INSTAGRAM_PACKAGE) {
             // Our own overlays are windows of this package: they must not look like leaving Instagram.
             if (packageName == this.packageName && (overlays.interventionShowing || overlays.calmShowing)) return
+            // The keyboard opens over Instagram: typing a message is not leaving it.
+            if (packageName == keyboardPackage()) return
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 exitReels()
                 // The status bar and notification shade are not "leaving Instagram".
-                if (packageName != SYSTEM_UI_PACKAGE) calmOn = false
+                if (packageName != SYSTEM_UI_PACKAGE) {
+                    entry.onScreen(Screen.OTHER_APP, calmOn)
+                    calmOn = false
+                }
             }
             return
         }
 
         if (isClipsTabClick(event)) {
+            entry.onScreen(Screen.REELS_TAB, calmOn)
             enterReels("Reels tab pressed")
             return
         }
 
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-            event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+            event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
+            event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED
         ) {
             return
         }
 
         val root = rootInActiveWindow ?: return
-        when {
-            isTabSelected(root, CLIPS_TAB_ID) -> enterReels("Reels screen open")
-            OTHER_TAB_IDS.any { isTabSelected(root, it) } -> exitReels()
+        // A dialog or another app's window can be the active one: it says nothing about the screen below.
+        if (root.packageName?.toString() != INSTAGRAM_PACKAGE) return
+
+        val screen = screenOf(root)
+        // Exactly one author visible: mid-swipe there are two, and then the reel is not known yet.
+        // shortcut: two reels in a row by one author look like one; use the pager position if that matters.
+        val reel = if (screen == Screen.DM_REEL_VIEWER) {
+            visibleNodes(root, REEL_AUTHOR_ID).singleOrNull()?.text?.toString()
+        } else {
+            null
+        }
+        logScreen(root, screen, reel)
+        if (screen == null) return
+
+        when (entry.onScreen(screen, calmOn, reel)) {
+            Verdict.NOT_COUNTED -> exitReels()
+            Verdict.COUNT, Verdict.COVER -> enterReels("Reels screen open")
         }
     }
+
+    /** null = not recognised (comments, share sheet, loading): keep things as they are. */
+    private fun screenOf(root: AccessibilityNodeInfo): Screen? {
+        if (isTabSelected(root, CLIPS_TAB_ID)) return Screen.REELS_TAB
+
+        val inViewer = entry.screen == Screen.DM_REEL_VIEWER
+        if (visibleNodes(root, REEL_VIEWER_ID).isNotEmpty()) {
+            // Reels opened elsewhere (profile, search) use the same viewer: only the DM ones are handled.
+            val fromDm = inViewer || entry.screen == Screen.DM_THREAD || isTabSelected(root, DIRECT_TAB_ID)
+            return if (fromDm) Screen.DM_REEL_VIEWER else null
+        }
+        return when {
+            visibleNodes(root, DM_COMPOSER_ID).isNotEmpty() -> Screen.DM_THREAD
+            OTHER_TAB_IDS.any { isTabSelected(root, it) } -> Screen.OTHER_TAB
+            // The viewer is gone, so the user went back to the conversation.
+            inViewer -> Screen.DM_THREAD
+            else -> null
+        }
+    }
+
+    private fun visibleNodes(root: AccessibilityNodeInfo, viewId: String): List<AccessibilityNodeInfo> =
+        root.findAccessibilityNodeInfosByViewId(viewId).orEmpty().filter { it.isVisibleToUser }
+
+    /** For `adb logcat -s InstagramInterceptor`: which screen was seen and which of our ids are on it. No texts. */
+    private fun logScreen(root: AccessibilityNodeInfo, screen: Screen?, reel: String?) {
+        val ids = (listOf(CLIPS_TAB_ID, DIRECT_TAB_ID, REEL_VIEWER_ID, REEL_AUTHOR_ID, DM_COMPOSER_ID))
+            .filter { visibleNodes(root, it).isNotEmpty() }
+            .joinToString { it.substringAfter('/') }
+        val line = "screen=$screen reel=${reel?.hashCode()} ids=$ids"
+        if (line == lastLoggedScreen) return
+        lastLoggedScreen = line
+        Log.d(TAG, line)
+    }
+
+    private fun keyboardPackage(): String? =
+        Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
 
     private fun enterReels(reason: String) {
         if (System.currentTimeMillis() < ignoreReelsUntil) return
@@ -141,7 +202,8 @@ class InstagramInterceptorService : AccessibilityService() {
 
     /** "Du-mă la mesaje": press Instagram's messages tab (the calm screen goes away when Reels are left). */
     private fun goToMessages() {
-        var node = rootInActiveWindow?.findAccessibilityNodeInfosByViewId(DIRECT_TAB_ID)?.firstOrNull()
+        // A tab hidden behind the reel viewer would take the click and change nothing: go back instead.
+        var node = rootInActiveWindow?.let { visibleNodes(it, DIRECT_TAB_ID).firstOrNull() }
         while (node != null && !node.isClickable) node = node.parent
         val clicked = node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         if (!clicked) performGlobalAction(GLOBAL_ACTION_BACK)
@@ -221,6 +283,11 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val NOTIFY_COOLDOWN_MS = 1000L
         private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         private const val DIRECT_TAB_ID = "$INSTAGRAM_PACKAGE:id/direct_tab"
+        // TODO: not verified on a real device (ARCHITECTURE §7: check with `adb shell uiautomator dump`).
+        private const val REEL_VIEWER_ID = "$INSTAGRAM_PACKAGE:id/clips_viewer_view_pager"
+        private const val REEL_AUTHOR_ID = "$INSTAGRAM_PACKAGE:id/clips_author_username"
+        private const val DM_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/row_thread_composer_edittext"
+
         private const val DECISION_LEAVE = "leave"
         private const val DECISION_CALM = "calm"
         private const val INTERVENTION_AFTER_MS = 75_000L // ARCHITECTURE §7: drift after 75 s on Reels
