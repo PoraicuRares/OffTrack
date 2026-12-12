@@ -25,7 +25,7 @@ import androidx.core.content.ContextCompat
  * the notification shade, the keyboard and our own card open over it without splitting it ([VisitWindowRules]);
  * another app, leaving Reels, or a locked phone ends it.
  * After [INTERVENTION_AFTER_MS] in one visit it asks "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm"
- * covers Reels until they leave Instagram. What counts, and the warning on the way out of messages, is decided by
+ * covers the feed and Reels until they leave Instagram. What counts, and the warning on the way out of messages, is decided by
  * [ReelsEntryClassifier].
  */
 class InstagramInterceptorService : AccessibilityService() {
@@ -278,7 +278,7 @@ class InstagramInterceptorService : AccessibilityService() {
     private fun enterReels(reason: String) {
         if (System.currentTimeMillis() < ignoreReelsUntil) return
         if (calmOn) {
-            // Calm mode: Reels are covered and no time is recorded.
+            // Calm mode: the screen is covered and no time is recorded.
             if (!overlays.calmShowing) overlays.showCalm({ goToMessages() }, { leaveInstagram() })
             return
         }
@@ -315,7 +315,7 @@ class InstagramInterceptorService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
-    /** "Mod calm": the visit ends, Reels are covered until the user leaves Instagram. */
+    /** "Mod calm": the visit ends, the feed and Reels are covered until the user leaves Instagram. */
     private fun answerCalm() {
         DecisionStore.add(this, DECISION_CALM)
         calmOn = true
@@ -324,8 +324,7 @@ class InstagramInterceptorService : AccessibilityService() {
         entry.stopCounting()
         overlays.hideWarning()
         closeSession()
-        // The card can also come up on the feed (after messages): there is no reel to cover there.
-        if (entry.screen in REEL_SCREENS) {
+        if (entry.screen in COVERED_SCREENS) {
             overlays.showCalm({ goToMessages() }, { leaveInstagram() })
         }
     }
@@ -452,7 +451,7 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val COMMENT_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/layout_comment_thread_edittext_multiline"
         private const val CHECK_DELAY_MS = 100L
 
-        private val REEL_SCREENS = setOf(Screen.REELS_TAB, Screen.REELS_VIEWER, Screen.DM_REEL_VIEWER)
+        private val COVERED_SCREENS = setOf(Screen.FEED, Screen.REELS_TAB, Screen.REELS_VIEWER, Screen.DM_REEL_VIEWER)
 
         private val TAB_SCREENS = mapOf(
             "$INSTAGRAM_PACKAGE:id/feed_tab" to Screen.FEED,

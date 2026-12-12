@@ -28,7 +28,7 @@ Notes:
    included**, until the user is back in messages or leaves Instagram (lock and "Gata, ies" end it too). The 10 s
    card follows. No new warning until the user has been in messages again.
    A DM reel is still free only for the first one: after a swipe to another it counts.
-3. **Calm mode**: the Reels tab and reels outside messages are covered until the user leaves Instagram. The DM
+3. **Calm mode**: the feed, the Reels tab and reels outside messages are covered until the user leaves Instagram. The DM
    list, chats and the first DM reel are free; a swipe to another reel is covered (back in the chat the cover goes).
    No warning, no counting.
 
