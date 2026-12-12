@@ -78,7 +78,20 @@ class MainActivity : ComponentActivity() {
                 })
             }
         }
+        val decisions = JSONArray().apply {
+            DecisionStore.decisions(this@MainActivity).forEach { decision ->
+                put(JSONObject().apply {
+                    put("at", decision.at)
+                    put("kind", decision.kind)
+                })
+            }
+        }
         webView.post {
+            // Decisions first: the page counts both together.
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('busola-decisions', { detail: $decisions }))",
+                null
+            )
             webView.evaluateJavascript(
                 "window.dispatchEvent(new CustomEvent('reels-events', { detail: $payload }))",
                 null
@@ -90,6 +103,12 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun onAppReady() {
             runOnUiThread { pushEvents() }
+        }
+
+        /** The city's numbers, so the "Ai terminat?" card can say how long until the next building falls. */
+        @JavascriptInterface
+        fun onCityChanged(points: Int, buildings: Int) {
+            CityNumbers.save(this@MainActivity, points, buildings)
         }
     }
 
