@@ -4,6 +4,7 @@ import type { CityView } from "@busola/engine";
 import { islandRadius } from "../config";
 import { islandShape, ringsInUse } from "../plan/island";
 import { planDecor } from "../plan/decorPlan";
+import { LAGOON } from "../plan/archipelago";
 import { sceneStateFrom, type SceneState } from "../sceneState";
 import { Decor } from "./Decor";
 import { LampGlow } from "./LampGlow";
@@ -45,7 +46,7 @@ export function FriendIsland({ view, name, at, order, night, detailed, reduced, 
       }}
     >
       {/* Each lagoon a hair higher than the last, so overlapping lagoons never flicker. */}
-      <Terrain radius={radius} shape={shape} seed={view.user_id} reach={1.8} lift={0.03 + order * 0.012} />
+      <Terrain radius={radius} shape={shape} seed={view.user_id} reach={LAGOON} lift={0.03 + order * 0.012} />
       <Streets segments={streets} />
       <Decor items={decor} />
       {detailed && <LampGlow items={decor} scene={scene} />}
