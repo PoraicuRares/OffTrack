@@ -1,11 +1,11 @@
 import { DAY_START_HOUR, TZ } from "@busola/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
-import { MAX_SESSION_SEC, MIN_SESSION_SEC, nightSeconds, type Decision } from "./cityFromReels";
+import { GOOD_DAY_SEC, MAX_SESSION_SEC, MIN_SESSION_SEC, nightSeconds, type Decision } from "./cityFromReels";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 /** A day under this much Reels time is a good day (it keeps the streak going). */
-export const GOOD_DAY_SEC = 15 * 60;
+export { GOOD_DAY_SEC };
 
 const partsFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: TZ,

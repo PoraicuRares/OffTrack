@@ -7,7 +7,9 @@ import { DevTab } from "../dev/DevTab";
 import { currentSpeed, useDev } from "../dev/devStore";
 import { CityScene, sceneStateFrom } from "../scene";
 import { pickLine } from "../domain/townMessages";
+import { usePermissions, type Permissions } from "../hooks/usePermissions";
 import { useBusola } from "../state/useBusola";
+import { StartScreen } from "../ui/StartScreen";
 import { BuildingStory } from "../ui/BuildingStory";
 import { CityHud } from "../ui/CityHud";
 import { EventToast } from "../ui/EventToast";
@@ -63,6 +65,16 @@ export function MainPage() {
     window.addEventListener("busola-talk", onTalk);
     return () => window.removeEventListener("busola-talk", onTalk);
   }, []);
+  // The start screen: on the phone until Accessibility is on (or "Mai târziu"); the Dev tab can show a preview.
+  const permissions = usePermissions();
+  const [startDone, setStartDone] = useState(false);
+  const [preview, setPreview] = useState<Permissions | null>(null);
+  useEffect(() => {
+    const onStart = () => setPreview({ accessibility: false, notifications: false });
+    window.addEventListener("busola-start", onStart);
+    return () => window.removeEventListener("busola-start", onStart);
+  }, []);
+  const start = preview ?? (permissions && !startDone && !permissions.accessibility ? permissions : null);
   const slot: SlotView | undefined = selected === null ? undefined : view.slots[selected];
 
   return (
@@ -73,7 +85,7 @@ export function MainPage() {
 
       {tab === "city" && (
         <>
-          <CityHud busola={busola} speed={currentSpeed(dev)} night={scene.night > 0.5} showNext={!slot || slot.state === "empty"} />
+          <CityHud busola={busola} speed={currentSpeed(dev)} night={scene.night >= 1} showNext={!slot || slot.state === "empty"} />
           <EventToast event={busola.event} />
           {slot && slot.state !== "empty" && (
             <BuildingStory slot={slot} story={busola.stories.get(slot.index)} now={now} onClose={() => setSelected(null)} />
@@ -92,6 +104,16 @@ export function MainPage() {
       )}
 
       <TabBar tabs={TABS} active={tab} onChange={(t) => (setTab(t), setSelected(null))} />
+
+      {start && (
+        <StartScreen
+          permissions={start}
+          onOpen={(which) =>
+            preview ? setPreview({ ...preview, [which]: true }) : window.AndroidBridge?.openSettings?.(which)
+          }
+          onDone={() => (setPreview(null), setStartDone(true))}
+        />
+      )}
     </div>
   );
 }

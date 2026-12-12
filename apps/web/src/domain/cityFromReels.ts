@@ -1,8 +1,30 @@
-import { City, CityConfig, CityViewFactory, TZ, type SessionSummary, type SlotState } from "@busola/engine";
+import { City, CityConfig, CityViewFactory, DayBoundary, TZ, type SessionSummary, type SlotState } from "@busola/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
 
 /** A decision made on the phone ("Ai terminat?" / "Mod calm"); `at` is epoch ms. */
 export type Decision = { at: number; kind: "leave" | "calm" };
+
+/** A day under this much Reels time is a good day: the next morning the city is fully repaired. */
+export const GOOD_DAY_SEC = 15 * 60;
+
+/** Good decisions count at most once per this gap, so short visits cannot farm buildings. */
+export const DECISION_GAP_MS = 30 * 60_000;
+
+/** The decisions that count: the first one, then only those at least [DECISION_GAP_MS] after the last counted. */
+export function countedDecisions(decisions: readonly Decision[]): Decision[] {
+  const counted: Decision[] = [];
+  for (const d of [...decisions].sort((a, b) => a.at - b.at)) {
+    const last = counted[counted.length - 1];
+    if (!last || d.at - last.at >= DECISION_GAP_MS) counted.push(d);
+  }
+  return counted;
+}
+
+/** When the next good decision will count again (0 = now). */
+export function nextDecisionAt(decisions: readonly Decision[]): number {
+  const last = countedDecisions(decisions).pop();
+  return last ? last.at + DECISION_GAP_MS : 0;
+}
 
 /** Visits shorter than this are a glance, not Reels time. */
 export const MIN_SESSION_SEC = 10;
@@ -76,11 +98,30 @@ export const decisionSummary = (userId: string, decision: Decision): SessionSumm
  */
 export function replay(userId: string, sessions: SessionSummary[], nowMs: number, config = new CityConfig()): City {
   const ordered = [...sessions].sort((a, b) => a.started_at - b.started_at);
-  const city = ordered.reduce(
-    (c, s) => c.rollover(s.started_at, config.tz).applySession(s),
-    City.create(userId, config),
-  );
-  return city.rollover(nowMs, config.tz);
+  const morning = mornings(ordered, config);
+  const city = ordered.reduce((c, s) => morning(c, s.started_at).applySession(s), City.create(userId, config));
+  return morning(city, nowMs);
+}
+
+/**
+ * The 05:00 repair: after a good day (under [GOOD_DAY_SEC] of Reels, or a day with none) every point is gone and
+ * the city stands whole again; after a heavier day the points halve (the engine's own rollover).
+ */
+function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
+  const days = new DayBoundary(config);
+  const reelsSec = new Map<string, number>();
+  for (const s of sessions) {
+    const key = days.dayKey(s.started_at, config.tz);
+    reelsSec.set(key, (reelsSec.get(key) ?? 0) + s.aimless_sec);
+  }
+  return (city: City, at: number): City => {
+    const state = city.toState();
+    const last = state.last_rollover_day;
+    if (!last || last >= days.dayKey(at, config.tz)) return city.rollover(at, config.tz);
+    const good = days.boundariesCrossed(last, at, config.tz) > 1 || (reelsSec.get(last) ?? 0) < GOOD_DAY_SEC;
+    const next = city.rollover(at, config.tz);
+    return good ? City.fromState({ ...next.toState(), points: 0 }, config) : next;
+  };
 }
 
 /** What last happened to a building, for its story card. */
@@ -104,6 +145,8 @@ export function cityHistory(
   const views = new CityViewFactory(config);
   const stories = new Map<number, SlotStory>();
   let city = City.create(userId, config);
+  const ordered = [...sessions].sort((a, b) => a.started_at - b.started_at);
+  const repair = mornings(ordered, config);
   let states: SlotState[] = views.create(city).slots.map((s) => s.state);
   const step = (next: City, tell: (changes: Change[]) => void) => {
     const after = views.create(next).slots.map((s) => s.state);
@@ -114,8 +157,8 @@ export function cityHistory(
     for (const c of changes) if (c.from === "ruin" && c.to === "intact") stories.set(c.index, { kind: "rebuilt", at, by: "morning" });
   };
 
-  for (const s of [...sessions].sort((a, b) => a.started_at - b.started_at)) {
-    step(city.rollover(s.started_at, config.tz), morning(s.started_at));
+  for (const s of ordered) {
+    step(repair(city, s.started_at), morning(s.started_at));
     step(city.applySession(s), (changes) => {
       // The newest buildings are the ruins: a new house next to a ruin takes the ruin's place in the order,
       // so the ruin (and its story) moves to the new slot and the old ruin stands again.
@@ -134,7 +177,7 @@ export function cityHistory(
       for (const c of repaired) stories.set(c.index, { kind: "rebuilt", at: s.started_at, by: "decision" });
     });
   }
-  step(city.rollover(nowMs, config.tz), morning(nowMs));
+  step(repair(city, nowMs), morning(nowMs));
   return { city, stories };
 }
 

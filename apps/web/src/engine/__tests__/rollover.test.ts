@@ -19,13 +19,13 @@ describe("Engine — City", () => {
     expect(city.rollover(at("2026-12-04T12:00:00+02:00"), TZ).toState().points).toBe(10);
   });
 
-  it("Scenario: 2 h aimless ruins everything, the next morning half is rebuilt", () => {
+  it("Scenario: 2 h aimless ruins 4 of 6, the next morning half of them is rebuilt", () => {
     const day1 = cityWith()
       .rollover(at("2026-12-01T12:00:00+02:00"), TZ)
       .applySession(session({ aimless_sec: 2 * 3600 }));
-    expect([day1.toState().points, day1.ruins]).toEqual([60, 6]);
+    expect([day1.toState().points, day1.ruins]).toEqual([60, 4]);
     const day2 = day1.rollover(at("2026-12-02T08:00:00+02:00"), TZ);
-    expect([day2.toState().points, day2.ruins]).toEqual([30, 3]);
+    expect([day2.toState().points, day2.ruins]).toEqual([30, 2]);
   });
 
   it("only remembers the day on the first rollover of a new city", () => {

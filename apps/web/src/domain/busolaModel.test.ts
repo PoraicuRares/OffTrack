@@ -21,8 +21,8 @@ describe("busolaModel", () => {
   });
 
   it("demo speed changes the city, not the real minutes", () => {
-    const model = busolaModel("u", [{ start: at(13), end: at(13, 2) }], [], at(15), () => 10);
+    const model = busolaModel("u", [{ start: at(13), end: at(13, 3) }], [], at(15), () => 10);
     expect(model.view.ruins).toBe(1);
-    expect(model.today.reelsSec).toBe(120);
+    expect(model.today.reelsSec).toBe(180);
   });
 });

@@ -20,7 +20,7 @@
 
 ## M3 — Phone bridge (ARCHITECTURE §6)
 - [x] The city is rebuilt from the Reels visits + decisions with the engine rules (`domain/cityFromReels.ts`: aimless time, night split, 05:00 halving, 3 good decisions build a house); it survives a reload because Kotlin stores them
-- [x] `busola-decisions` event (`hooks/useDecisions.ts`) and `AndroidBridge.onCityChanged(points, buildings)`
+- [x] `busola-decisions` event (`hooks/useDecisions.ts`) and `AndroidBridge.onCardInfo(json)` (was `onCityChanged`)
 - [ ] Kotlin side of both (tasks/06: `DecisionStore`, "Ai terminat?", Mod calm) — on branch `android-platform/intervention`, not tried on a phone
 - [x] View-model unit tests for Romanian strings (`domain/viewModels`)
 
@@ -41,3 +41,9 @@
 - [x] Little people on the streets (`scene/world/Townsfolk.tsx`, `scene/plan/walkers.ts`): ~1 per 2 standing buildings (random, max 14), fewer in smog, 1–2 at night only in a healthy city; random routes and clothes
 - [x] They speak on their own: first after 4 s, then every 10–16 s, at most 2 at once and never next to each other; lines in `domain/townMessages.ts` (pick by today's numbers, no repeat of the last 10). Dev tab: "Un omuleț vorbește acum"
 - [x] Night: warm halos and light pools under lamps (`scene/world/LampGlow.tsx`), dimmed by smog
+
+## M6 — Fair rules, start screen
+- [x] 30 min of Reels per ruin (`POINTS_PER_RUIN` = 15), a good day (< 15 min) repairs the whole city at 05:00, one good decision per 30 min (`countedDecisions`)
+- [x] Rules in plain minutes in "Busola"; the next-building card is a small button that opens and closes; the card says when a decision counts again
+- [x] The "Ai terminat?" text comes from the web numbers (`onCardInfo` → `CityNumbers.cardBody`, tested in Kotlin)
+- [x] Start screen (`ui/StartScreen.tsx`, `hooks/usePermissions.ts`): Accessibility (required) + notifications, opens the settings; Dev tab preview

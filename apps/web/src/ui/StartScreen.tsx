@@ -1,0 +1,83 @@
+import type { ReactNode } from "react";
+import { Bell, Check, Eye } from "lucide-react";
+import type { Permissions } from "../hooks/usePermissions";
+import { soft } from "./theme";
+
+/**
+ * First thing on the phone until Busola may see Instagram: what each permission is for and a button that opens it.
+ * Without Accessibility the app cannot see Reels, so that one is required; notifications are optional.
+ */
+export function StartScreen({ permissions, onOpen, onDone }: { permissions: Permissions; onOpen: (which: "accessibility" | "notifications") => void; onDone: () => void }) {
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="start-title" className="absolute inset-0 z-50 overflow-y-auto bg-[#F3F0E8] px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-8">
+      <div className="mx-auto flex max-w-md flex-col gap-4">
+        <h1 id="start-title" className="text-[26px] font-bold tracking-tight text-[#2C2C2C]">
+          Bun venit în Busola
+        </h1>
+        <p className={`text-[15px] leading-snug ${soft}`}>
+          Ai un oraș mic. Crește când ieși din Reels la timp și se strică atunci când derulezi din reflex. Ca să funcționeze, telefonul trebuie să-i
+          dea voie:
+        </p>
+
+        <Step
+          n={1}
+          icon={<Eye size={20} />}
+          done={permissions.accessibility}
+          title="Accesibilitate (obligatoriu)"
+          button="Deschide setările"
+          onClick={() => onOpen("accessibility")}
+        >
+          Așa vede Busola când ești pe Reels și îți arată cardul „Ai terminat?”. Nu citește mesaje și nu trimite nimic din telefon. În setări:
+          <b> Aplicații instalate → Busola → Activează</b>.
+        </Step>
+        <Step
+          n={2}
+          icon={<Bell size={20} />}
+          done={permissions.notifications}
+          title="Notificări (recomandat)"
+          button="Permite"
+          onClick={() => onOpen("notifications")}
+        >
+          Ca să-ți spună când se întâmplă ceva în oraș.
+        </Step>
+
+        <button
+          type="button"
+          disabled={!permissions.accessibility}
+          onClick={onDone}
+          className="mt-2 rounded-2xl bg-[#1D9E75] py-3.5 text-[16px] font-bold text-white disabled:bg-[#2C2C2C]/15 disabled:text-[#5E5E5E]"
+        >
+          {permissions.accessibility ? "Intră în oraș" : "Pornește mai întâi Accesibilitatea"}
+        </button>
+        {!permissions.accessibility && (
+          <button type="button" onClick={onDone} className={`py-2 text-[14px] underline ${soft}`}>
+            Mai târziu
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Step({ n, icon, done, title, button, onClick, children }: { n: number; icon: ReactNode; done: boolean; title: string; button: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <section className="flex gap-3 rounded-3xl bg-[#FAF8F3] p-4 shadow-[0_4px_16px_rgba(44,44,44,0.08)] ring-1 ring-black/5">
+      <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${done ? "bg-[#1D9E75] text-white" : "bg-[#D6EFE6] text-[#0F6E56]"}`} aria-hidden>
+        {done ? <Check size={20} /> : icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-bold text-[#2C2C2C]">
+          {n}. {title}
+        </p>
+        <p className={`mt-0.5 text-[14px] leading-snug ${soft}`}>{children}</p>
+        {done ? (
+          <p className="mt-2 text-[14px] font-semibold text-[#0F6E56]">Gata ✓</p>
+        ) : (
+          <button type="button" onClick={onClick} className="mt-2.5 rounded-xl bg-[#1D9E75]/12 px-4 py-2 text-[14px] font-bold text-[#0F6E56] active:bg-[#1D9E75]/20">
+            {button}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

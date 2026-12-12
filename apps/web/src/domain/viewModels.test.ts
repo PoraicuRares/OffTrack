@@ -4,6 +4,7 @@ import {
   buildingName,
   buildingsText,
   dangerText,
+  decisionWaitText,
   durationText,
   minutesToNextRuin,
   nextBuildingText,
@@ -19,7 +20,7 @@ const at = (d: number, h: number, min = 0) => Date.UTC(2026, 11, d, h - 2, min);
 describe("viewModels", () => {
   it("counts standing buildings, not ruins", () => {
     expect(buildingsText(viewOf({}))).toBe("6/6 clădiri");
-    expect(buildingsText(viewOf({ points: 20 }))).toBe("4/6 clădiri");
+    expect(buildingsText(viewOf({ points: 30 }))).toBe("4/6 clădiri");
   });
 
   it("says how many good decisions are left", () => {
@@ -29,11 +30,11 @@ describe("viewModels", () => {
   });
 
   it("counts down to the next ruin, faster in demo mode", () => {
-    expect(minutesToNextRuin(viewOf({ points: 6 }))).toBe(8);
-    expect(minutesToNextRuin(viewOf({ points: 6 }), 10)).toBe(1);
-    expect(minutesToNextRuin(viewOf({ points: 60 }))).toBeNull();
+    expect(minutesToNextRuin(viewOf({ points: 6 }))).toBe(18);
+    expect(minutesToNextRuin(viewOf({ points: 6 }), 10)).toBe(2);
+    expect(minutesToNextRuin(viewOf({ points: 90 }))).toBeNull();
     expect(dangerText(viewOf({}))).toBe("Orașul e întreg. Fiecare minut pe Reels îl macină.");
-    expect(dangerText(viewOf({ points: 15 }))).toBe("Următoarea clădire cade după încă ~10 min de Reels");
+    expect(dangerText(viewOf({ points: 15 }))).toBe("Următoarea clădire cade după încă ~30 min de Reels");
   });
 
   it("formats durations", () => {
@@ -56,5 +57,12 @@ describe("viewModels", () => {
     );
     expect(buildingName("bakery")).toBe("Brutăria");
     expect(buildingName("???")).toBe("Clădirea");
+  });
+});
+
+describe("decisionWaitText", () => {
+  it("says when the next good decision counts", () => {
+    expect(decisionWaitText(0, 1000)).toBeNull();
+    expect(decisionWaitText(10 * 60_000 + 1, 0)).toBe("Următoarea decizie bună contează peste 11 min.");
   });
 });

@@ -20,8 +20,9 @@ once: **"Ai terminat?"** with 3 buttons: **Gata, ies** / **Mai stau 10 min** / *
 **Scope: Instagram only** (Android app `com.instagram.android`). Other apps are roadmap.
 
 **Orașul** (web, 3D, shown inside the app) is a small low-poly hex city:
-- drifting (aimless time) earns **points**; every 10 points knocks one building into **ruins**;
-- every morning points are **halved** and ruined buildings get **rebuilt** (scaffolding → building);
+- drifting (aimless time) earns **points**; every 15 points (30 min by day, 15 at night) knocks one building into **ruins**;
+- every morning at 05:00 the city repairs: after a **good day** (under 15 min of Reels) all points are gone, after a heavier day they are **halved**;
+- a good decision counts **at most once per 30 min** (no farming buildings with quick in-and-out visits);
 - every **3 good decisions** ("Gata, ies" or "Mod calm") build a **new building** on an empty hex.
 
 Normal, on-purpose use never changes the city. Only drifting does.
@@ -162,7 +163,7 @@ export const MAX_SLOTS = 61;                 // center hex + 4 rings; the city g
 export const MIN_PER_POINT_DAY = 2;          // 2 aimless minutes = 1 point
 export const MIN_PER_POINT_NIGHT = 1;        // 23:00–05:00: 1 aimless minute = 1 point
 export const LEAVE_BONUS = 5;                // "Gata, ies" removes 5 points
-export const POINTS_PER_RUIN = 10;
+export const POINTS_PER_RUIN = 15;
 export const DECISIONS_PER_BUILDING = 3;
 export const DAY_START_HOUR = 5;             // rollover at 05:00 Europe/Bucharest
 export const TZ = "Europe/Bucharest";
@@ -220,14 +221,16 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 | Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels visits `{start, end}`: the city (below), the "Azi" tab and its history |
 | Kotlin → web | `CustomEvent("busola-decisions")`, `detail` = `[{ at, kind: "leave" \| "calm" }]` | the buttons pressed on "Ai terminat?" (the full list, like `reels-events`) |
 | web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends both events (also on every resume) |
-| web → Kotlin | `AndroidBridge.onCityChanged(points, buildings)` | the city's numbers, for the "Ai terminat?" text |
+| web → Kotlin | `AndroidBridge.onCardInfo(json)` `{minutesToRuin, decisions, perBuilding, nextGoodAt}` | the "Ai terminat?" text (Kotlin only words it, the rules stay in web) |
+| web → Kotlin | `AndroidBridge.permissions()` / `openSettings(which)` | the start screen: Accessibility (required) and notifications |
 | Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
 - **The city is rebuilt from what happened** (`domain/cityFromReels.ts`, `replay`): every Reels visit becomes a
   `SessionSummary` (all Reels time counts as aimless until Kotlin sends entry source and intent; night minutes
   23:00–05:00 are split off; a visit counts at most 4 h; under 10 s is ignored), every decision becomes a
   session with that `response`. The engine then applies them in order with its own rules: 1 point per 2 min (1 per
-  night minute), 10 points ruin a building, the 05:00 halving, 3 good decisions build a house, "Gata, ies" −5.
+  night minute), 15 points ruin a building, at 05:00 a good day (< 15 min) clears all points and a heavier one halves
+  them, 3 good decisions build a house (at most one counts per 30 min, `countedDecisions`), "Gata, ies" −5.
   The same input always gives the same city, so it survives a reload: Kotlin stores the visits and decisions.
 - **One number on screen**: the city's health (the old score badge was removed, it measured the same Reels time
   in a second, unrelated way).
@@ -479,7 +482,7 @@ SimulationProfile (interface)     sessionsForDay(day, rng): SessionSummary[]
 domain/            cityFromReels (visits → sessions, replay, cityHistory, nextBuildSlot), cityDay (05:00 days, today
                    and 7-day stats), busolaModel (all of it together), viewModels (Romanian strings), cityEvents
 hooks/             useReelsSessions, useDecisions (the phone bridge)
-state/useBusola.ts                hook: the model + toast event + onCityChanged back to Kotlin
+state/useBusola.ts                hook: the model + toast event + onCardInfo back to Kotlin
 dev/                              Dev tab + its localStorage test data (testing only, remove before launch)
 app/androidBridge.ts              window.updateCity(partial SceneState) overrides (owned by web-app)
 scene/                            (owned by web-scene; full map + "how to add" in scene/README.md)

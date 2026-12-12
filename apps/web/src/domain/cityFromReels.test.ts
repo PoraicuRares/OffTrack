@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CityConfig, CityViewFactory } from "@busola/engine";
-import { cityHistory, decisionSummary, nextBuildSlot, nightSeconds, reelsSummary, replay } from "./cityFromReels";
+import { cityHistory, countedDecisions, decisionSummary, nextBuildSlot, nextDecisionAt, nightSeconds, reelsSummary, replay } from "./cityFromReels";
 
 const config = new CityConfig();
 const views = new CityViewFactory(config);
@@ -43,8 +43,9 @@ describe("replay", () => {
     expect(view(replay("u", [], noon))).toMatchObject({ points: 0, ruins: 0, buildings_total: 6 });
   });
 
-  it("gives 1 point per 2 aimless minutes and ruins a building per 10", () => {
-    expect(view(replay("u", [reels(noon - 60 * MIN, 40)], noon))).toMatchObject({ points: 20, ruins: 2 });
+  it("gives 1 point per 2 aimless minutes and ruins a building per 15 (30 min)", () => {
+    expect(view(replay("u", [reels(noon - 60 * MIN, 40)], noon))).toMatchObject({ points: 20, ruins: 1 });
+    expect(view(replay("u", [reels(noon - 70 * MIN, 60)], noon))).toMatchObject({ points: 30, ruins: 2 });
   });
 
   it("night minutes count double", () => {
@@ -52,11 +53,23 @@ describe("replay", () => {
     expect(view(replay("u", [reels(night, 40)], night + 40 * MIN)).points).toBe(40);
   });
 
-  it("halves the points every morning, and the city recovers", () => {
+  it("after a heavy day the points halve at 05:00; after a good day (or none) the city is whole again", () => {
     const day1 = reels(at(2026, 12, 10, 12), 120); // 60 points
     expect(view(replay("u", [day1], at(2026, 12, 10, 20))).points).toBe(60);
     expect(view(replay("u", [day1], at(2026, 12, 11, 9))).points).toBe(30);
-    expect(view(replay("u", [day1], at(2026, 12, 12, 9))).points).toBe(15);
+    expect(view(replay("u", [day1], at(2026, 12, 12, 9))).points).toBe(0); // the 11th had no Reels: a good day
+    const heavy2 = reels(at(2026, 12, 11, 12), 40);
+    expect(view(replay("u", [day1, heavy2], at(2026, 12, 12, 9))).points).toBe(25); // (30 + 20) / 2
+    const good2 = reels(at(2026, 12, 11, 12), 14);
+    expect(view(replay("u", [day1, good2], at(2026, 12, 11, 20))).points).toBe(37);
+    expect(view(replay("u", [day1, good2], at(2026, 12, 12, 9))).points).toBe(0);
+  });
+
+  it("counts a good decision at most once per 30 minutes", () => {
+    const d = (min: number) => ({ at: noon + min * MIN, kind: "leave" as const });
+    expect(countedDecisions([d(0), d(1), d(2), d(29), d(30), d(45), d(61)]).map((x) => (x.at - noon) / MIN)).toEqual([0, 30, 61]);
+    expect(nextDecisionAt([d(0), d(10)])).toBe(noon + 30 * MIN);
+    expect(nextDecisionAt([])).toBe(0);
   });
 
   it("three good decisions build a house, and leaving takes 5 points off", () => {
@@ -80,7 +93,7 @@ describe("cityHistory", () => {
 
   it("gives the same city as replay and tells what happened to each building", () => {
     const sessions = [
-      reels(at(2026, 12, 12, 9), 20),
+      reels(at(2026, 12, 12, 9), 30),
       decide(at(2026, 12, 12, 10), "calm"),
       decide(at(2026, 12, 12, 11), "calm"),
       decide(at(2026, 12, 12, 12), "calm"),
@@ -88,7 +101,7 @@ describe("cityHistory", () => {
     const { city, stories } = cityHistory("u", sessions, now, config);
     expect(view(city)).toEqual(view(replay("u", sessions, now, config)));
     const told = [...stories.values()];
-    expect(told).toContainEqual({ kind: "fell", at: at(2026, 12, 12, 9, 20), reelsSec: 1200, night: false });
+    expect(told).toContainEqual({ kind: "fell", at: at(2026, 12, 12, 9, 30), reelsSec: 1800, night: false });
     // The third decision builds a house; the ruin moves to it (the newest building) and the old one stands again.
     expect(told).toContainEqual({ kind: "rebuilt", at: at(2026, 12, 12, 12), by: "decision" });
   });
@@ -100,7 +113,7 @@ describe("cityHistory", () => {
   });
 
   it("tells a morning repair", () => {
-    const { stories } = cityHistory("u", [reels(at(2026, 12, 11, 14), 20)], now, config);
+    const { stories } = cityHistory("u", [reels(at(2026, 12, 11, 14), 40)], now, config);
     expect([...stories.values()]).toContainEqual({ kind: "rebuilt", at: now, by: "morning" });
   });
 });
@@ -118,8 +131,8 @@ describe("nextBuildSlot", () => {
 describe("demo speed", () => {
   it("makes Reels time cost more points", () => {
     const now = at(2026, 12, 12, 15);
-    const s = reelsSummary("u", { start: now - 2 * MIN, end: now }, now, 10)!;
-    expect(s.aimless_sec).toBe(1200);
+    const s = reelsSummary("u", { start: now - 3 * MIN, end: now }, now, 10)!;
+    expect(s.aimless_sec).toBe(1800);
     expect(view(replay("u", [s], now, config)).ruins).toBe(1);
   });
 });

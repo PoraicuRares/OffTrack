@@ -1,7 +1,7 @@
 import { CityConfig, CityViewFactory, type CityView } from "@busola/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
 import { todayStats, type TodayStats } from "./cityDay";
-import { cityHistory, decisionSummary, nextBuildSlot, reelsSummary, type Decision, type SlotStory } from "./cityFromReels";
+import { cityHistory, countedDecisions, decisionSummary, nextBuildSlot, nextDecisionAt, reelsSummary, type Decision, type SlotStory } from "./cityFromReels";
 
 const config = new CityConfig();
 const views = new CityViewFactory(config);
@@ -13,6 +13,8 @@ export type BusolaModel = {
   /** Where the next building's scaffolding stands, or null when the city is full. */
   nextSlot: number | null;
   today: TodayStats;
+  /** When a good decision counts again (0 = now): one per 30 min. */
+  nextGoodAt: number;
 };
 
 /**
@@ -28,8 +30,8 @@ export function busolaModel(
 ): BusolaModel {
   const summaries = [
     ...sessions.flatMap((s) => reelsSummary(userId, s, nowMs, speedAt(s.start)) ?? []),
-    ...decisions.map((d) => decisionSummary(userId, d)),
+    ...countedDecisions(decisions).map((d) => decisionSummary(userId, d)),
   ];
   const { city, stories } = cityHistory(userId, summaries, nowMs, config);
-  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, decisions, nowMs) };
+  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, decisions, nowMs), nextGoodAt: nextDecisionAt(decisions) };
 }
