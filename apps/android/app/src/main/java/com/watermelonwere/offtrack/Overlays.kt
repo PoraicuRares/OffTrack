@@ -120,6 +120,16 @@ class Overlays(private val service: AccessibilityService) {
     /** "Ai terminat?" with its three answers. It goes away only when one is pressed (or Reels are left). */
     fun showIntervention(minutes: Int?, onLeave: () -> Unit, onGuard: () -> Unit, onSnooze: () -> Unit) {
         if (card != null) return
+        // One card in the whole app: one left behind by another service instance goes first.
+        shownCard?.let { (manager, old) ->
+            Log.w(TAG, "removing a card left by another instance")
+            try {
+                manager.removeView(old)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not remove the old card", e)
+            }
+        }
+        shownCard = null
         val body = CityNumbers.cardBody(service, minutes)
         val view = column(topRounded = true).apply {
             addView(label("Ai terminat?", 22f, INK, bold = true))
@@ -129,6 +139,7 @@ class Overlays(private val service: AccessibilityService) {
             addView(button("Mai stau 10 min", Style.TEXT, onSnooze), buttonParams(8))
         }
         card = add(view, fullScreen = false)
+        card?.let { shownCard = windowManager to it }
     }
 
     /** The guard's screen over a blocked part of Instagram; its only way out is to messages. */
@@ -152,6 +163,7 @@ class Overlays(private val service: AccessibilityService) {
     }
 
     fun hideIntervention() {
+        if (shownCard?.second === card) shownCard = null
         remove(card)
         card = null
     }
@@ -257,6 +269,8 @@ class Overlays(private val service: AccessibilityService) {
         ).apply { setMargins(0, dp(topMargin), 0, 0) }
 
     private companion object {
+        /** The "Ai terminat?" card on screen, whichever instance drew it. */
+        var shownCard: Pair<WindowManager, View>? = null
         const val TAG = "Overlays"
         const val LOG_TAG = "InstagramInterceptor"
         const val WARNING_MS = 3_000L
