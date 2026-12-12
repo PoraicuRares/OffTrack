@@ -89,7 +89,7 @@ export function CityScene({ view, scene, onSelect, construction, say, talkNow, f
   return (
     <Canvas dpr={[1, 2]} shadows flat style={{ width: "100%", height: "100%", touchAction: "none" }}>
       {EFFECTS.map((Effect, i) => (
-        <Effect key={i} scene={knobs} radius={map ? map.worldRadius : radius} reduced={reduced} />
+        <Effect key={i} scene={knobs} radius={radius} world={map ? map.worldRadius : radius} reduced={reduced} />
       ))}
       <Rig radius={radius} world={map?.worldRadius} focus={target} />
       <Terrain radius={radius} shape={shape} seed={view.user_id} reach={map ? Math.max(7, (map.worldRadius * 4) / radius) : 7} />

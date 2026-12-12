@@ -12,7 +12,7 @@ const COUNT = 900;
  * Stars mirrored on the sea around the island at night (23:00–05:00 is when Reels cost double: the city shows
  * it). The isometric camera looks down, so the sea is what surrounds the island on screen.
  */
-export function Stars({ scene, radius }: EffectProps): ReactElement {
+export function Stars({ scene, world: radius }: EffectProps): ReactElement {
   const material = useRef<THREE.PointsMaterial>(null);
   const shown = useRef(scene.night);
   const geometry = useMemo(() => {
