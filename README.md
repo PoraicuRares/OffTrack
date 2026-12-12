@@ -2,8 +2,42 @@
 
 > „Orașul tău se strică doar când telefonul te fură de la ce voiai să faci.”
 
-Hermes Hackathon 2026 · Digital wellbeing. Pitch: [`docs/PITCH.md`](docs/PITCH.md) ·
-Spec: [`ARCHITECTURE.md`](ARCHITECTURE.md) · Agent rules: [`AGENTS.md`](AGENTS.md) · Lanes: [`tasks/`](tasks/README.md)
+Hermes Hackathon 2026 · Digital wellbeing
+
+## Ideea
+
+Busola este o aplicație Android (pe telefon apare cu numele **OffTrack**) care nu numără minutele petrecute pe telefon,
+ci momentele în care te pierzi în Instagram. Mesajele sunt libere. Timpul pe feed și pe Reels se cronometrează, iar după
+câteva secunde apare o singură întrebare: **„Ai terminat?”**. Poți ieși, mai sta 10 minute sau porni **Paza**, un blocaj
+de 15 min – 4 h care lasă doar mesajele.
+
+Feedbackul este un **oraș 3D**: deciziile bune construiesc clădiri, derularea din reflex le crapă și le dărâmă, iar
+peste noapte orașul se repară. Cu prietenii poți vedea orașele unii altora.
+
+Aplicația vede tipul ecranului și ora, nu conținutul mesajelor. Istoricul rămâne pe telefon; pentru Prieteni se trimit
+pe server doar numele și cifrele care desenează orașul, niciodată timpii de pe Reels.
+
+## Tehnologii folosite
+
+**Limbaje:** Kotlin (aplicația Android), TypeScript / TSX (orașul și interfața), SQL (baza de date), Bash (scripturi).
+
+**Framework-uri și biblioteci:**
+- React 19 + Vite 7: interfața web, împachetată în APK
+- Three.js cu React Three Fiber și drei: orașul 3D, generat 100 % din cod
+- Tailwind CSS 4: stiluri · lucide-react: iconițe · leva: panou de reglaje pentru dezvoltare
+- AndroidX (core-ktx, activity, lifecycle, webkit), Jetpack Compose (doar tema)
+- Teste: Vitest (web), JUnit 4 (Android)
+
+**API-uri:**
+- Android Accessibility Service: recunoaște ecranele din Instagram
+- Accessibility overlays (`WindowManager`): cardul „Ai terminat?” și ecranul Pazei
+- `WebView`, `WebViewAssetLoader` și o punte JavaScript (`AndroidBridge`) între Kotlin și React
+- Notificări Android, `BroadcastReceiver` (ecran stins, pornirea telefonului), `SharedPreferences`
+- Supabase REST API și Auth (cont anonim, Row Level Security), pentru Prieteni, fără SDK
+
+**Unelte de build:** Gradle 9.6 cu Android Gradle Plugin 9.5, npm. Android minim: 7.0 (API 24).
+
+## Rulare
 
 ```bash
 cd apps/web
