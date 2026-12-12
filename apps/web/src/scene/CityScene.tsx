@@ -17,6 +17,8 @@ import { LampGlow } from "./world/LampGlow";
 import { Townsfolk } from "./world/Townsfolk";
 import { Streets } from "./world/Streets";
 import { Terrain } from "./world/Terrain";
+import { FriendIsland, InviteSpot } from "./world/FriendIsland";
+import { archipelago } from "./plan/archipelago";
 
 export type CityProps = {
   view: CityView;
@@ -30,6 +32,12 @@ export type CityProps = {
   say?: () => string | null;
   /** Bump to make someone talk now. */
   talkNow?: number;
+  /** Friends' islands around ours (multiplayer); they show when zooming out. */
+  friends?: readonly { id: string; name: string; view: CityView }[];
+  /** What the camera frames: our island (null), everyone ("world") or one friend's id. */
+  focus?: string | null;
+  onFriend?: (id: string) => void;
+  onInvite?: () => void;
 };
 
 /** Streets change only when a slot gets built, not on every city update. */
@@ -44,8 +52,16 @@ function useStreets(view: CityView, rings: number) {
   }, [built, rings]);
 }
 
+/** Frames every island (ours, friends', the invite spot): centred on all of them, not on ours. */
+function overview(radius: number, map: ReturnType<typeof archipelago>, radii: readonly number[]) {
+  const spots = [{ x: 0, z: 0, r: radius }, ...map.islands.map((p, i) => ({ ...p, r: radii[i]! })), ...(map.free ? [{ ...map.free, r: 3 }] : [])];
+  const x = spots.reduce((s, p) => s + p.x, 0) / spots.length;
+  const z = spots.reduce((s, p) => s + p.z, 0) / spots.length;
+  return { x, z, radius: Math.max(...spots.map((p) => Math.hypot(p.x - x, p.z - z) + p.r)) };
+}
+
 /** The 3D city: a procedural low-poly island seen from an isometric camera. Pure display, no data access. */
-export function CityScene({ view, scene, onSelect, construction, say, talkNow }: CityProps): ReactElement {
+export function CityScene({ view, scene, onSelect, construction, say, talkNow, friends = [], focus = null, onFriend, onInvite }: CityProps): ReactElement {
   const knobs = scene ?? sceneStateFrom(view);
   const site = construction ? view.slots[construction.index] : undefined;
   const reduced = useReducedMotion();
@@ -61,13 +77,27 @@ export function CityScene({ view, scene, onSelect, construction, say, talkNow }:
     // `view` is read through `looks`, which changes whenever a slot's look does.
     [looks, view.user_id, rings, radius, shape, beauty, streets],
   );
+  const friendRadii = friends.map((f) => islandRadius(ringsInUse(f.view.slots)));
+  const map = friends.length ? archipelago(radius, friendRadii) : null;
+  const focused = friends.findIndex((f) => f.id === focus);
+  const target =
+    focus === "world" && map
+      ? overview(radius, map, friendRadii)
+      : focused >= 0 && map
+        ? { ...map.islands[focused]!, radius: friendRadii[focused]! }
+        : undefined;
   return (
     <Canvas dpr={[1, 2]} shadows flat style={{ width: "100%", height: "100%", touchAction: "none" }}>
       {EFFECTS.map((Effect, i) => (
-        <Effect key={i} scene={knobs} radius={radius} reduced={reduced} />
+        <Effect key={i} scene={knobs} radius={radius} world={map ? map.worldRadius : radius} reduced={reduced} />
       ))}
-      <Rig radius={radius} />
-      <Terrain radius={radius} shape={shape} seed={view.user_id} />
+      <Rig radius={radius} world={map?.worldRadius} focus={target} />
+      <Terrain radius={radius} shape={shape} seed={view.user_id} reach={map ? Math.max(7, (map.worldRadius * 4) / radius) : 7} />
+      {map &&
+        friends.slice(0, map.islands.length).map((f, i) => (
+          <FriendIsland key={f.id} view={f.view} name={f.name} at={map.islands[i]!} order={i} night={knobs.night} detailed={i === focused} reduced={reduced} onSelect={() => onFriend?.(f.id)} />
+        ))}
+      {map?.free && onInvite && <InviteSpot at={map.free} onInvite={onInvite} />}
       <Streets segments={streets} />
       <Decor items={decor} />
       <LampGlow items={decor} scene={knobs} />

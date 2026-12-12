@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CAMERA_POSITION } from "../config";
 
 const CLEAR = new THREE.Color("#bfe8f7");
 const GREY = new THREE.Color("#9aa3a8");
@@ -17,11 +18,15 @@ const NIGHT = new THREE.Color("#1b2440");
 /** The sky colour pulled towards a deep night blue (`night` 0..1). */
 export const nightSky = (color: THREE.Color, night: number): THREE.Color => color.lerp(NIGHT, 0.85 * night);
 
-/** Fog starts gently and thickens fast; the island is ~25–55 units from the camera. */
+/** How far the camera sits from the island (Rig); fog is measured from the camera. */
+export const CAMERA_DISTANCE = Math.hypot(...CAMERA_POSITION);
+
+/** Fog starts gently and thickens fast; the island is ~±15 units around CAMERA_DISTANCE from the camera. */
 export function fogRange(smog: number): [near: number, far: number] {
   const k = (1 - share(smog)) ** 4;
+  const d = CAMERA_DISTANCE - 40; // the numbers below were tuned with the camera 40 units away
   // Even at full smog the city must stay readable: the city is the feedback (§16).
-  return [22 + 278 * k, 80 + 220 * k];
+  return [d + 22 + 278 * k, d + 80 + 220 * k];
 }
 
 /** Colour saturation: smog greys the city, beauty makes it livelier. */

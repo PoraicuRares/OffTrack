@@ -53,8 +53,15 @@ export type TodayStats = {
   pins: { at: number; kind: Decision["kind"] }[]; // `at` as 0..1 of the city day
   now: number; // 0..1 of the city day
   week: DayBar[]; // the last 7 city days, oldest first, today last
-  streak: number; // good days in a row, ending today (or yesterday while today is still good)
+  streak: number; // good days in a row, ending today (today counts while it is still good)
+  best: number; // the longest run of good days so far
+  goodDays: number; // all good days since the first day with data
+  trackedDays: number; // days since the first day with data, today included
+  /** The last 28 days, oldest first: good, bad, or before the app knew anything ("none"). */
+  month: ("good" | "bad" | "none")[];
 };
+
+const MAX_DAYS = 400;
 
 /** Everything the "Azi" tab shows, from the raw visits and decisions. */
 export function todayStats(sessions: ReelsSession[], decisions: Decision[], nowMs: number): TodayStats {
@@ -69,8 +76,22 @@ export function todayStats(sessions: ReelsSession[], decisions: Decision[], nowM
     const start = cityDayStart(dayStart - (6 - i) * DAY_MS + HOUR_MS); // +1 h: safe across a DST change
     return { start, reelsSec: visits.reduce((sum, v) => sum + overlapSec(v, start, start + DAY_MS), 0) };
   });
+  // Only days since the first visit or decision count: before that the app knew nothing (no free streak).
+  const first = Math.min(...visits.map((v) => v.start), ...decisions.map((d) => d.at));
+  const tracked = Number.isFinite(first) && first < dayEnd ? Math.min(MAX_DAYS, Math.round((dayStart - cityDayStart(first)) / DAY_MS) + 1) : 0;
+  const good = Array.from({ length: tracked }, (_, i) => {
+    const start = cityDayStart(dayStart - (tracked - 1 - i) * DAY_MS + HOUR_MS);
+    return visits.reduce((sum, v) => sum + overlapSec(v, start, start + DAY_MS), 0) < GOOD_DAY_SEC;
+  });
   let streak = 0;
-  for (let i = week.length - 1; i >= 0 && week[i]!.reelsSec < GOOD_DAY_SEC; i--) streak++;
+  for (let i = good.length - 1; i >= 0 && good[i]; i--) streak++;
+  let best = 0;
+  let run = 0;
+  for (const g of good) best = Math.max(best, (run = g ? run + 1 : 0));
+  const month = Array.from({ length: 28 }, (_, i) => {
+    const g = good[good.length - 28 + i];
+    return g === undefined ? ("none" as const) : g ? ("good" as const) : ("bad" as const);
+  });
 
   return {
     dayStart,
@@ -84,5 +105,9 @@ export function todayStats(sessions: ReelsSession[], decisions: Decision[], nowM
     now: frac(nowMs),
     week,
     streak,
+    best,
+    goodDays: good.filter(Boolean).length,
+    trackedDays: tracked,
+    month,
   };
 }

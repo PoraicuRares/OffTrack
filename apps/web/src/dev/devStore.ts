@@ -13,10 +13,12 @@ export type DevState = {
   /** Demo mode changes: a visit that starts at or after `from` costs `speed` times more points. */
   speeds: { from: number; speed: number }[];
   sky: "auto" | "day" | "night";
+  /** Four made-up friends on the map, to try the archipelago without a second phone. */
+  testFriends: boolean;
 };
 
 const KEY = "busola.dev";
-export const EMPTY_DEV: DevState = { sessions: [], decisions: [], clockOffsetMs: 0, speeds: [], sky: "auto" };
+export const EMPTY_DEV: DevState = { sessions: [], decisions: [], clockOffsetMs: 0, speeds: [], sky: "auto", testFriends: false };
 
 /** Keeps only valid fields, so a broken or old saved value can never break the app. */
 export function parseDev(raw: string | null): DevState {
@@ -36,6 +38,7 @@ export function parseDev(raw: string | null): DevState {
         ? v.speeds.filter((x) => typeof x?.from === "number" && typeof x.speed === "number" && x.speed >= 1)
         : [],
       sky: v.sky === "day" || v.sky === "night" ? v.sky : "auto",
+      testFriends: v.testFriends === true,
     };
   } catch {
     return EMPTY_DEV;

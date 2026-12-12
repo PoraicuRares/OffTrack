@@ -21,7 +21,7 @@ once: **"Ai terminat?"** with 3 buttons: **Gata, ies** / **Mai stau 10 min** / *
 
 **Orașul** (web, 3D, shown inside the app) is a small low-poly hex city:
 - drifting (aimless time) earns **points**; every 15 points (30 min by day, 15 at night) knocks one building into **ruins**;
-- every morning at 05:00 the city repairs: after a **good day** (under 15 min of Reels) all points are gone, after a heavier day they are **halved**;
+- every morning at 05:00 the city repairs: **a third of the buildings** after a good day (under 15 min of Reels, or no data), **a sixth** after a heavier day (at least 1) (`REPAIR_AFTER_*`, `domain/cityFromReels.ts`; the engine's own halving rollover is no longer used by the app);
 - a good decision counts **at most once per 30 min** (no farming buildings with quick in-and-out visits);
 - every **3 good decisions** ("Gata, ies" or "Mod calm") build a **new building** on an empty hex.
 
@@ -48,7 +48,7 @@ Normal, on-purpose use never changes the city. Only drifting does.
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-**No server, no accounts, no multiplayer (for now).** Everything runs on the phone. The same web build also runs in
+**The city runs on the phone; the only server is optional multiplayer** (Supabase: anonymous accounts, each city's drawing numbers, friendships; `supabase/schema.sql`, `src/friends/`). Without it everything still works. The same web build also runs in
 any browser (`npm run dev`); there the Dev tab feeds test data through the same rules.
 
 **Privacy by design (say it in the pitch, keep it true in code):** nothing leaves the phone, there is no backend.
@@ -231,8 +231,8 @@ The server was removed (no multiplayer for now). One place owns the city: the we
   `SessionSummary` (all Reels time counts as aimless until Kotlin sends entry source and intent; night minutes
   23:00–05:00 are split off; a visit counts at most 4 h; under 10 s is ignored), every decision becomes a
   session with that `response`. The engine then applies them in order with its own rules: 1 point per 2 min (1 per
-  night minute), 15 points ruin a building, at 05:00 a good day (< 15 min) clears all points and a heavier one halves
-  them, 3 good decisions build a house (at most one counts per 30 min, `countedDecisions`), "Gata, ies" −5.
+  night minute), 15 points ruin a building, at 05:00 a third of the buildings' worth of points come off after a good day (< 15 min), a sixth after a heavier one;
+  3 good decisions build a house (at most one counts per 30 min, `countedDecisions`), "Gata, ies" −5.
   The same input always gives the same city, so it survives a reload: Kotlin stores the visits and decisions.
 - **One number on screen**: the city's health (the old score badge was removed, it measured the same Reels time
   in a second, unrelated way).

@@ -53,16 +53,24 @@ describe("replay", () => {
     expect(view(replay("u", [reels(night, 40)], night + 40 * MIN)).points).toBe(40);
   });
 
-  it("after a heavy day the points halve at 05:00; after a good day (or none) the city is whole again", () => {
-    const day1 = reels(at(2026, 12, 10, 12), 120); // 60 points
+  it("at 05:00 a sixth of the city stands up again after a heavy day, a third after a good day (or a day with none)", () => {
+    const day1 = reels(at(2026, 12, 10, 12), 120); // 60 points = 4 ruins
     expect(view(replay("u", [day1], at(2026, 12, 10, 20))).points).toBe(60);
-    expect(view(replay("u", [day1], at(2026, 12, 11, 9))).points).toBe(30);
-    expect(view(replay("u", [day1], at(2026, 12, 12, 9))).points).toBe(0); // the 11th had no Reels: a good day
+    expect(view(replay("u", [day1], at(2026, 12, 11, 9))).points).toBe(45); // heavy day: one building
+    expect(view(replay("u", [day1], at(2026, 12, 12, 9))).points).toBe(15); // the 11th had no Reels: two more
     const heavy2 = reels(at(2026, 12, 11, 12), 40);
-    expect(view(replay("u", [day1, heavy2], at(2026, 12, 12, 9))).points).toBe(25); // (30 + 20) / 2
+    expect(view(replay("u", [day1, heavy2], at(2026, 12, 12, 9))).points).toBe(50); // 45 + 20 − 15
     const good2 = reels(at(2026, 12, 11, 12), 14);
-    expect(view(replay("u", [day1, good2], at(2026, 12, 11, 20))).points).toBe(37);
-    expect(view(replay("u", [day1, good2], at(2026, 12, 12, 9))).points).toBe(0);
+    expect(view(replay("u", [day1, good2], at(2026, 12, 12, 9))).points).toBe(22); // 45 + 7 − 30
+  });
+
+  it("a city in ruins takes days to recover, not one night", () => {
+    const wrecked = reels(at(2026, 12, 10, 9), 240); // everything falls: 6 of 6
+    expect(view(replay("u", [wrecked], at(2026, 12, 10, 20))).health).toBe(0);
+    expect(view(replay("u", [wrecked], at(2026, 12, 11, 9))).health).toBe(17); // 1 of 6 back
+    expect(view(replay("u", [wrecked], at(2026, 12, 12, 9))).health).toBe(50); // + 2 after a quiet day
+    expect(view(replay("u", [wrecked], at(2026, 12, 13, 9))).health).toBe(83);
+    expect(view(replay("u", [wrecked], at(2026, 12, 14, 9))).health).toBe(100);
   });
 
   it("counts a good decision at most once per 30 minutes", () => {

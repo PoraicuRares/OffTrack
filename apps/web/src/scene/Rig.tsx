@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { MapControls, OrthographicCamera } from "@react-three/drei";
 import type { Camera, OrthographicCamera as Ortho } from "three";
 import { damp } from "./transitions/timing";
+import { CAMERA_POSITION } from "./config";
 
 type MapControlsImpl = ComponentRef<typeof MapControls>;
 
@@ -44,23 +45,51 @@ function useFittedZoom(fit: number) {
   });
 }
 
-/** Isometric camera with pan and zoom, no rotation. */
-export function Rig({ radius }: { radius: number }): ReactElement {
+/** Glides the view to `center` (a friend's island, or back home) without changing the camera angle. */
+function useGlideTo(controls: RefObject<MapControlsImpl | null>, center: { x: number; z: number }) {
+  const goal = useRef<{ x: number; z: number } | null>(null);
+  useEffect(() => {
+    goal.current = center;
+  }, [center.x, center.z]); // eslint-disable-line react-hooks/exhaustive-deps
+  useFrame((_, dt) => {
+    const c = controls.current;
+    if (!c || !goal.current) return;
+    const k = 1 - Math.exp(-4 * Math.min(dt, 0.1));
+    const dx = (goal.current.x - c.target.x) * k;
+    const dz = (goal.current.z - c.target.z) * k;
+    c.target.x += dx;
+    c.target.z += dz;
+    c.object.position.x += dx;
+    c.object.position.z += dz;
+    c.update();
+    if (Math.hypot(goal.current.x - c.target.x, goal.current.z - c.target.z) < 0.01) goal.current = null;
+  });
+}
+
+const HOME = { x: 0, z: 0 };
+
+/**
+ * Isometric camera with pan and zoom, no rotation. `world` is how far friends' islands reach: zooming out (or
+ * `focus`ing the whole world) shows them; `focus` frames one island, ours by default.
+ */
+export function Rig({ radius, world = radius, focus }: { radius: number; world?: number; focus?: { x: number; z: number; radius: number } }): ReactElement {
   const controls = useRef<MapControlsImpl | null>(null);
   const size = useThree((s) => s.size);
-  const fit = Math.min(size.width, size.height) / (radius * 2.1);
-  const clamp = useClampedPan(controls, radius * 0.6);
+  const fitFor = (r: number) => Math.min(size.width, size.height) / (r * 2.1);
+  const fit = fitFor(focus?.radius ?? radius);
+  const clamp = useClampedPan(controls, world > radius ? world * 0.85 : radius * 0.6);
   useFittedZoom(fit);
+  useGlideTo(controls, focus ?? HOME);
   return (
     <>
-      <OrthographicCamera makeDefault position={[20, 28, 20]} near={0.1} far={300} />
+      <OrthographicCamera makeDefault position={CAMERA_POSITION} near={0.1} far={800} />
       <MapControls
         ref={controls}
         makeDefault
         enableRotate={false}
         screenSpacePanning={false}
-        minZoom={fit * 0.6}
-        maxZoom={fit * 3.5}
+        minZoom={Math.min(fitFor(world) * 0.9, fitFor(radius) * 0.6)}
+        maxZoom={fitFor(radius) * 3.5}
         onChange={clamp}
       />
     </>

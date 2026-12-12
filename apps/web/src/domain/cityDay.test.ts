@@ -56,6 +56,23 @@ describe("todayStats", () => {
       { start: at(10, 12), end: at(10, 12, 5) },
       { start: at(11, 12), end: at(11, 12, 5) },
     ];
-    expect(todayStats(sessions, [], now).streak).toBe(3);
+    const stats = todayStats(sessions, [], now);
+    expect(stats.streak).toBe(3);
+    expect([stats.best, stats.goodDays, stats.trackedDays]).toEqual([3, 3, 4]);
+    expect(stats.month.slice(-4)).toEqual(["bad", "good", "good", "good"]);
+    expect(stats.month[0]).toBe("none");
+  });
+
+  it("a new user has no streak yet: days before any data do not count", () => {
+    expect(todayStats([], [], now)).toMatchObject({ streak: 0, best: 0, goodDays: 0, trackedDays: 0 });
+    const first = todayStats([], [{ at: now - MIN, kind: "leave" }], now);
+    expect(first).toMatchObject({ streak: 1, trackedDays: 1 });
+  });
+
+  it("remembers the best run after it breaks", () => {
+    const bad = (d: number) => ({ start: at(d, 12), end: at(d, 12) + GOOD_DAY_SEC * 1000 + MIN });
+    const fine = (d: number) => ({ start: at(d, 12), end: at(d, 12, 1) });
+    const stats = todayStats([fine(5), fine(6), fine(7), fine(8), bad(9), fine(10)], [], at(10, 20));
+    expect([stats.streak, stats.best, stats.goodDays, stats.trackedDays]).toEqual([1, 4, 5, 6]);
   });
 });

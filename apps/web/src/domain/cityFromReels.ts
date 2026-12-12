@@ -103,9 +103,17 @@ export function replay(userId: string, sessions: SessionSummary[], nowMs: number
   return morning(city, nowMs);
 }
 
+/** Share of the city repaired at 05:00 after a good day (under [GOOD_DAY_SEC] of Reels, or a day with none)… */
+export const REPAIR_AFTER_GOOD_DAY = 1 / 3;
+/** …and after a heavier day. A city in ruins takes days to recover, not one night, however big it is. */
+export const REPAIR_AFTER_BAD_DAY = 1 / 6;
+
+/** Whole buildings repaired: a share of the city, at least one. 6 buildings → 2 / 1, 30 → 10 / 5. */
+const repairs = (share: number, total: number) => Math.max(1, Math.round(share * total));
+
 /**
- * The 05:00 repair: after a good day (under [GOOD_DAY_SEC] of Reels, or a day with none) every point is gone and
- * the city stands whole again; after a heavier day the points halve (the engine's own rollover).
+ * The 05:00 repair: every morning a share of the city stands up again (a third after a good day, a sixth after a heavy one;
+ * days with no data at all count as good). Repair takes whole buildings' worth of points off.
  */
 function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
   const days = new DayBoundary(config);
@@ -117,10 +125,13 @@ function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
   return (city: City, at: number): City => {
     const state = city.toState();
     const last = state.last_rollover_day;
-    if (!last || last >= days.dayKey(at, config.tz)) return city.rollover(at, config.tz);
-    const good = days.boundariesCrossed(last, at, config.tz) > 1 || (reelsSec.get(last) ?? 0) < GOOD_DAY_SEC;
-    const next = city.rollover(at, config.tz);
-    return good ? City.fromState({ ...next.toState(), points: 0 }, config) : next;
+    const next = city.rollover(at, config.tz); // only for its day bookkeeping; the points are ours
+    if (!last || last >= days.dayKey(at, config.tz)) return next;
+    const crossed = days.boundariesCrossed(last, at, config.tz);
+    const total = state.buildings_total;
+    const lastDay = repairs((reelsSec.get(last) ?? 0) < GOOD_DAY_SEC ? REPAIR_AFTER_GOOD_DAY : REPAIR_AFTER_BAD_DAY, total);
+    const repaired = lastDay + (crossed - 1) * repairs(REPAIR_AFTER_GOOD_DAY, total);
+    return City.fromState({ ...next.toState(), points: Math.max(0, state.points - repaired * config.pointsPerRuin) }, config);
   };
 }
 

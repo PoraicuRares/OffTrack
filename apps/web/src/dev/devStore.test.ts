@@ -16,6 +16,7 @@ describe("parseDev", () => {
         clockOffsetMs: 3600,
         speeds: [{ from: 10, speed: 10 }, { from: 20, speed: 0 }],
         sky: "night",
+        testFriends: "yes",
       }),
     );
     expect(parsed).toEqual({
@@ -24,6 +25,7 @@ describe("parseDev", () => {
       clockOffsetMs: 3600,
       speeds: [{ from: 10, speed: 10 }],
       sky: "night",
+      testFriends: false,
     });
   });
 

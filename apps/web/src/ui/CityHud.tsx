@@ -1,6 +1,6 @@
 import { DECISIONS_PER_BUILDING } from "@busola/engine";
 import { useState } from "react";
-import { Building2, Moon, Timer, X } from "lucide-react";
+import { Building2, Flame, Moon, Timer, X } from "lucide-react";
 import { buildingsText, dangerText, decisionWaitText, durationText, nextBuildingText, ruinProgress } from "../domain/viewModels";
 import type { Busola } from "../state/useBusola";
 import { HealthRing } from "./HealthRing";
@@ -29,6 +29,12 @@ export function CityHud({ busola, speed, night, showNext }: { busola: Busola; sp
             <Timer size={15} aria-hidden className="text-[#D85A30]" />
             Azi {durationText(today.reelsSec)}
           </span>
+          {today.streak > 0 && (
+            <span className={chip} aria-label={`${today.streak} zile bune la rând`}>
+              <Flame size={15} aria-hidden className="text-[#F08A3C]" fill="currentColor" />
+              {today.streak}
+            </span>
+          )}
           {night && (
             <span className={chip}>
               <Moon size={15} aria-hidden className="text-[#4B5DA8]" />

@@ -64,8 +64,8 @@ function islandGeometry(shape: (a: number) => number, seed: string): THREE.Buffe
 }
 
 /** Turquoise lagoon: light near the shore, deep further out (same units as the island). */
-function waterGeometry(shape: (a: number) => number): THREE.BufferGeometry {
-  const steps = [0.8, 1.0, 1.06, 1.15, 1.35, 1.8, 3, 7];
+function waterGeometry(shape: (a: number) => number, reach: number): THREE.BufferGeometry {
+  const steps = [...[0.8, 1.0, 1.06, 1.15, 1.35, 1.8, 3].filter((u) => u < reach), reach];
   const shallow = colour(nature.waterShallow);
   const deep = colour(nature.waterDeep);
   const pos: number[] = [];
@@ -96,12 +96,16 @@ function waterGeometry(shape: (a: number) => number): THREE.BufferGeometry {
   return g;
 }
 
-/** The island and its lagoon; both grow smoothly when a new ring of the city opens. */
-export function Terrain({ radius, shape, seed }: { radius: number; shape: (a: number) => number; seed: string }): ReactElement {
+/**
+ * The island and its lagoon; both grow smoothly when a new ring of the city opens. `reach` is how far the sea
+ * goes (in island radii): a friend's island only brings its lagoon, the open sea is ours
+ * (and reaches far enough for every friend).
+ */
+export function Terrain({ radius, shape, seed, reach = 7, lift = 0 }: { radius: number; shape: (a: number) => number; seed: string; reach?: number; lift?: number }): ReactElement {
   const group = useRef<THREE.Group>(null);
   const size = useRef(radius);
   const island = useMemo(() => islandGeometry(shape, seed), [shape, seed]);
-  const water = useMemo(() => waterGeometry(shape), [shape]);
+  const water = useMemo(() => waterGeometry(shape, reach), [shape, reach]);
   useFrame((_, dt) => {
     size.current = damp(size.current, radius, Math.min(dt, 0.1), 2, 0.001);
     group.current?.scale.set(size.current, 1, size.current);
@@ -109,7 +113,7 @@ export function Terrain({ radius, shape, seed }: { radius: number; shape: (a: nu
   return (
     <group ref={group} scale={[radius, 1, radius]}>
       <mesh geometry={island} material={CITY_MATERIALS[0]} receiveShadow />
-      <mesh geometry={water} material={CITY_MATERIALS[0]} position={[0, WATER_LEVEL, 0]} receiveShadow />
+      <mesh geometry={water} material={CITY_MATERIALS[0]} position={[0, WATER_LEVEL + lift, 0]} receiveShadow />
     </group>
   );
 }

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { CheckCircle2, Flame, Leaf, Moon, Timer } from "lucide-react";
+import { CheckCircle2, Leaf, Moon, Timer } from "lucide-react";
 import { GOOD_DAY_SEC } from "../domain/cityDay";
 import { durationText, weekdayText } from "../domain/viewModels";
 import { formatSession } from "../sessionFormat";
 import type { Busola } from "../state/useBusola";
+import { StreakCard } from "./StreakCard";
 import { card, panelTitle, soft } from "./theme";
 
 const HOURS = [
@@ -31,6 +32,8 @@ export function TodayTab({ busola }: { busola: Busola }) {
         <Stat icon={<Moon size={18} className="text-[#4B5DA8]" />} value={durationText(today.nightSec)} label="noaptea" />
         <Stat icon={<CheckCircle2 size={18} className="text-[#1D9E75]" />} value={String(today.leave + today.calm)} label="decizii bune" />
       </section>
+
+      <StreakCard today={today} />
 
       <section className={`${card} p-4`} aria-label="Ziua de azi">
         <h2 className="text-[15px] font-bold text-[#2C2C2C]">Ziua ta</h2>
@@ -80,12 +83,6 @@ export function TodayTab({ busola }: { busola: Busola }) {
       <section className={`${card} p-4`} aria-label="Ultimele 7 zile">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-bold text-[#2C2C2C]">Ultimele 7 zile</h2>
-          {today.streak > 0 && (
-            <span className="flex items-center gap-1 rounded-full bg-[#FFF1DC] px-2.5 py-1 text-[12px] font-bold text-[#B5651D]">
-              <Flame size={14} aria-hidden />
-              {today.streak} {today.streak === 1 ? "zi bună" : "zile bune"} la rând
-            </span>
-          )}
         </div>
         <div className="relative flex h-32 items-end gap-2">
           <div
