@@ -19,5 +19,5 @@
 - [x] Export all of the above from `src/index.ts`
 
 ## M3 — Simulator
-- [ ] `SimulationProfile`, `DoomscrollProfile`, `RecoveryProfile`, `Simulator.run` — deterministic per seed
-- [ ] Test: 30 doomscroll days ruins most buildings; 7 recovery days rebuilds; same seed → same output
+- [x] `SimulationProfile`, `DoomscrollProfile`, `RecoveryProfile`, `Simulator.run` — deterministic per seed
+- [x] Test: 30 doomscroll days ruins most buildings; 7 recovery days rebuilds; same seed → same output
