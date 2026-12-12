@@ -1,6 +1,12 @@
 package com.example.testaccessibilitycurrentscreen
 
 import android.accessibilityservice.AccessibilityService
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +29,7 @@ class TikTokInterceptorService : AccessibilityService() {
     private var activeStart: Long? = null
     private var calmOn = false
     private var ignoreUntil = 0L
+    private var lastLoggedPackage: String? = null
     private val handler = Handler(Looper.getMainLooper())
     private val overlays by lazy { Overlays(this) }
 
@@ -36,9 +43,20 @@ class TikTokInterceptorService : AccessibilityService() {
         )
     }
 
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        val channel = NotificationChannel(CHANNEL_ID, "Reels events", NotificationManager.IMPORTANCE_DEFAULT)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        Log.d(TAG, "Service connected")
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val packageName = event.packageName?.toString() ?: return
+        if (packageName != lastLoggedPackage) {
+            lastLoggedPackage = packageName
+            Log.d(TAG, "Foreground package: $packageName")
+        }
 
         if (packageName !in TIKTOK_PACKAGES) {
             // Our own overlays are windows of this package: they must not look like leaving TikTok.
@@ -77,6 +95,24 @@ class TikTokInterceptorService : AccessibilityService() {
         ReelsEventStore.start(this, now)
         handler.postDelayed(askUser, INTERVENTION_AFTER_MS)
         Log.d(TAG, "TikTok session started")
+        notifyDetected()
+    }
+
+    private fun notifyDetected() {
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.w(TAG, "TikTok detected, but notifications are not allowed")
+            return
+        }
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Reels detected")
+            .setContentText("TikTok is open")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(this).notify(NOTIFICATION_ID, notification)
     }
 
     private fun exitVideos() {
@@ -155,6 +191,8 @@ class TikTokInterceptorService : AccessibilityService() {
 
     private companion object {
         const val TAG = "TikTokInterceptor"
+        const val CHANNEL_ID = "reels_events"
+        const val NOTIFICATION_ID = 2
         // Global and Asia builds of TikTok.
         val TIKTOK_PACKAGES = setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
