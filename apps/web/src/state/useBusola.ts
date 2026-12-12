@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { devNow, speedAt, useDev } from "../dev/devStore";
 import { busolaModel, type BusolaModel } from "../domain/busolaModel";
+import { nextDecisionAt } from "../domain/cityFromReels";
 import { DECISIONS_PER_BUILDING } from "@busola/engine";
 import { eventFor, type CityEvent } from "../domain/cityEvents";
 import { minutesToNextRuin } from "../domain/viewModels";
@@ -57,7 +58,8 @@ export function useBusola(userId: string): Busola {
     minutesToRuin: minutesToNextRuin(model.view),
     decisions: model.view.decisions_progress,
     perBuilding: DECISIONS_PER_BUILDING,
-    nextGoodAt: model.nextGoodAt,
+    // Only the phone's real decisions: Dev tab ones may sit at a moved (future) clock.
+    nextGoodAt: nextDecisionAt(decisions),
   });
   useEffect(() => {
     window.AndroidBridge?.onCardInfo?.(card);

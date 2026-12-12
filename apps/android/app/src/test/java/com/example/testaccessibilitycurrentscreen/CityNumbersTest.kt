@@ -25,4 +25,12 @@ class CityNumbersTest {
             CityNumbers.cardBody(30, 0, 3, now + 17 * 60_000 + 1, now)
         )
     }
+
+    @Test
+    fun ignoresAWaitLongerThanTheGap() {
+        assertEquals(
+            "Încă ~30 min pe Reels și cade o clădire din orașul tău.\n„Gata, ies” acum = decizia 1 din 3 pentru o clădire nouă.",
+            CityNumbers.cardBody(30, 0, 3, now + 772L * 60_000, now)
+        )
+    }
 }

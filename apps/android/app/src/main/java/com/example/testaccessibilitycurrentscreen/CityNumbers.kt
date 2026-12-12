@@ -14,6 +14,7 @@ object CityNumbers {
     private const val DECISIONS = "decisions"
     private const val PER_BUILDING = "per_building"
     private const val NEXT_GOOD_AT = "next_good_at"
+    private const val MAX_WAIT_MIN = 30
 
     /** `{ minutesToRuin: number | null, decisions: number, perBuilding: number, nextGoodAt: number }` */
     fun save(context: Context, json: String) {
@@ -48,7 +49,8 @@ object CityNumbers {
         } else {
             "Încă ~$minutes min pe Reels și cade o clădire din orașul tău."
         }
-        val waitMin = ((nextGoodAt - now + 59_999) / 60_000).toInt()
+        // A wait is never longer than the 30-min gap; anything else is a clock mix-up and is ignored.
+        val waitMin = ((nextGoodAt - now + 59_999) / 60_000).toInt().takeIf { it <= MAX_WAIT_MIN } ?: 0
         val gain = when {
             waitMin > 0 -> "„Gata, ies” contează din nou ca decizie bună peste $waitMin min."
             decisions + 1 >= perBuilding -> "„Gata, ies” acum ridică o clădire nouă!"
