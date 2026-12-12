@@ -1,9 +1,10 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CheckCircle2, Leaf, Moon, Timer } from "lucide-react";
 import { GOOD_DAY_SEC } from "../domain/cityDay";
 import { durationText, weekdayText } from "../domain/viewModels";
 import { formatSession } from "../sessionFormat";
 import type { Busola } from "../state/useBusola";
+import { RulesButton } from "./GuardTab";
 import { StreakCard } from "./StreakCard";
 import { card, panelTitle, soft } from "./theme";
 
@@ -16,10 +17,11 @@ const HOURS = [
 ];
 
 /** "Azi": today's Reels time, the day as a timeline, the last 7 days and the full Reels history. */
-export function TodayTab({ busola }: { busola: Busola }) {
+export function TodayTab({ busola, onRules }: { busola: Busola; onRules: () => void }) {
   const { today, now, sessions } = busola;
   const max = Math.max(GOOD_DAY_SEC * 1.5, ...today.week.map((d) => d.reelsSec));
   const history = [...sessions].sort((a, b) => b.start - a.start);
+  const [allHistory, setAllHistory] = useState(false);
   return (
     <div className="flex flex-col gap-4">
       <header>
@@ -120,15 +122,22 @@ export function TodayTab({ busola }: { busola: Busola }) {
         {history.length === 0 ? (
           <p className={`text-[14px] ${soft}`}>Nicio vizită încă. Când intri pe Reels, apare aici.</p>
         ) : (
-          <ul className="divide-y divide-black/5">
-            {history.slice(0, 50).map((s) => (
+          <ul className={`divide-y divide-black/5 ${allHistory ? "max-h-72 overflow-y-auto overscroll-contain pr-1" : ""}`}>
+            {history.slice(0, allHistory ? 200 : 5).map((s) => (
               <li key={s.start} className="py-2 text-[14px] text-[#2C2C2C]">
                 {formatSession(s, now)}
               </li>
             ))}
           </ul>
         )}
+        {history.length > 5 && (
+          <button type="button" onClick={() => setAllHistory(!allHistory)} className="mt-2 min-h-11 w-full rounded-xl bg-[#2C2C2C]/5 text-[14px] font-semibold text-[#2C2C2C]">
+            {allHistory ? "Arată mai puțin" : `Arată toate (${history.length})`}
+          </button>
+        )}
       </section>
+
+      <RulesButton onClick={onRules} />
     </div>
   );
 }

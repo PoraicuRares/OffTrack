@@ -56,3 +56,4 @@
 - [x] Dev tab: "Prieteni de test"; Dev decisions count at once (no 30-min gap) so a building takes three taps
 - Setup: copy `apps/web/.env.example` to `.env.local`; without it the tab says the server is not configured
 - Not done: true push updates (polling every 5 s instead), more than 8 friends on the map, a friend sees our island with our account's shape (we see "demo")
+- [x] Simpler UI (jury feedback): "Busola" tab → "Paza" (guard only); rules in a "Cum funcționează" sheet (from Azi and Paza); Azi history shows 5, the rest in a scrollable list; streak stats behind a button; Dev grouped (Demo, Simulează, Timp, Arată, numbers folded)

@@ -20,7 +20,7 @@ notificări active · în tab-ul **Dev**: **Șterge datele de test**, apoi vitez
 4. (opțional) A doua rundă și rămâi fără scop: o clădire se prăbușește live.
 
 ## ③ Paza (≈ 90 s, din care 60 s de blocaj)
-1. Din nou mesaj → Reels → „Ai terminat?” → **Mod calm · Alege timpul**: se deschide aplicația pe tab-ul Busola.
+1. Din nou mesaj → Reels → „Ai terminat?” → **Mod calm · Alege timpul**: se deschide aplicația pe tab-ul Paza.
 2. Scrii **1** la „Altă durată” → **Pornește**: numărătoarea inversă și „Paza activă până HH:MM”.
 3. Instagram: „Paza activă până HH:MM. Mesajele rămân libere.” peste feed. **Du-mă la mesaje** → DM.
 4. Lista și chaturile merg; un reel primit în chat e acoperit. Închizi Instagram și revii: Paza e tot acolo.

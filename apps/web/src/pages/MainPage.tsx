@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Building2, CalendarDays, Compass, Globe, Users, Wrench } from "lucide-react";
+import { ArrowLeft, Building2, CalendarDays, Globe, Shield, Users, Wrench } from "lucide-react";
 import type { SlotView } from "@busola/engine";
 import { useSceneOverrides } from "../app/androidBridge";
 import { userFrom } from "../app/route";
@@ -20,11 +20,12 @@ import { StartScreen } from "../ui/StartScreen";
 import { BuildingStory } from "../ui/BuildingStory";
 import { CityHud } from "../ui/CityHud";
 import { EventToast } from "../ui/EventToast";
-import { GuideTab } from "../ui/GuideTab";
+import { GuardTab } from "../ui/GuardTab";
+import { RulesSheet } from "../ui/RulesSheet";
 import { TabBar, type TabItem } from "../ui/TabBar";
 import { TodayTab } from "../ui/TodayTab";
 
-type Tab = "city" | "today" | "friends" | "guide" | "dev";
+type Tab = "city" | "today" | "friends" | "guard" | "dev";
 
 /** Testing only: set to false (and delete `dev/`) before the launch. */
 const SHOW_DEV = true;
@@ -33,14 +34,15 @@ const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
   { key: "today", label: "Azi", icon: CalendarDays },
   { key: "friends", label: "Prieteni", icon: Users },
-  { key: "guide", label: "Busola", icon: Compass },
+  { key: "guard", label: "Paza", icon: Shield },
   ...(SHOW_DEV ? [{ key: "dev" as const, label: "Dev", icon: Wrench }] : []),
 ];
 
 /** The app: the city always underneath, the other tabs as sheets over it. */
 export function MainPage() {
   const [tab, setTab] = useState<Tab>("city");
-  const guard = useGuard(() => setTab("guide"));
+  const guard = useGuard(() => setTab("guard"));
+  const [rules, setRules] = useState(false);
   const userId = userFrom(location.search);
   const busola = useBusola(userId);
   const dev = useDev();
@@ -150,13 +152,15 @@ export function MainPage() {
       {tab !== "city" && (
         <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
           <div className="mx-auto max-w-md">
-            {tab === "today" && <TodayTab busola={busola} />}
+            {tab === "today" && <TodayTab busola={busola} onRules={() => setRules(true)} />}
             {tab === "friends" && <FriendsTab friends={friends} onShow={(id) => (setFocus(id), setTab("city"))} />}
-            {tab === "guide" && <GuideTab busola={busola} speed={currentSpeed(dev)} guard={guard} />}
+            {tab === "guard" && <GuardTab guard={guard} onPhone={busola.onPhone} onRules={() => setRules(true)} />}
             {tab === "dev" && <DevTab busola={busola} />}
           </div>
         </main>
       )}
+
+      {rules && <RulesSheet busola={busola} speed={currentSpeed(dev)} onClose={() => setRules(false)} />}
 
       <TabBar tabs={TABS} active={tab} onChange={(t) => (setTab(t), setSelected(null))} />
 

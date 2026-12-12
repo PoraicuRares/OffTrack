@@ -1,41 +1,29 @@
 import type { ReactNode } from "react";
-import { Building2, CloudFog, Compass, Hammer, Moon, Smartphone, Sunrise, TriangleAlert } from "lucide-react";
+import { Building2, CloudFog, Compass, Hammer, Moon, Sunrise, TriangleAlert, X } from "lucide-react";
 import { DECISIONS_PER_BUILDING, LEAVE_BONUS, MIN_PER_POINT_DAY, POINTS_PER_RUIN } from "@busola/engine";
 import { buildingsText, decisionWaitText, minutesToNextRuin } from "../domain/viewModels";
 import type { Busola } from "../state/useBusola";
-import type { Guard } from "../hooks/useGuard";
-import { GuardCard } from "./GuardCard";
 import { card, panelTitle, soft } from "./theme";
 
 const RUIN_MIN = POINTS_PER_RUIN * MIN_PER_POINT_DAY;
 
-/** "Busola": how the city works, each rule with its live number, and the "Ai terminat?" card explained. */
-export function GuideTab({ busola, speed, guard }: { busola: Busola; speed: number; guard: Guard }) {
-  const { view, onPhone } = busola;
+/** "Cum funcționează": the rules, each with its live number, and the "Ai terminat?" card explained. A sheet over the app. */
+export function RulesSheet({ busola, speed, onClose }: { busola: Busola; speed: number; onClose: () => void }) {
+  const { view } = busola;
   const next = minutesToNextRuin(view, speed);
   const wait = decisionWaitText(busola.nextGoodAt, busola.now);
   return (
-    <div className="flex flex-col gap-4">
-      <header>
-        <h1 className={panelTitle}>Busola</h1>
-        <p className={`text-[14px] ${soft}`}>Orașul ești tu: crește când alegi tu, se strică când derulezi din reflex.</p>
-      </header>
-
-      <GuardCard guard={guard} />
-
-      <section className={`${card} flex items-center gap-3 p-4`}>
-        <span className={`grid size-10 place-items-center rounded-2xl ${onPhone ? "bg-[#D6EFE6] text-[#0F6E56]" : "bg-[#FFF1DC] text-[#B5651D]"}`}>
-          <Smartphone size={20} aria-hidden />
-        </span>
+    <div role="dialog" aria-modal="true" aria-label="Cum funcționează" className="absolute inset-0 z-50 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
+    <div className="mx-auto flex max-w-md flex-col gap-4">
+      <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[15px] font-bold text-[#2C2C2C]">{onPhone ? "Instagram e urmărit" : "Deschis în browser"}</p>
-          <p className={`text-[13px] ${soft}`}>
-            {onPhone
-              ? "Telefonul îți trimite vizitele pe Reels și deciziile din cardul „Ai terminat?”."
-              : "Aici nu vin date de pe telefon. Folosește tab-ul Dev ca să încerci orașul."}
-          </p>
+          <h1 className={panelTitle}>Cum funcționează</h1>
+          <p className={`text-[14px] ${soft}`}>Orașul ești tu: crește când alegi tu, se strică când derulezi din reflex.</p>
         </div>
-      </section>
+        <button type="button" onClick={onClose} aria-label="Închide" className="grid size-11 shrink-0 place-items-center rounded-full bg-white ring-1 ring-black/10">
+          <X size={20} aria-hidden />
+        </button>
+      </header>
 
       <h2 className="mt-1 text-[13px] font-bold tracking-wide text-[#5E5E5E] uppercase">Regulile, pe scurt</h2>
       <Rule icon={<TriangleAlert size={20} />} tone="warn" title={`${RUIN_MIN} de minute pe Reels = o clădire cade`}>
@@ -67,7 +55,7 @@ export function GuideTab({ busola, speed, guard }: { busola: Busola; speed: numb
           <b>Gata, ies</b>: te duce acasă. Decizie bună și {LEAVE_BONUS * MIN_PER_POINT_DAY} minute iertate.
         </p>
         <p>
-          <b>Mod calm</b>: alegi cât ține Paza de mai sus. Mesajele rămân libere. Decizie bună când expiră.
+          <b>Mod calm</b>: pornește Paza (tab-ul Paza) pentru cât alegi. Mesajele rămân libere. Decizie bună când expiră.
         </p>
         <p>
           <b>Mai stau 10 min</b>: te mai întreabă o dată peste 10 minute.
@@ -77,6 +65,11 @@ export function GuideTab({ busola, speed, guard }: { busola: Busola; speed: numb
           Reel-ul primit de la un prieten se vede liber. Se numără abia după ce derulezi mai departe.
         </p>
       </section>
+
+      <button type="button" onClick={onClose} className="min-h-12 rounded-2xl bg-[#1D9E75] text-[16px] font-bold text-white">
+        Am înțeles
+      </button>
+    </div>
     </div>
   );
 }

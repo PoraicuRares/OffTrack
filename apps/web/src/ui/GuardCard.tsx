@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Shield } from "lucide-react";
 import { countdownText, guardMinutes, MAX_GUARD_MIN, type Guard } from "../hooks/useGuard";
 import { card, soft } from "./theme";
 
@@ -17,10 +16,6 @@ export function GuardCard({ guard }: { guard: Guard }) {
 
   return (
     <section className={`${card} flex flex-col gap-3 p-4`} aria-label="Paza">
-      <h2 className="flex items-center gap-2 text-[17px] font-bold text-[#2C2C2C]">
-        <Shield size={20} aria-hidden className="text-[#1D9E75]" />
-        Paza
-      </h2>
 
       {active ? (
         <>
