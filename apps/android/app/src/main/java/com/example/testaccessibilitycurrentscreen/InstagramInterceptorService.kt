@@ -116,9 +116,9 @@ class InstagramInterceptorService : AccessibilityService() {
 
         val inViewer = entry.screen == Screen.DM_REEL_VIEWER
         if (visibleNodes(root, REEL_VIEWER_ID).isNotEmpty()) {
-            // Reels opened elsewhere (profile, search) use the same viewer: only the DM ones are handled.
+            // One viewer for the Reels tab, a reel tapped on the feed and a reel opened from a DM.
             val fromDm = inViewer || entry.screen == Screen.DM_THREAD || isTabSelected(root, DIRECT_TAB_ID)
-            return if (fromDm) Screen.DM_REEL_VIEWER else null
+            return if (fromDm) Screen.DM_REEL_VIEWER else Screen.REELS_VIEWER
         }
         return when {
             visibleNodes(root, DM_COMPOSER_ID).isNotEmpty() -> Screen.DM_THREAD
@@ -283,7 +283,7 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val NOTIFY_COOLDOWN_MS = 1000L
         private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         private const val DIRECT_TAB_ID = "$INSTAGRAM_PACKAGE:id/direct_tab"
-        // TODO: not verified on a real device (ARCHITECTURE §7: check with `adb shell uiautomator dump`).
+        // TODO: not verified on every Instagram version (ARCHITECTURE §7: check with `adb shell uiautomator dump`).
         private const val REEL_VIEWER_ID = "$INSTAGRAM_PACKAGE:id/clips_viewer_view_pager"
         private const val REEL_AUTHOR_ID = "$INSTAGRAM_PACKAGE:id/clips_author_username"
         private const val DM_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/row_thread_composer_edittext"

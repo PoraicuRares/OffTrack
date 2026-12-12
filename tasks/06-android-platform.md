@@ -6,8 +6,10 @@
 **Depends on:** `android-core` M1 for code (Gradle + domain signatures). Rules stay in `domain/` — none here.
 
 ## M0 — Screen signatures (no code, start now with a phone)
-- [ ] With `adb shell uiautomator dump`, record Instagram view ids / content-descriptions for DM, Feed, Reels,
+- [x] With `adb shell uiautomator dump`, record Instagram view ids / content-descriptions for DM, Feed, Reels,
       Explore, Search, Profile, Post. Save the notes in `apps/android/docs/instagram-screens.md`.
+      Done for Instagram 458 (feed, DM list/thread, Reels tab, feed reel, shared reel); Explore/Search/Profile/Post
+      still to record.
 
 ## M1 — Sensing
 - [ ] `BusolaNotificationListener` + `NotificationClickRegistry`
@@ -34,6 +36,14 @@
 - `TikTokInterceptorService.kt` is a second accessibility service with the same card, calm mode, 75 s / 10 min rules and the same stores as Instagram; the Instagram service is untouched. `Overlays.showCalm` got an optional app name.
 - Turn it on separately: Setări → Accesibilitate → "Reels Interceptor (TikTok)".
 - Shortcut: any TikTok screen counts as a short-video session (view ids are obfuscated). TikTok time is stored with the Reels sessions, so the city counts it together with Instagram. Not tried on a phone.
+
+## Notes (reels from the feed and from DMs, branch `android-platform/reel-viewer`)
+- `Screen.REELS_VIEWER`: any `clips_viewer_view_pager` that is not a DM reel counts at once, like the Reels tab.
+  Before, only the dedicated tab counted, so a reel tapped on the feed scrolled untracked.
+- Tested on a Galaxy S721B, Instagram 458.0.0.58.163: feed reel, Reels tab and a shared reel (counted from the
+  second one) all record a session; ids in `apps/android/docs/instagram-screens.md`.
+- Shortcut: the DM reel still needs `clips_author_username` to see a swipe; without it the whole DM visit counts as
+  one reel (allowed) until the viewer restarts.
 
 ## Notes (Facebook Reels, YouTube Shorts, branch `android-platform/fb-yt-shorts`)
 - `ShortVideoService.kt`: one base class and two services (`FacebookReelsService`, `YouTubeShortsService`) with the same card, calm mode, rules, notification and stores as Instagram/TikTok. Turn each on in Accessibility ("Reels Interceptor (Facebook)" / "(YouTube)").

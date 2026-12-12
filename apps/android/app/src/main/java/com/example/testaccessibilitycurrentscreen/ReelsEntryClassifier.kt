@@ -1,6 +1,6 @@
 package com.example.testaccessibilitycurrentscreen
 
-enum class Screen { REELS_TAB, DM_THREAD, DM_REEL_VIEWER, OTHER_TAB, OTHER_APP }
+enum class Screen { REELS_TAB, REELS_VIEWER, DM_THREAD, DM_REEL_VIEWER, OTHER_TAB, OTHER_APP }
 
 enum class Verdict { NOT_COUNTED, COUNT, COVER }
 
@@ -24,7 +24,7 @@ class ReelsEntryClassifier {
         } else if (reel != null) {
             if (firstReel == null) firstReel = reel else if (reel != firstReel) swiped = true
         }
-        val counted = screen == Screen.REELS_TAB || swiped
+        val counted = screen == Screen.REELS_TAB || screen == Screen.REELS_VIEWER || swiped
         return when {
             !counted -> Verdict.NOT_COUNTED
             calmOn -> Verdict.COVER

@@ -53,4 +53,18 @@ class ReelsEntryClassifierTest {
         assertEquals(Verdict.COUNT, classifier.onScreen(Screen.REELS_TAB, false))
         assertEquals(Verdict.COVER, classifier.onScreen(Screen.REELS_TAB, true))
     }
+
+    @Test
+    fun reelOpenedFromTheFeedCountsAtOnce() {
+        classifier.onScreen(Screen.OTHER_TAB, false)
+        assertEquals(Verdict.COUNT, classifier.onScreen(Screen.REELS_VIEWER, false))
+        assertEquals(Verdict.COVER, classifier.onScreen(Screen.REELS_VIEWER, true))
+    }
+
+    @Test
+    fun reelOpenedFromTheFeedForgetsTheDmFirstReelRule() {
+        viewer("a")
+        classifier.onScreen(Screen.REELS_VIEWER, false)
+        assertEquals(Verdict.NOT_COUNTED, viewer("a"))
+    }
 }
