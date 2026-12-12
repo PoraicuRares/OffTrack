@@ -87,7 +87,8 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
 4. Before opening a PR: `git fetch && git rebase origin/main`, then `pnpm typecheck && pnpm lint && pnpm test`
    (Android: `./gradlew ktlintCheck detekt test`). CI must be green. Tick the boxes in your task file in the same PR.
 5. `pnpm-lock.yaml` conflict: never hand-merge. Take `origin/main`'s version and run `pnpm install`.
-6. Do not merge other lanes' PRs and do not push to `main` directly (`lead` merges).
+6. CI job `lanes` fails the PR if a file is outside your lane's paths (`scripts/check-lane-paths.mjs`; keep it in sync with the §3.1 table).
+7. Do not merge other lanes' PRs and do not push to `main` directly (`lead` merges).
 
 ### 3.4 Working against a lane that is not done yet
 - Code against the **interfaces in §14** and the types in `types.ts`, not against another lane's internals.

@@ -12,7 +12,8 @@
 - [x] GitHub labels `lane:*`, `contract`
 
 ## M1 — Continuous (during the hackathon)
-- [ ] Review PRs: path ownership respected (AGENTS.md §3.1), CI green, specs from §15 present as tests
+- [x] CI job `lanes` (`scripts/check-lane-paths.mjs`) enforces path ownership on every PR; PR template added
+- [ ] Review PRs: CI green, specs from §15 present as tests
 - [ ] Handle `contract` issues: one PR that updates `ARCHITECTURE.md` + types + all callers
 - [ ] Add Android CI job when `android-core` M1 lands (`./gradlew ktlintCheck detekt test assembleDebug`)
 
@@ -23,5 +24,5 @@
 
 ## M3 — Polish (phase 6)
 - [ ] `README.md`: screenshots, run instructions (laptop + phone on same Wi-Fi)
-- [ ] `docs/DEMO.md`: stage script for the 3 demo moments, with fallback buttons on `/demo`
+- [x] `docs/DEMO.md`: stage script for the 3 demo moments, with fallback buttons on `/demo` (draft; re-check after M2)
 - [ ] 60-second backup video
