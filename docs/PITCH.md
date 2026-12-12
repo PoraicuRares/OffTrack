@@ -38,14 +38,14 @@ Așa că nu măsurăm timpul, ci **intenția**.
 - Opal, Forest, ScreenZen și alte aplicații numără minute sau blochează. Noi măsurăm deraierea de la intenție.
 - Orașele din alte aplicații (Forest, FocusTown) cresc doar din focus. Al nostru reacționează la **decizii**, chiar în momentul în care contează.
 - Funcțiile native Instagram (limite de timp, „Take a break”) nu știu de ce ai intrat.
-- Confidențialitate: evenimentele rămân pe telefon; la server pleacă doar un rezumat pe sesiune.
+- Confidențialitate: evenimentele rămân pe telefon; nu există server și nimic nu pleacă de pe telefon.
 - Metrica noastră: % sesiuni pe intenție, nu minute.
 
 ## 5. Cum e construit
 - Android (Kotlin): Accessibility pentru tipul ecranului, acces la notificări pentru sursa intrării, overlay-ul „Ai terminat?” și modul calm.
-- Server: Express + TypeScript + WebSocket, cu regulile orașului într-un motor separat, testat.
+- Regulile orașului sunt într-un motor separat în TypeScript, testat, care rulează pe telefon (fără server).
 - Orașul: React + Three.js, low-poly generat integral din cod (fără modele externe).
-- Cod curat: arhitectură pe straturi, SOLID, teste pentru fiecare regulă, CI pe GitHub.
+- Cod curat: arhitectură pe straturi, SOLID, teste pentru fiecare regulă, teste automate.
 
 ## 6. Demo (3 momente)
 1. „Derulează o lună de doomscroll”: în 15 secunde clădirile cad una câte una. „Recuperare”: apar schele, orașul se reface mai repede decât a căzut.
@@ -64,7 +64,7 @@ Așa că nu măsurăm timpul, ci **intenția**.
 - Play Store are reguli stricte pentru Accessibility.
 
 ## 9. Roadmap
-Prieteni și cartiere comune → Poșta (notificări grupate de 3 ori pe zi, cu studiu randomizat în spate) → Primarul (mesaje din date) → predicția („72% șanse să mai stai 30 de min”) → YouTube Shorts și TikTok.
+Server și cartiere comune cu prieteni (multiplayer) → Poșta (notificări grupate de 3 ori pe zi, cu studiu randomizat în spate) → Primarul (mesaje din date) → predicția („72% șanse să mai stai 30 de min”) → YouTube Shorts și TikTok.
 
 ## 💬 Fraza de închidere
 „Busola nu-ți numără minutele. Te prinde doar când te pierzi.”

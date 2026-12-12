@@ -19,8 +19,8 @@
 - [ ] `CalmBlockerController` ("Paza", **Du-mă la mesaje** via `ACTION_CLICK`, fallback back)
 
 ## M3 — App screens
-- [ ] Onboarding (3 steps, permission checklist with live status), Orașul (WebView `{serverUrl}/?user=`),
+- [ ] Onboarding (3 steps, permission checklist with live status), Orașul (WebView on the bundled web build),
       Azi (timeline), Setări (grouped, Debug collapsed)
-- [ ] WebView: `addJavascriptInterface(…, "AndroidBridge")` (`onAppReady`, AGENTS.md §4); `window.updateCity` stays optional
+- [ ] `WebBridge`: `AndroidBridge` (`onAppReady`, AGENTS.md §4, plus `onCityChanged`); sends `busola-session` snapshots to the page (ARCHITECTURE §6); `window.updateCity` stays optional
 - [ ] §16 UX acceptance checks on a real phone (font scale 200 %, dark theme, 360 dp width)
-- [ ] Demo flows 2 and 3 (§10) end to end with the laptop server
+- [ ] Demo flows 2 and 3 (§10) end to end in the app

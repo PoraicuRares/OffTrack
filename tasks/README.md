@@ -6,16 +6,14 @@ Read `AGENTS.md` §3 first. One agent = one lane = one task file = one worktree.
 |---|---|---|---|
 | 00 | `lead` | now | — (merges PRs, owns contracts) |
 | 01 | `engine` | now | — |
-| 02 | `server` | now (against §14 interfaces + stub engine in tests) | engine M2 for real wiring |
 | 03 | `web-scene` | now (fixture `CityView`s) | — |
-| 04 | `web-app` | now (fixture client) | engine M2 for `MockCityClient`, web-scene M1 for the real scene |
+| 04 | `web-app` | now | engine M2 for `LocalCityClient`, web-scene M1 for the real scene |
 | 05 | `android-core` | now | — |
 | 06 | `android-platform` | now (M0 needs only a phone) | android-core M1 (Gradle skeleton) for code |
 
 ```
-engine ──► server ──┐
-   │                ├──► lead: integration + demo (phase 6)
-   └──► web-app ◄── web-scene
+engine ──► web-app ◄── web-scene ──┐
+                                   ├──► lead: integration + demo (phase 6)
 android-core ──► android-platform ──┘
 ```
 

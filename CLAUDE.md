@@ -3,7 +3,7 @@
 @AGENTS.md
 
 ## Claude Code specifics
-- **Know your lane first.** The user's first message should name a lane (`engine`, `server`, `web-scene`,
+- **Know your lane first.** The user's first message should name a lane (`engine`, `web-scene`,
   `web-app`, `android-core`, `android-platform`, `lead`). If it does not, ask once which lane you are; do not
   start editing without one. Then read `ARCHITECTURE.md` and your task file in `tasks/`.
 - **Work in your own worktree** (AGENTS.md §3.3). If the session was started in the main checkout, create the

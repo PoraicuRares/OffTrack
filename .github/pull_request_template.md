@@ -1,4 +1,4 @@
-<!-- Branch name must be <lane>/<topic> (AGENTS.md §3.3). CI checks that you stayed in your lane's paths. -->
+<!-- Branch name must be <lane>/<topic> (AGENTS.md §3.3). Check yourself that you stayed in your lane's paths. -->
 **Lane / milestone:** <!-- e.g. engine M1 -->
 
 ## What

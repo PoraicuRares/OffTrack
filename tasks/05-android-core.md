@@ -17,5 +17,5 @@
 - [ ] `SessionTracker` — specs 15–22 as tests with the same names
 
 ## M3 — Data
-- [ ] `RemoteSessionRepository` (OkHttp `POST /api/sessions`, offline queue retry 10 s, keeps last `CityView`)
-- [ ] `SettingsRepository` (DataStore: server URL, user id, display name) + `POST /api/users`
+- [ ] `LocalSessionRepository` (on-phone store, `listByDay`; hands snapshots to the `WebBridge`; keeps the last `onCityChanged` numbers)
+- [ ] `SettingsRepository` (DataStore: user id, display name)

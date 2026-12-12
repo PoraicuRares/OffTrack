@@ -4,7 +4,7 @@ export type DemoProfile = "doomscroll" | "recovery";
 export type DemoDecision = "drift20" | "leave" | "calm";
 export type Unsubscribe = () => void;
 
-/** Everything the UI needs from "the city source": a real server or an in-browser fake. */
+/** Everything the UI needs from the city source (today only `LocalCityClient`; a seam for saving the city later). */
 export interface CityClient {
   getCity(userId: string): Promise<CityView>;
   /** Pushes `city`, `event` and `demo_progress` messages (the current city first). */

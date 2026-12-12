@@ -15,16 +15,14 @@
 - [x] PR template added (the `lanes` CI check was removed with CI; lanes check their paths by hand)
 - [ ] Review PRs: typecheck/test/build green, specs from §15 present as tests
 - [x] City v2 (`lead/city-v2`): contract `SlotView { seed, level, damage }`, 61 slots; scene rewritten (tasks/03)
-- [ ] Move `apps/server` off `@busola/engine: workspace:*` (npm) and delete the stale `packages/engine`
+- [x] Server removed (`apps/server`, `packages/engine`, task 02): no multiplayer for now, the city runs on the phone (ARCHITECTURE §6)
 - [ ] Handle `contract` issues: one PR that updates `ARCHITECTURE.md` + types + all callers
-- [ ] Add Android CI job when `android-core` M1 lands (`./gradlew ktlintCheck detekt test assembleDebug`)
 
-## M2 — Integration (after engine M2, server M2, web-app M2)
-- [ ] The server serves the web build (`apps/web/dist`) at `/` and `/demo`
-- [ ] Demo flow 1 (§10) works against the real server
-- [ ] Phone (android-platform M3) posts to the laptop server over LAN; city updates live (flow 2, 3)
+## M2 — Integration (after engine M2, web-app M2)
+- [ ] Demo flow 1 (§10) works on `/demo` in a browser and in the app
+- [ ] Phone → page bridge: `SessionSummary` snapshots reach the web, the city updates live (flow 2, 3); city saved in `localStorage`
 
 ## M3 — Polish (phase 6)
-- [ ] `README.md`: screenshots, run instructions (laptop + phone on same Wi-Fi)
+- [ ] `README.md`: screenshots, run instructions (browser + Android app)
 - [x] `docs/DEMO.md`: stage script for the 3 demo moments, with fallback buttons on `/demo` (draft; re-check after M2)
 - [ ] 60-second backup video
