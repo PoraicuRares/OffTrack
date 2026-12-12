@@ -54,12 +54,15 @@ export function FriendIsland({ view, name, at, order, night, detailed, reduced, 
       {view.slots.map((s) => (
         <BuildingSlot key={s.index} slot={s} reduced={reduced} />
       ))}
-      <Html position={[0, 2.2, 0]} center zIndexRange={[15, 0]}>
-        <button type="button" onClick={onSelect} className="friend-label">
-          <span style={{ background: healthColour(view.health) }} />
-          {name} · {view.health}%
-        </button>
-      </Html>
+      {/* Up close the card below names the island; the label would only cover the houses. */}
+      {!detailed && (
+        <Html position={[0, 2.2, 0]} center zIndexRange={[15, 0]}>
+          <button type="button" onClick={onSelect} className="friend-label">
+            <span style={{ background: healthColour(view.health) }} />
+            {name} · {view.health}%
+          </button>
+        </Html>
+      )}
     </group>
   );
 }
