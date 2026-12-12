@@ -39,7 +39,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         if (warning != null) return  // already showing
         val view = column(topRounded = true).apply {  // builds a rounded column
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE  // screen readers announce it
-            val text = "Ai ieșit din mesaje. De acum se numără timpul pe Reels."  // the warning text
+            val text = "Ai ieșit din mesaje. De acum se numără timpul pe feed."  // the warning text
             addView(label(text, 18f, INK, bold = true, center = true))  // adds the text to the column
         }  // end of: val view = column(topRounded = true).apply
         warning = add(view, fullScreen = false, touchable = false)  // puts it on screen, touches pass through
@@ -132,7 +132,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         shownCard = null  // no shared card any more
         val body = CityNumbers.cardBody(service, minutes)  // text built from the city's numbers
         val view = column(topRounded = true).apply {  // column that becomes the card
-            addView(label("Ai terminat?", 22f, INK, bold = true))  // title
+            addView(label("Ai terminat cu feedul?", 22f, INK, bold = true))  // title
             addView(label(body, 16f, INK_SOFT, topMargin = 8))  // explanation text
             addView(button("Gata, ies", Style.FILLED, onLeave), buttonParams(16))  // first button: leave Instagram
             addView(button("Mod calm · Alege timpul", Style.TONAL, onGuard), buttonParams(8))  // second button: start calm mode

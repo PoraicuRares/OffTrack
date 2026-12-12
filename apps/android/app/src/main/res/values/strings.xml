@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">OffTrack</string>
-    <string name="accessibility_service_description">Detects when Instagram opens and can send you back out of Reels.</string>
+    <string name="accessibility_service_description">Detects when Instagram opens and can send you back out of the feed.</string>
 </resources>

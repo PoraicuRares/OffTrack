@@ -47,7 +47,7 @@ object CityNumbers {  // keeps the city's numbers for the card text
         val cost = if (minutes == null) {  // first sentence: the cost of staying
             "Orașul tău se strică cât stai aici."  // unknown number of minutes
         } else {  // otherwise say how many minutes are left
-            "Încă ~$minutes min pe Reels și cade o clădire din orașul tău."  // otherwise say how many minutes are left before a building falls
+            "Încă ~$minutes min pe feed și cade o clădire din orașul tău."  // otherwise say how many minutes are left before a building falls
         }  // end of: val cost = if (minutes == null)
         // A wait is never longer than the 30-min gap; anything else is a clock mix-up and is ignored.
         val waitMin = ((nextGoodAt - now + 59_999) / 60_000).toInt().takeIf { it <= MAX_WAIT_MIN } ?: 0  // minutes to wait, rounded up, 0 if implausible

@@ -94,9 +94,9 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
         super.onServiceConnected()  // default handling
         val channel = NotificationChannel(  // notification channel for our alerts
             CHANNEL_ID,  // its id
-            "Reels events",  // its name in settings
+            "Alerte feed",  // its name in settings
             NotificationManager.IMPORTANCE_DEFAULT  // normal importance
-        ).apply { description = "Alerts when Instagram Reels is opened" }  // its description
+        ).apply { description = "Te anunță când se numără timpul pe feed" }  // its description
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)  // registers the channel
 
         if (!screenOffRegistered) {  // register the screen-off receiver once
@@ -437,8 +437,8 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)  // builds the notification
             .setSmallIcon(R.drawable.ic_notification)  // small icon
-            .setContentTitle("Reels detected")  // title
-            .setContentText("Instagram Reels is open")  // text
+            .setContentTitle("Ai terminat cu feedul?")  // title
+            .setContentText("Acum se numără timpul pe feed.")  // text
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)  // normal priority
             .setAutoCancel(true)  // disappears when tapped
             .build()  // finish building
