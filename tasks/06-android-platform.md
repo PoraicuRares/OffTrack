@@ -45,6 +45,20 @@
 - Shortcut: the DM reel still needs `clips_author_username` to see a swipe; without it the whole DM visit counts as
   one reel (allowed) until the viewer restarts.
 
+## Notes (one visit = one interval, branch `android-platform/visit-lifecycle`)
+- Bug: one continuous scroll was stored as 15 sessions of 30–60 s. Cause: every non-Instagram window closed the
+  visit. On a Galaxy S721B the launcher (`com.sec.android.app.launcher`) sends window changes while Instagram is
+  still on screen, and the volume panel / notification shade are `com.android.systemui` windows.
+- Fix: `VisitWindowRules.kt` (pure, tested in `VisitWindowRulesTest`) says which windows only draw over Instagram;
+  the service now decides by the **active** window (`rootInActiveWindow`) instead of the event package, and ends a
+  visit only after `LEAVE_AFTER_MS` (1.5 s) without Instagram coming back — same pattern as `ShortVideoService`.
+  `ACTION_SCREEN_OFF` now ends the visit (a lock would otherwise leave the interval open, since System UI no longer
+  ends it). New log line `window left: <package>` for `adb logcat -s InstagramInterceptor`.
+- Tested on a Galaxy S721B, Instagram 458: volume keys, notification shade, lock and Home all behave; a 35 s scroll
+  is one entry (48.2 s incl. the app being open). Details in `apps/android/docs/instagram-screens.md`.
+- Not changed: `TikTokInterceptorService` still has the old rule (its own copy); `ShortVideoService` already had a
+  1.5 s grace. Old fragmented sessions stay in the store.
+
 ## Notes (Facebook Reels, YouTube Shorts, branch `android-platform/fb-yt-shorts`)
 - `ShortVideoService.kt`: one base class and two services (`FacebookReelsService`, `YouTubeShortsService`) with the same card, calm mode, rules, notification and stores as Instagram/TikTok. Turn each on in Accessibility ("Reels Interceptor (Facebook)" / "(YouTube)").
 - These apps are general, so a visit starts only when the Reels/Shorts screen is recognised by view ids (heuristic, **not verified on a device**) and ends 1.5 s after it is gone. `adb logcat -s FacebookReels YouTubeShorts` prints the id that matched, to fix the lists.

@@ -3,7 +3,10 @@ package com.example.testaccessibilitycurrentscreen
 import android.accessibilityservice.AccessibilityService
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -17,10 +20,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Records how long the user stays in Instagram Reels. After [INTERVENTION_AFTER_MS] in one visit it asks
- * "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm" covers Reels until they leave Instagram.
- * A reel opened from a DM is left alone until the user swipes to another one ([ReelsEntryClassifier]).
- * Non-Instagram foreground changes are needed to detect when the Reels session (and calm mode) ends.
+ * Records how long the user stays in Instagram Reels. One continuous visit is one interval: the volume panel,
+ * the notification shade, the keyboard and our own card open over it without splitting it ([VisitWindowRules]);
+ * another app, leaving Reels, or a locked phone ends it.
+ * After [INTERVENTION_AFTER_MS] in one visit it asks "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm"
+ * covers Reels until they leave Instagram. A reel opened from a DM is left alone until the user swipes to another one
+ * ([ReelsEntryClassifier]).
  */
 class InstagramInterceptorService : AccessibilityService() {
 
@@ -43,6 +48,23 @@ class InstagramInterceptorService : AccessibilityService() {
         )
     }
 
+    // System UI no longer ends the visit, so a locked phone would leave the interval open: end it here.
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_SCREEN_OFF) return
+            calmOn = false
+            exitReels()
+        }
+    }
+    private var screenOffRegistered = false
+
+    /** Another app (or our own) took the screen: the visit is over unless Instagram comes straight back. */
+    private val leaveSoon = Runnable {
+        exitReels()
+        entry.onScreen(Screen.OTHER_APP, calmOn)
+        calmOn = false
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         val channel = NotificationChannel(
@@ -51,6 +73,16 @@ class InstagramInterceptorService : AccessibilityService() {
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply { description = "Alerts when Instagram Reels is opened" }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+
+        if (!screenOffRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                screenOff,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            screenOffRegistered = true
+        }
 
         // Resume an interval that was still open when the service last stopped.
         activeStart = ReelsEventStore.openSession(this)?.start
@@ -61,20 +93,11 @@ class InstagramInterceptorService : AccessibilityService() {
         val packageName = event.packageName?.toString() ?: return
 
         if (packageName != INSTAGRAM_PACKAGE) {
-            // Our own overlays are windows of this package: they must not look like leaving Instagram.
-            if (packageName == this.packageName && (overlays.interventionShowing || overlays.calmShowing)) return
-            // The keyboard opens over Instagram: typing a message is not leaving it.
-            if (packageName == keyboardPackage()) return
-            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-                exitReels()
-                // The status bar and notification shade are not "leaving Instagram".
-                if (packageName != SYSTEM_UI_PACKAGE) {
-                    entry.onScreen(Screen.OTHER_APP, calmOn)
-                    calmOn = false
-                }
-            }
+            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) onOtherWindowChanged()
             return
         }
+
+        handler.removeCallbacks(leaveSoon)
 
         if (isClipsTabClick(event)) {
             entry.onScreen(Screen.REELS_TAB, calmOn)
@@ -108,6 +131,27 @@ class InstagramInterceptorService : AccessibilityService() {
             Verdict.NOT_COUNTED -> exitReels()
             Verdict.COUNT, Verdict.COVER -> enterReels("Reels screen open")
         }
+    }
+
+    /**
+     * A window that is not Instagram changed. The launcher and other background windows send these while Instagram
+     * is still on screen, so the decision uses the active window, not the event's package. A visit ends only after
+     * [LEAVE_AFTER_MS] without Instagram coming back (a toast or a dialog must not split it).
+     */
+    private fun onOtherWindowChanged() {
+        val active = rootInActiveWindow?.packageName?.toString()
+        if (active == INSTAGRAM_PACKAGE) return
+        if (active != null && VisitWindowRules.isOverlay(
+                active,
+                this.packageName,
+                overlays.interventionShowing || overlays.calmShowing,
+                keyboardPackage()
+            )
+        ) {
+            return
+        }
+        Log.d(TAG, "window left: $active")
+        handler.postDelayed(leaveSoon, LEAVE_AFTER_MS)
     }
 
     /** null = not recognised (comments, share sheet, loading): keep things as they are. */
@@ -163,6 +207,7 @@ class InstagramInterceptorService : AccessibilityService() {
 
     private fun exitReels() {
         handler.removeCallbacks(askUser)
+        handler.removeCallbacks(leaveSoon)
         overlays.hideIntervention()
         overlays.hideCalm()
         closeSession()
@@ -262,14 +307,23 @@ class InstagramInterceptorService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         calmOn = false
+        unregisterScreenOff()
         exitReels()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         calmOn = false
+        unregisterScreenOff()
+        handler.removeCallbacks(leaveSoon)
         exitReels()
         super.onDestroy()
+    }
+
+    private fun unregisterScreenOff() {
+        if (!screenOffRegistered) return
+        screenOffRegistered = false
+        unregisterReceiver(screenOff)
     }
 
     override fun onInterrupt() = Unit
@@ -281,7 +335,6 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val CHANNEL_ID = "reels_events"
         private const val NOTIFICATION_ID = 1
         private const val NOTIFY_COOLDOWN_MS = 1000L
-        private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         private const val DIRECT_TAB_ID = "$INSTAGRAM_PACKAGE:id/direct_tab"
         // TODO: not verified on every Instagram version (ARCHITECTURE §7: check with `adb shell uiautomator dump`).
         private const val REEL_VIEWER_ID = "$INSTAGRAM_PACKAGE:id/clips_viewer_view_pager"
@@ -292,6 +345,7 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val DECISION_CALM = "calm"
         private const val INTERVENTION_AFTER_MS = 20_000L // demo: ask after 20 s on Reels (ARCHITECTURE §7 says 75 s)
         private const val SNOOZE_MS = 10 * 60_000L
+        private const val LEAVE_AFTER_MS = 1_500L
         private const val LEAVE_GRACE_MS = 2_000L
 
         private val OTHER_TAB_IDS = listOf("feed_tab", "direct_tab", "search_tab", "profile_tab")
