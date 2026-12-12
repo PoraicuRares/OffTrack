@@ -278,6 +278,7 @@ class InstagramInterceptorService : AccessibilityService() {
      * The comments sheet is shown as `comments`; it does not change the rules above.
      */
     private fun showScreen(detected: Detected?, comments: String?, activity: CharSequence?) {
+        if (!SHOW_SCREEN_DEBUG) return
         val name = when {
             comments != null -> "comments"
             detected != null -> detected.screen.name.lowercase()
@@ -500,6 +501,8 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val LEAVE_GRACE_MS = 2_000L
         private const val COMMENT_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/layout_comment_thread_edittext_multiline"
         private const val CHECK_DELAY_MS = 100L
+        /** The debug banner with the current screen; off for the demo, flip to true when tuning the screen rules. */
+        private const val SHOW_SCREEN_DEBUG = false
 
         private val TAB_SCREENS = mapOf(
             "$INSTAGRAM_PACKAGE:id/feed_tab" to Screen.FEED,

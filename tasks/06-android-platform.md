@@ -68,6 +68,8 @@
 - The debug banner is temporary: delete `showScreen`/`commentComposerId`/`showDebug` when the screen rules are settled.
   Verified on a Galaxy S721B: DM chat → `dm_thread` always, reels → `reels_tab` with the session still open, 0 quota
   messages.
+- The banner is now off for the demo (`SHOW_SCREEN_DEBUG = false` in `InstagramInterceptorService`): one early return in
+  `showScreen`, the detection and logcat lines stay. Flip the flag back to `true` when tuning the screen rules.
 
 ## Notes (entry rules: normal, from messages, calm)
 - `ReelsEntryClassifier` is the state machine (rules in `apps/android/docs/instagram-screens.md`); new verdict
