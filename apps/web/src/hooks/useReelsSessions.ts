@@ -8,16 +8,19 @@ declare global {
     }
 }
 
-//TODO: proper type
-type Event = any;
+export type ReelsSession = {
+    start: number;
+    end: number | null;
+};
 
 /** Owns all Kotlin <-> React communication for Reels sessions. */
 export default function useReelsSessions() {
-    const [sessions, setSessions] = useState([]);
+    const [sessions, setSessions] = useState<ReelsSession[]>([]);
 
     useEffect(() => {
         function handleSessions(event: Event) {
-            setSessions(Array.isArray(event.detail) ? event.detail : []);
+            const detail = (event as CustomEvent<ReelsSession[]>).detail;
+            setSessions(Array.isArray(detail) ? detail : []);
         }
 
         window.addEventListener("reels-events", handleSessions);
