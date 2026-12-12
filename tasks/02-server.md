@@ -13,9 +13,9 @@ the §14 names and test with small fakes inside `apps/server/test/`.
 - [x] Serve `apps/web/dist` at `/` with SPA fallback when it exists; CORS open; `0.0.0.0:${PORT ?? 3000}`
 
 ## M2 — City and sessions
-- [ ] `CityService`, `GET /api/users/:id/city`, `POST /api/sessions`, `GET /api/users/:id/sessions?day=`
-- [ ] `WsCityEventPublisher`: `/ws?user_id=`, current city on connect, 4 msg/s throttle, Romanian `event` texts
-- [ ] Spec 13 (supertest + ws client)
+- [x] `CityService`, `GET /api/users/:id/city`, `POST /api/sessions`, `GET /api/users/:id/sessions?day=`
+- [x] `WsCityEventPublisher`: `/ws?user_id=`, current city on connect, 4 msg/s throttle, Romanian `event` texts
+- [x] Spec 13 (supertest + ws client)
 
 ## M3 — Demo endpoints
 - [ ] `DemoService`: `simulate` (cancellable run), `decision` (`drift20` / `leave` / `calm`), `reset`
