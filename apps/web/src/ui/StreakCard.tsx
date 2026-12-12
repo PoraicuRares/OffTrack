@@ -1,4 +1,5 @@
-import { Flame } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Flame } from "lucide-react";
 import { GOOD_DAY_SEC, type TodayStats } from "../domain/cityDay";
 import { card, soft } from "./theme";
 
@@ -9,6 +10,7 @@ const days = (n: number) => (n === 1 ? "1 zi" : `${n} zile`);
 export function StreakCard({ today }: { today: TodayStats }) {
   const { streak, best, goodDays, trackedDays, month, reelsSec } = today;
   const lit = streak > 0;
+  const [open, setOpen] = useState(false);
   const next = MILESTONES.find((m) => m > streak);
   const leftMin = Math.ceil((GOOD_DAY_SEC - reelsSec) / 60);
   const todayLine =
@@ -27,6 +29,18 @@ export function StreakCard({ today }: { today: TodayStats }) {
         </div>
       </div>
 
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-[#2C2C2C]/5 text-[14px] font-semibold text-[#2C2C2C]"
+      >
+        {open ? "Ascunde statisticile" : "Vezi statisticile"}
+        <ChevronDown size={16} aria-hidden className={open ? "rotate-180" : ""} />
+      </button>
+
+      {open && (
+      <>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
         <Number value={best} label="record" />
         <Number value={goodDays} label={`zile bune din ${trackedDays}`} />
@@ -34,7 +48,7 @@ export function StreakCard({ today }: { today: TodayStats }) {
       </div>
 
       <div className="mt-4" aria-label="Ultimele 4 săptămâni">
-        <div className="grid grid-cols-7 gap-1.5">
+        <div className="mx-auto grid max-w-64 grid-cols-7 gap-1">
           {month.map((d, i) => (
             <span
               key={i}
@@ -48,6 +62,8 @@ export function StreakCard({ today }: { today: TodayStats }) {
           {next && ` Încă ${days(next - streak)} până la ${next} 🔥.`}
         </p>
       </div>
+      </>
+      )}
     </section>
   );
 }

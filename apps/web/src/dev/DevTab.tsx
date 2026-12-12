@@ -40,52 +40,64 @@ export function DevTab({ busola }: { busola: Busola }) {
         <p className={`text-[14px] ${soft}`}>Doar pentru testare. Datele de aici se adaugă peste cele de pe telefon.</p>
       </header>
 
-      <Group title={demo ? `Demo: ${demo}` : "Demo pentru juriu: o săptămână în ~35 s (șterge datele de test)"}>
-        <Btn onClick={() => toggleDemo(setDemo)}>{demo ? "Oprește demo" : "▶ Pornește demo"}</Btn>
-      </Group>
-      <Group title="Derulezi pe Reels (ceasul merge înainte)">
-        <Btn tone="warn" onClick={() => addReels(1)}>+1 min</Btn>
-        <Btn tone="warn" onClick={() => addReels(5)}>+5 min</Btn>
-        <Btn tone="warn" onClick={() => addReels(20)}>+20 min</Btn>
-      </Group>
-
-      <Group title="Oamenii din oraș">
-        <Btn onClick={() => window.dispatchEvent(new Event("busola-talk"))}>Un omuleț vorbește acum</Btn>
-        <Btn onClick={() => window.dispatchEvent(new Event("busola-start"))}>Ecranul de pornire</Btn>
-        <Btn onClick={() => setDev((d) => ({ ...d, testFriends: !d.testFriends }))}>{dev.testFriends ? "Ascunde prietenii de test" : "Prieteni de test"}</Btn>
-      </Group>
-
-      <Group title="Decizii (aici contează toate, fără regula de 30 min: 3 = o clădire)">
-        <Btn tone="good" onClick={() => decide("leave")}>Gata, ies</Btn>
-        <Btn tone="good" onClick={() => decide("calm")}>Mod calm</Btn>
-      </Group>
-
-      <Group title={`Ceas: ${clock.format(now)}${dev.clockOffsetMs ? " (mutat)" : ""}`}>
-        <Btn onClick={() => jumpTo(now + HOUR, now)}>+1 oră</Btn>
-        <Btn onClick={() => jumpTo(day + 18.5 * HOUR + (day + 18.5 * HOUR <= now ? 24 * HOUR : 0), now)}>La 23:30</Btn>
-        <Btn onClick={() => jumpTo(day + 24 * HOUR + MIN, now)}>Mâine 05:01</Btn>
-        <Btn onClick={() => set({ clockOffsetMs: 0 })}>Ora reală</Btn>
-      </Group>
-
-      <Group title={`Viteză demo: ×${speed} (Reels de acum încolo costă de ${speed} ori mai mult)`}>
-        {[1, 10, 30].map((x) => (
-          <Btn key={x} on={speed === x} onClick={() => setDev((s) => ({ ...s, speeds: [...s.speeds, { from: now, speed: x }] }))}>
-            ×{x}
-          </Btn>
-        ))}
-      </Group>
-
-      <Group title="Cer">
-        {(["auto", "day", "night"] as const).map((sky) => (
-          <Btn key={sky} on={dev.sky === sky} onClick={() => set({ sky })}>
-            {{ auto: "După ceas", day: "Zi", night: "Noapte" }[sky]}
-          </Btn>
-        ))}
-      </Group>
-
       <section className={`${card} p-4`}>
-        <h2 className="mb-2 text-[15px] font-bold text-[#2C2C2C]">Starea orașului</h2>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] tabular-nums">
+        <h2 className="text-[15px] font-bold text-[#2C2C2C]">Demo pentru juriu</h2>
+        <p className={`mb-3 text-[13px] ${soft}`}>{demo ?? "O săptămână în ~35 de secunde. Pornește de la un oraș nou."}</p>
+        <button
+          type="button"
+          onClick={() => toggleDemo(setDemo)}
+          className={`min-h-12 w-full rounded-2xl text-[16px] font-bold text-white ${demo ? "bg-[#B3261E]" : "bg-[#1D9E75]"}`}
+        >
+          {demo ? "Oprește demo" : "▶ Pornește demo"}
+        </button>
+      </section>
+
+      <Group title="Simulează">
+        <Row label="Derulezi pe Reels (ceasul merge înainte)">
+          <Btn tone="warn" onClick={() => addReels(1)}>+1 min</Btn>
+          <Btn tone="warn" onClick={() => addReels(5)}>+5 min</Btn>
+          <Btn tone="warn" onClick={() => addReels(20)}>+20 min</Btn>
+        </Row>
+        <Row label="Decizii bune (aici contează imediat: 3 = o clădire)">
+          <Btn tone="good" onClick={() => decide("leave")}>Gata, ies</Btn>
+          <Btn tone="good" onClick={() => decide("calm")}>Mod calm</Btn>
+        </Row>
+      </Group>
+
+      <Group title="Timp">
+        <Row label={`Ceas: ${clock.format(now)}${dev.clockOffsetMs ? " (mutat)" : ""}`}>
+          <Btn onClick={() => jumpTo(now + HOUR, now)}>+1 oră</Btn>
+          <Btn onClick={() => jumpTo(day + 18.5 * HOUR + (day + 18.5 * HOUR <= now ? 24 * HOUR : 0), now)}>La 23:30</Btn>
+          <Btn onClick={() => jumpTo(day + 24 * HOUR + MIN, now)}>Mâine 05:01</Btn>
+          <Btn onClick={() => set({ clockOffsetMs: 0 })}>Ora reală</Btn>
+        </Row>
+        <Row label={`Viteză: ×${speed} (Reels de acum încolo costă de ${speed} ori mai mult)`}>
+          {[1, 10, 30].map((x) => (
+            <Btn key={x} on={speed === x} onClick={() => setDev((s) => ({ ...s, speeds: [...s.speeds, { from: now, speed: x }] }))}>
+              ×{x}
+            </Btn>
+          ))}
+        </Row>
+        <Row label="Cer">
+          {(["auto", "day", "night"] as const).map((sky) => (
+            <Btn key={sky} on={dev.sky === sky} onClick={() => set({ sky })}>
+              {{ auto: "După ceas", day: "Zi", night: "Noapte" }[sky]}
+            </Btn>
+          ))}
+        </Row>
+      </Group>
+
+      <Group title="Arată">
+        <Row>
+          <Btn onClick={() => window.dispatchEvent(new Event("busola-talk"))}>Un omuleț vorbește acum</Btn>
+          <Btn onClick={() => window.dispatchEvent(new Event("busola-start"))}>Ecranul de pornire</Btn>
+          <Btn onClick={() => setDev((d) => ({ ...d, testFriends: !d.testFriends }))}>{dev.testFriends ? "Ascunde prietenii de test" : "Prieteni de test"}</Btn>
+        </Row>
+      </Group>
+
+      <details className={`${card} p-4`}>
+        <summary className="min-h-6 cursor-pointer text-[15px] font-bold text-[#2C2C2C]">Starea orașului (numere)</summary>
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] tabular-nums">
           {[
             ["Puncte", view.points],
             ["Ruine", view.ruins],
@@ -102,7 +114,7 @@ export function DevTab({ busola }: { busola: Busola }) {
             </div>
           ))}
         </dl>
-      </section>
+      </details>
 
       <button
         type="button"
@@ -117,10 +129,19 @@ export function DevTab({ busola }: { busola: Busola }) {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={`${card} p-4`}>
-      <h2 className="mb-3 text-[14px] font-bold text-[#2C2C2C]">{title}</h2>
-      <div className="flex flex-wrap gap-2">{children}</div>
+    <section className={`${card} flex flex-col gap-4 p-4`}>
+      <h2 className="text-[15px] font-bold text-[#2C2C2C]">{title}</h2>
+      {children}
     </section>
+  );
+}
+
+function Row({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <div>
+      {label && <p className={`mb-2 text-[13px] ${soft}`}>{label}</p>}
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
   );
 }
 
