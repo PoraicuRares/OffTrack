@@ -20,7 +20,7 @@
 
 ## M3 — Phone bridge (ARCHITECTURE §6)
 - [x] The city is rebuilt from the Reels visits + decisions with the engine rules (`domain/cityFromReels.ts`: aimless time, night split, 05:00 halving, 3 good decisions build a house); it survives a reload because Kotlin stores them
-- [x] `busola-decisions` event (`hooks/useDecisions.ts`) and `AndroidBridge.onCardInfo(json)` (was `onCityChanged`)
+- [x] `offtrack-decisions` event (`hooks/useDecisions.ts`) and `AndroidBridge.onCardInfo(json)` (was `onCityChanged`)
 - [ ] Kotlin side of both (tasks/06: `DecisionStore`, "Ai terminat?", Mod calm) — on branch `android-platform/intervention`, not tried on a phone
 - [x] View-model unit tests for Romanian strings (`domain/viewModels`)
 
@@ -30,8 +30,8 @@
 - On a narrow screen the counter sits bottom-right so it does not cover the Reels history button.
 
 ## M4 — App v3 (tabs, one number, Dev tab)
-- [x] One page with bottom tabs (`pages/MainPage.tsx`): **Oraș**, **Azi**, **Busola**, **Dev** (testing only)
-- [x] One data source `state/useBusola.ts` → `domain/busolaModel.ts`; removed `services/`, `ClientProvider`, `useCity`, `/demo`, the score badge and `score/`
+- [x] One page with bottom tabs (`pages/MainPage.tsx`): **Oraș**, **Azi**, **OffTrack**, **Dev** (testing only)
+- [x] One data source `state/useOffTrack.ts` → `domain/offTrackModel.ts`; removed `services/`, `ClientProvider`, `useCity`, `/demo`, the score badge and `score/`
 - [x] Building stories (`cityHistory`), scaffolding on the next slot (`nextBuildSlot`), today/7-day stats (`domain/cityDay.ts`)
 - [x] Scene: `night` knob (Bucharest clock: sky, moonlight, stars, brighter lamps), decor grows with every new building, tap a building, `ConstructionSite`
 - [x] Dev tab (`src/dev/`): Reels time (clock moves on), decisions, clock jumps, demo speed (only for later visits), sky, raw numbers
@@ -44,7 +44,7 @@
 
 ## M6 — Fair rules, start screen
 - [x] 30 min of Reels per ruin (`POINTS_PER_RUIN` = 15), a good day (< 15 min) repairs the whole city at 05:00, one good decision per 30 min (`countedDecisions`)
-- [x] Rules in plain minutes in "Busola"; the next-building card is a small button that opens and closes; the card says when a decision counts again
+- [x] Rules in plain minutes in "OffTrack"; the next-building card is a small button that opens and closes; the card says when a decision counts again
 - [x] The "Ai terminat?" text comes from the web numbers (`onCardInfo` → `CityNumbers.cardBody`, tested in Kotlin)
 - [x] Start screen (`ui/StartScreen.tsx`, `hooks/usePermissions.ts`): Accessibility (required) + notifications, opens the settings; Dev tab preview
 
@@ -56,5 +56,5 @@
 - [x] Dev tab: "Prieteni de test"; Dev decisions count at once (no 30-min gap) so a building takes three taps
 - Setup: copy `apps/web/.env.example` to `.env.local`; without it the tab says the server is not configured
 - Not done: true push updates (polling every 5 s instead), more than 8 friends on the map, a friend sees our island with our account's shape (we see "demo")
-- [x] Simpler UI (jury feedback): "Busola" tab → "Paza" (guard only); rules in a "Cum funcționează" sheet (from Azi and Paza); Azi history shows 5, the rest in a scrollable list; streak stats behind a button; Dev grouped (Demo, Simulează, Timp, Arată, numbers folded)
+- [x] Simpler UI (jury feedback): "OffTrack" tab → "Paza" (guard only); rules in a "Cum funcționează" sheet (from Azi and Paza); Azi history shows 5, the rest in a scrollable list; streak stats behind a button; Dev grouped (Demo, Simulează, Timp, Arată, numbers folded)
 - [x] Dev: "Paza (Mod calm)" group with "Termină Paza acum" (phone: `stopGuard()`, browser: a pretend guard in the Dev store); the old Dev "Mod calm" button is gone (a finished Paza is that decision); demo plays on the city tab with a bar (line, step, app clock, seconds left, stop)

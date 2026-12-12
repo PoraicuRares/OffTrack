@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { City, CityConfig, CityViewFactory } from "@busola/engine";
+import { City, CityConfig, CityViewFactory } from "@offtrack/engine";
 import { nightAt, sceneStateFrom } from "./sceneState";
 
 const config = new CityConfig();

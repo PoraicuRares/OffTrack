@@ -2,7 +2,7 @@
 
 **Owns:** `apps/web/src/engine/**` except the frozen `types.ts` and `constants.ts` (AGENTS.md §3.2).
 **Spec:** ARCHITECTURE §4, §5, §13, §14 (engine), §15 specs 1–12.
-**Provides to others:** everything exported from `index.ts` (imported as `@busola/engine`). Keep the names from §14 exactly — `web-app` codes against them before you are done.
+**Provides to others:** everything exported from `index.ts` (imported as `@offtrack/engine`). Keep the names from §14 exactly — `web-app` codes against them before you are done.
 **Rules:** pure TypeScript, no I/O, no `Date.now()` (inject `Clock`), immutable `City`, coverage ≥ 90 %.
 
 ## M1 — Points and decisions

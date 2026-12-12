@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
         webView.post {  // run on the web view's thread
             // Decisions first: the page counts both together.
             webView.evaluateJavascript(  // fire an event in the page
-                "window.dispatchEvent(new CustomEvent('busola-decisions', { detail: $decisions }))",  // the decisions event
+                "window.dispatchEvent(new CustomEvent('offtrack-decisions', { detail: $decisions }))",  // the decisions event
                 null  // no result needed
             )  // end of: webView.evaluateJavascript
             webView.evaluateJavascript(  // fire an event in the page
@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
                 null  // no result needed
             )  // end of: webView.evaluateJavascript
             webView.evaluateJavascript(  // fire an event in the page
-                "window.dispatchEvent(new CustomEvent('busola-guard', { detail: $guard }))",  // the guard event
+                "window.dispatchEvent(new CustomEvent('offtrack-guard', { detail: $guard }))",  // the guard event
                 null  // no result needed
             )  // end of: webView.evaluateJavascript
         }  // end of: webView.post

@@ -1,4 +1,4 @@
-# Busola
+# OffTrack
 
 > „Orașul tău se strică doar când telefonul te fură de la ce voiai să faci.”
 
@@ -48,7 +48,7 @@ npm run typecheck && npm test && npm run build
 
 | Path | What |
 |---|---|
-| `apps/web/src/engine` | pure TS city rules (contracts in `types.ts`, `constants.ts`), imported as `@busola/engine` |
+| `apps/web/src/engine` | pure TS city rules (contracts in `types.ts`, `constants.ts`), imported as `@offtrack/engine` |
 | `apps/web/src/scene` | the 3D city (React Three Fiber, 100 % procedural); how to extend: `src/scene/README.md` |
 | `apps/web` | Vite + React app (npm) |
 | `apps/android` | Kotlin app (Accessibility + overlays) |

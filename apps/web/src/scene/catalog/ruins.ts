@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { MAX_DAMAGE } from "@busola/engine";
+import { MAX_DAMAGE } from "@offtrack/engine";
 import { Builder, colour, placeMatrix, type Part } from "../core/parts";
 import { pick, pickWeighted, range, rndFor, type Rnd } from "../core/random";
 import { nature, ruin } from "./palette";

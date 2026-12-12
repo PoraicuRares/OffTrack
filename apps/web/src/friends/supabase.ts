@@ -4,7 +4,7 @@
  */
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const SESSION_KEY = "busola.auth";
+const SESSION_KEY = "offtrack.auth";
 
 export const friendsEnabled = Boolean(URL && KEY);
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { Leva, button, useControls } from "leva";
-import { MAX_SLOTS, POINTS_PER_RUIN } from "@busola/engine";
+import { MAX_SLOTS, POINTS_PER_RUIN } from "@offtrack/engine";
 import { CityScene } from "../CityScene";
 import { MOODS, sceneStateFrom, type Mood, type SceneState } from "../sceneState";
 import { fixtureView } from "./fixtures";

@@ -1,4 +1,4 @@
-import type { SlotView } from "@busola/engine";
+import type { SlotView } from "@offtrack/engine";
 import { typeFor, skinFor } from "../catalog/buildings";
 import { applyDamage } from "../catalog/ruins";
 import { ringOf } from "../core/hex";

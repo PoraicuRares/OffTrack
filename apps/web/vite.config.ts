@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@busola/engine": fileURLToPath(new URL("./src/engine/index.ts", import.meta.url)),
+      "@offtrack/engine": fileURLToPath(new URL("./src/engine/index.ts", import.meta.url)),
     },
   },
 });

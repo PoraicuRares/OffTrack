@@ -1,4 +1,4 @@
-import { City, CityConfig, CityViewFactory, DayBoundary, TZ, type SessionSummary, type SlotState } from "@busola/engine";
+import { City, CityConfig, CityViewFactory, DayBoundary, TZ, type SessionSummary, type SlotState } from "@offtrack/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
 
 /** A decision made on the phone ("Ai terminat?" / "Mod calm"); `at` is epoch ms. */

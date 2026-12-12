@@ -1,4 +1,4 @@
-import type { CityView } from "@busola/engine";
+import type { CityView } from "@offtrack/engine";
 import type { Point } from "../core/hex";
 import type { Rnd } from "../core/random";
 import type { Segment } from "./streets";

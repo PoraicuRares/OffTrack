@@ -1,17 +1,17 @@
 import type { ReactNode } from "react";
 import { Building2, CloudFog, Compass, Hammer, Moon, Sunrise, TriangleAlert, X } from "lucide-react";
-import { DECISIONS_PER_BUILDING, LEAVE_BONUS, MIN_PER_POINT_DAY, POINTS_PER_RUIN } from "@busola/engine";
+import { DECISIONS_PER_BUILDING, LEAVE_BONUS, MIN_PER_POINT_DAY, POINTS_PER_RUIN } from "@offtrack/engine";
 import { buildingsText, decisionWaitText, minutesToNextRuin } from "../domain/viewModels";
-import type { Busola } from "../state/useBusola";
+import type { OffTrack } from "../state/useOffTrack";
 import { card, panelTitle, soft } from "./theme";
 
 const RUIN_MIN = POINTS_PER_RUIN * MIN_PER_POINT_DAY;
 
 /** "Cum funcționează": the rules, each with its live number, and the "Ai terminat?" card explained. A sheet over the app. */
-export function RulesSheet({ busola, speed, onClose }: { busola: Busola; speed: number; onClose: () => void }) {
-  const { view } = busola;
+export function RulesSheet({ offTrack, speed, onClose }: { offTrack: OffTrack; speed: number; onClose: () => void }) {
+  const { view } = offTrack;
   const next = minutesToNextRuin(view, speed);
-  const wait = decisionWaitText(busola.nextGoodAt, busola.now);
+  const wait = decisionWaitText(offTrack.nextGoodAt, offTrack.now);
   return (
     <div role="dialog" aria-modal="true" aria-label="Cum funcționează" className="absolute inset-0 z-50 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-10">
     <div className="mx-auto flex max-w-md flex-col gap-4">

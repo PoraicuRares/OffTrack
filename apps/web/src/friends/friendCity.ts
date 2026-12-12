@@ -1,4 +1,4 @@
-import { City, CityConfig, CityViewFactory, MAX_SLOTS, START_BUILDINGS, type CityView } from "@busola/engine";
+import { City, CityConfig, CityViewFactory, MAX_SLOTS, START_BUILDINGS, type CityView } from "@offtrack/engine";
 
 /** A friend's city as the server keeps it: only the numbers that draw it, never Reels times. */
 export type FriendCity = {

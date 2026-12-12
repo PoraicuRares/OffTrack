@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
-import type { CityView } from "@busola/engine";
+import type { CityView } from "@offtrack/engine";
 import type { Segment } from "../plan/streets";
 import { nextCorner, streetGraph, walkerCount } from "../plan/walkers";
 import type { SceneState } from "../sceneState";

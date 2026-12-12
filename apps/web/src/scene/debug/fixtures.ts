@@ -1,4 +1,4 @@
-import { City, CityConfig, CityViewFactory, type CityView } from "@busola/engine";
+import { City, CityConfig, CityViewFactory, type CityView } from "@offtrack/engine";
 
 const config = new CityConfig();
 const views = new CityViewFactory(config);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CityConfig, CityViewFactory } from "@busola/engine";
+import { CityConfig, CityViewFactory } from "@offtrack/engine";
 import { cityHistory, countedDecisions, decisionSummary, nextBuildSlot, nextDecisionAt, nightSeconds, reelsSummary, replay } from "./cityFromReels";
 
 const config = new CityConfig();

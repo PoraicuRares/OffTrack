@@ -11,15 +11,15 @@ export function parseDecisions(detail: unknown): Decision[] {
 }
 
 /**
- * Decisions Kotlin stored ("Gata, ies", "Mod calm"), from the `busola-decisions` event. Call it BEFORE
+ * Decisions Kotlin stored ("Gata, ies", "Mod calm"), from the `offtrack-decisions` event. Call it BEFORE
  * useReelsSessions() in the same component: that hook's onAppReady() makes Kotlin send both events.
  */
 export default function useDecisions(): Decision[] {
   const [decisions, setDecisions] = useState<Decision[]>([]);
   useEffect(() => {
     const handle = (event: Event) => setDecisions(parseDecisions((event as CustomEvent).detail));
-    window.addEventListener("busola-decisions", handle);
-    return () => window.removeEventListener("busola-decisions", handle);
+    window.addEventListener("offtrack-decisions", handle);
+    return () => window.removeEventListener("offtrack-decisions", handle);
   }, []);
   return decisions;
 }

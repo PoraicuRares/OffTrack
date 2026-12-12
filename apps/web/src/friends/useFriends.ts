@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CityView } from "@busola/engine";
+import type { CityView } from "@offtrack/engine";
 import { useDev } from "../dev/devStore";
 import { parseFriend, type FriendCity } from "./friendCity";
 import { addFriend, friendRows, friendsEnabled, removeFriend, saveMyCity } from "./supabase";
 import { TEST_FRIENDS } from "./testFriends";
 
-const NAME_KEY = "busola.name";
+const NAME_KEY = "offtrack.name";
 /** Our city goes up (only when it changed) and friends come down this often: near-live on stage. */
 const SYNC_MS = 5_000;
 

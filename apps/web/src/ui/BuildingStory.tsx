@@ -1,4 +1,4 @@
-import type { SlotView } from "@busola/engine";
+import type { SlotView } from "@offtrack/engine";
 import { Hammer, Home, TriangleAlert, X } from "lucide-react";
 import { buildingKind } from "../scene";
 import { buildingName, storyText } from "../domain/viewModels";

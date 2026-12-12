@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { busolaModel } from "../domain/busolaModel";
+import { offTrackModel } from "../domain/offTrackModel";
 import { DEMO } from "./demo";
 import { devNow, EMPTY_DEV, speedAt, type DevState } from "./devStore";
 
@@ -9,7 +9,7 @@ describe("demo story", () => {
     const seen: { say: string; health: number; total: number }[] = [];
     for (const beat of DEMO) {
       s = beat.step(s);
-      const { view } = busolaModel("u", s.sessions, [], devNow(s), (start) => speedAt(s, start), s.decisions);
+      const { view } = offTrackModel("u", s.sessions, [], devNow(s), (start) => speedAt(s, start), s.decisions);
       seen.push({ say: beat.say, health: view.health, total: view.buildings_total });
     }
     const at = (say: string) => seen.find((x) => x.say.startsWith(say))!;

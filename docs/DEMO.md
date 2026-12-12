@@ -38,4 +38,4 @@ Verificare: oprești serviciul din setări, deschizi Busola, serviciul e pornit 
 | Proiectorul nu afișează 3D | Videoclipul de rezervă de 60 s (`docs/demo-backup.mp4`, de făcut) |
 
 ## Frază de închidere
-„Busola nu-ți numără minutele. Te prinde doar când te pierzi.”
+„OffTrack nu-ți numără minutele. Te prinde doar când te pierzi.”

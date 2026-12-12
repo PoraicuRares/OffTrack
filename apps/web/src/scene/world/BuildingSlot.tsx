@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
-import type { SlotView } from "@busola/engine";
+import type { SlotView } from "@offtrack/engine";
 import { CITY_MATERIALS } from "../core/material";
 import { hexToWorld, ringOf } from "../core/hex";
 import { range, rndFor } from "../core/random";

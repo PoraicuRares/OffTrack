@@ -1,4 +1,4 @@
-import { POINTS_PER_RUIN, START_BUILDINGS, TZ, type CityView } from "@busola/engine";
+import { POINTS_PER_RUIN, START_BUILDINGS, TZ, type CityView } from "@offtrack/engine";
 
 /**
  * Purely visual state of the city (ARCHITECTURE §8): knobs the effects read.

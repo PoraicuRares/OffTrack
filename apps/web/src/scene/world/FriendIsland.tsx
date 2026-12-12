@@ -1,6 +1,6 @@
 import { useMemo, type ReactElement } from "react";
 import { Html } from "@react-three/drei";
-import type { CityView } from "@busola/engine";
+import type { CityView } from "@offtrack/engine";
 import { islandRadius } from "../config";
 import { islandShape, ringsInUse } from "../plan/island";
 import { planDecor } from "../plan/decorPlan";

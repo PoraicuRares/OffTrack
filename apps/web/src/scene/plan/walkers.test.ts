@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { City, CityConfig, CityViewFactory } from "@busola/engine";
+import { City, CityConfig, CityViewFactory } from "@offtrack/engine";
 import { mulberry32 } from "../core/random";
 import { nextCorner, streetGraph, walkerCount } from "./walkers";
 

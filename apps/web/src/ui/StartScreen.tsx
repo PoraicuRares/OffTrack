@@ -4,7 +4,7 @@ import type { Permissions } from "../hooks/usePermissions";
 import { soft } from "./theme";
 
 /**
- * First thing on the phone until Busola may see Instagram: what each permission is for and a button that opens it.
+ * First thing on the phone until OffTrack may see Instagram: what each permission is for and a button that opens it.
  * Without Accessibility the app cannot see Reels, so that one is required; notifications are optional.
  */
 export function StartScreen({ permissions, onOpen, onDone }: { permissions: Permissions; onOpen: (which: "accessibility" | "notifications") => void; onDone: () => void }) {
@@ -12,7 +12,7 @@ export function StartScreen({ permissions, onOpen, onDone }: { permissions: Perm
     <div role="dialog" aria-modal="true" aria-labelledby="start-title" className="absolute inset-0 z-50 overflow-y-auto bg-[#F3F0E8] px-5 pt-[max(2rem,env(safe-area-inset-top))] pb-8">
       <div className="mx-auto flex max-w-md flex-col gap-4">
         <h1 id="start-title" className="text-[26px] font-bold tracking-tight text-[#2C2C2C]">
-          Bun venit în Busola
+          Bun venit în OffTrack
         </h1>
         <p className={`text-[15px] leading-snug ${soft}`}>
           Ai un oraș mic. Crește când ieși din Reels la timp și se strică atunci când derulezi din reflex. Ca să funcționeze, telefonul trebuie să-i
@@ -27,8 +27,8 @@ export function StartScreen({ permissions, onOpen, onDone }: { permissions: Perm
           button="Deschide setările"
           onClick={() => onOpen("accessibility")}
         >
-          Așa vede Busola când ești pe Reels și îți arată cardul „Ai terminat?”. Nu citește mesaje și nu trimite nimic din telefon. În setări:
-          <b> Aplicații instalate → Busola → Activează</b>.
+          Așa vede OffTrack când ești pe Reels și îți arată cardul „Ai terminat?”. Nu citește mesaje și nu trimite nimic din telefon. În setări:
+          <b> Aplicații instalate → OffTrack → Activează</b>.
         </Step>
         <Step
           n={2}

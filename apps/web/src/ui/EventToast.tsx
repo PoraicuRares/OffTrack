@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Hammer, Sparkles, TriangleAlert } from "lucide-react";
-import type { Busola } from "../state/useBusola";
+import type { OffTrack } from "../state/useOffTrack";
 
 const SHOW_MS = 3500;
 const ICONS = { built: Sparkles, rebuilt: Hammer, ruin: TriangleAlert } as const;
 
 /** A short message when the city changes ("O clădire s-a prăbușit"). Fade only, fine with reduced motion. */
-export function EventToast({ event }: { event: Busola["event"] }) {
+export function EventToast({ event }: { event: OffTrack["event"] }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!event) return;

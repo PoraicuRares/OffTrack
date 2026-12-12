@@ -1,7 +1,7 @@
 # Lane 06 — android-platform (`platform/`, `presentation/`, `di/`)
 
-**Owns:** `…/busola/platform/**`, `…/busola/presentation/**`, `…/busola/di/**`, `AndroidManifest.xml`, `res/**`,
-`apps/android/docs/**`, `MainActivity`/`BusolaApplication` bodies (`…` = `apps/android/app/src/main/java/ro/hermes/busola`).
+**Owns:** `…/offtrack/platform/**`, `…/offtrack/presentation/**`, `…/offtrack/di/**`, `AndroidManifest.xml`, `res/**`,
+`apps/android/docs/**`, `MainActivity`/`OffTrackApplication` bodies (`…` = `apps/android/app/src/main/java/com/watermelonwere/offtrack`).
 **Spec:** ARCHITECTURE §7 (items 1, 2, 3, 5, 6, 8), §14 (android platform/presentation), §16 (all Android screens).
 **Depends on:** `android-core` M1 for code (Gradle + domain signatures). Rules stay in `domain/` — none here.
 
@@ -12,8 +12,8 @@
       still to record.
 
 ## M1 — Sensing
-- [ ] `BusolaNotificationListener` + `NotificationClickRegistry`
-- [ ] `BusolaAccessibilityService` (config from §7) + `ScreenClassifier` / `InstagramScreenClassifier` (the only place with heuristics)
+- [ ] `OffTrackNotificationListener` + `NotificationClickRegistry`
+- [ ] `OffTrackAccessibilityService` (config from §7) + `ScreenClassifier` / `InstagramScreenClassifier` (the only place with heuristics)
 - [ ] `di/AppContainer`; Debug card shows foreground app, screen, intent, drifted, aimless seconds
 
 ## M2 — Interventions
@@ -23,7 +23,7 @@
 ## M3 — App screens
 - [ ] Onboarding (3 steps, permission checklist with live status), Orașul (WebView on the bundled web build),
       Azi (timeline), Setări (grouped, Debug collapsed)
-- [~] `WebBridge`: `AndroidBridge.onCityChanged` → `CityNumbers`; `MainActivity` also sends `busola-decisions` from `DecisionStore` (ARCHITECTURE §6); `window.updateCity` stays optional. Not tried on a phone
+- [~] `WebBridge`: `AndroidBridge.onCityChanged` → `CityNumbers`; `MainActivity` also sends `offtrack-decisions` from `DecisionStore` (ARCHITECTURE §6); `window.updateCity` stays optional. Not tried on a phone
 - [ ] §16 UX acceptance checks on a real phone (font scale 200 %, dark theme, 360 dp width)
 - [ ] Demo flows 2 and 3 (§10) end to end in the app
 
