@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen.ui.theme
+package com.watermelonwere.offtrack.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -34,7 +34,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun TestAccessibilityCurrentScreenTheme(
+fun OffTrackTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,

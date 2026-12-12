@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "testAccessibilityCurrentScreen"
+rootProject.name = "OffTrack"
 include(":app")

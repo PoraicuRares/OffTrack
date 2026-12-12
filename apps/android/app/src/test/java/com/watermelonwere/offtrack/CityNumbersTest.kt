@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen
+package com.watermelonwere.offtrack
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen
+package com.watermelonwere.offtrack
 
 import android.accessibilityservice.AccessibilityService
 import android.app.Notification

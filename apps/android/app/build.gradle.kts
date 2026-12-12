@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.testaccessibilitycurrentscreen"
+    namespace = "com.watermelonwere.offtrack"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.testaccessibilitycurrentscreen"
+        applicationId = "com.watermelonwere.offtrack"
         minSdk = 24
         targetSdk = 37
         versionCode = 1

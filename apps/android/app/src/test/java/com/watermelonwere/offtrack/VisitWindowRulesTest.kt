@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen
+package com.watermelonwere.offtrack
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -6,7 +6,7 @@ import org.junit.Test
 
 class VisitWindowRulesTest {
 
-    private val own = "com.example.testaccessibilitycurrentscreen"
+    private val own = "com.watermelonwere.offtrack"
 
     private fun overlay(pkg: String, overlaysShowing: Boolean = false, keyboard: String? = null) =
         VisitWindowRules.isOverlay(pkg, own, overlaysShowing, keyboard)

@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen
+package com.watermelonwere.offtrack
 
 enum class Screen {
     FEED, DM_LIST, SEARCH, PROFILE, OTHER_TAB, REELS_TAB, REELS_VIEWER, DM_THREAD, DM_REEL_VIEWER, OTHER_APP

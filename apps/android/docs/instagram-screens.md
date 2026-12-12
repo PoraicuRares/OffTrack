@@ -89,7 +89,7 @@ by anything that only draws on top of Instagram:
 | Event | Effect on the visit |
 |---|---|
 | Volume panel, status bar, notification shade (`com.android.systemui`) | stays open |
-| Our own card / guard blocker (`com.example.testaccessibilitycurrentscreen`) | stays open |
+| Our own card / guard blocker (`com.watermelonwere.offtrack`) | stays open |
 | Keyboard | stays open |
 | Window change from a background app (One UI's launcher sends these while Instagram is in front) | ignored |
 | Another app's window is active for > 1.5 s (`LEAVE_AFTER_MS`) | ends |

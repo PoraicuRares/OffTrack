@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen.ui.theme
+package com.watermelonwere.offtrack.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

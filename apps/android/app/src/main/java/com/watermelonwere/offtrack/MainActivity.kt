@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen
+package com.watermelonwere.offtrack
 
 import android.Manifest
 import android.annotation.SuppressLint

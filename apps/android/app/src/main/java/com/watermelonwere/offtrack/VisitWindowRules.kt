@@ -1,4 +1,4 @@
-package com.example.testaccessibilitycurrentscreen
+package com.watermelonwere.offtrack
 
 /**
  * Windows that open over Instagram without the user leaving it: our own overlay, the keyboard and Android's
