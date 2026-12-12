@@ -1,4 +1,5 @@
 import type { CityConfig } from "./city-config";
+import { DayBoundary } from "./day-boundary";
 import { DecisionPolicy } from "./decision-policy";
 import { DomainError } from "./errors";
 import { PointsPolicy } from "./points-policy";
@@ -62,6 +63,18 @@ export class City {
       applied: { ...this.state.applied, [s.session_id]: entry },
     };
     return new City(next, this.config);
+  }
+
+  /** Halves the points once for every day start since the last rollover. */
+  rollover(now: number, tz: string): City {
+    const days = new DayBoundary(this.config);
+    const last = this.state.last_rollover_day;
+    const today = days.dayKey(now, tz);
+    if (last >= today) return this;
+    let { points } = this.state;
+    for (let i = last ? days.boundariesCrossed(last, now, tz) : 0; i > 0; i--)
+      points = Math.floor(points / 2);
+    return new City({ ...this.state, points, last_rollover_day: today }, this.config);
   }
 
   private withDecision(): CityState {
