@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Reels Interceptor</string>
+    <string name="accessibility_service_description">Detects when Instagram opens and can send you back out of Reels.</string>
+</resources>

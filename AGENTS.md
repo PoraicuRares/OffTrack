@@ -99,3 +99,47 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
 ### 3.5 Definition of done (per task)
 Behaviour specs (§15) of the task are tests that pass · lint/typecheck clean · UI text follows §16 · task file
 updated · PR description lists what was skipped and any risk (Ponytail closing lines).
+
+## 4. `useReelsSessions()`
+
+Location: `apps/web/src/hooks/useReelsSessions.ts`
+
+React hook that owns all communication between the WebView and Kotlin.
+Components should use this hook instead of accessing `AndroidBridge` or
+listening for `reels-events` directly.
+
+Usage:
+
+    const sessions = useReelsSessions();
+
+Returns an array of Reels sessions in their stored order:
+
+    [
+      { start: 1797085472177, end: 1797085477686 },
+      { start: 1797085512837, end: null }
+    ]
+
+`start` and `end` are epoch milliseconds. `end: null` means the session is
+still active or has not been closed yet.
+
+Behavior:
+
+- Starts with an empty array.
+- Listens for the browser `CustomEvent` named `reels-events` on `window`.
+- Reads the complete session array from `event.detail`; each payload replaces
+  the current state rather than appending to it.
+- Registers the listener before calling
+  `window.AndroidBridge?.onAppReady?.()` so Kotlin cannot send the initial
+  payload before React is ready.
+- Removes the event listener when the component unmounts.
+- Works without crashing in a normal browser, where `AndroidBridge` is absent.
+- Does not read storage, format dates, calculate durations, or communicate
+  with Instagram. Formatting belongs in `sessionFormat.js`.
+
+Kotlin counterpart:
+
+- `MainActivity` dispatches `reels-events` using `evaluateJavascript`.
+- It sends data when `AndroidBridge.onAppReady()` is called and when the
+  activity resumes.
+- If the event name or payload format changes, update both this hook and
+  `MainActivity.kt`.
