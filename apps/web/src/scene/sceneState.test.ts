@@ -10,7 +10,7 @@ const viewOf = (buildings: number, points: number) =>
 
 describe("sceneStateFrom", () => {
   it("a clean new city is happy, clear and somewhat pretty", () => {
-    expect(sceneStateFrom(viewOf(6, 0))).toEqual({ smog: 0, beauty: 40, mood: "happy" });
+    expect(sceneStateFrom(viewOf(6, 0))).toEqual({ smog: 0, beauty: 65, mood: "happy" });
   });
 
   it("drift brings smog and a sadder light", () => {

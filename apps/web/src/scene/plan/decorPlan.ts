@@ -95,7 +95,7 @@ const yards: DecorRule = {
         const front = frontAngle(s);
         const rnd = rndFor(view.user_id, "yard", s.index);
         const out: DecorItem[] = [];
-        for (let i = 0; i < 3 + s.level * 2; i++) {
+        for (let i = 0; i < 5 + s.level * 2; i++) {
           // Angles measured like frontAngle (from +z); keep the door side clear.
           const a = front + Math.PI * range(rnd, 0.3, 1.7);
           const r = range(rnd, YARD.inner, YARD.outer);
@@ -104,9 +104,9 @@ const yards: DecorRule = {
           const need = needs(rnd, 0, 100) - s.level * 12;
           const v = rnd();
           if (beauty < need || s.damage > 0) continue;
-          if (roll < 0.35) out.push(item("flowers", Math.floor(v * 6), x, z, 0.8));
-          else if (roll < 0.55) out.push(item("bush", Math.floor(v * 4), x, z, 0.85));
-          else if (roll < 0.68) out.push({ ...item("flowerbed", Math.floor(v * 4), x, z, 0.7), ry: a });
+          if (roll < 0.45) out.push(item("flowers", Math.floor(v * 6), x, z, 0.8));
+          else if (roll < 0.6) out.push(item("bush", Math.floor(v * 4), x, z, 0.85));
+          else if (roll < 0.7) out.push({ ...item("flowerbed", Math.floor(v * 4), x, z, 0.7), ry: a });
           else if (roll < 0.8 && s.level >= 2) out.push(item("blossom", Math.floor(v * 3), x, z, 0.55));
           else if (roll < 0.9) out.push(item("barrel", Math.floor(v * 2), x, z, 0.9));
           else out.push({ ...item("bench", 0, x, z, 0.9), ry: a + Math.PI });
