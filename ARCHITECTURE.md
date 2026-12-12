@@ -48,7 +48,7 @@ Normal, on-purpose use never changes the city. Only drifting does.
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-**No server, no accounts, no multiplayer (for now).** Everything runs on the phone. The same web build also runs in
+**The city runs on the phone; the only server is optional multiplayer** (Supabase: anonymous accounts, each city's drawing numbers, friendships; `supabase/schema.sql`, `src/friends/`). Without it everything still works. The same web build also runs in
 any browser (`npm run dev`); there the Dev tab feeds test data through the same rules.
 
 **Privacy by design (say it in the pitch, keep it true in code):** nothing leaves the phone, there is no backend.

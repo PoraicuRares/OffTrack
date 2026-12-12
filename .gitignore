@@ -12,3 +12,4 @@ apps/android/app/src/main/assets/web/
 apps/android/local.properties
 .idea/
 *.iml
+!apps/web/.env.example

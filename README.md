@@ -26,4 +26,8 @@ doar la expirare; ieșirea de urgență e oprirea serviciului de Accesibilitate.
 ## Rulare pe scenă
 Nu există server: orașul rulează în aplicație (și în browser, pe laptop). Pe laptop: `npm run dev` în `apps/web`,
 apoi `http://localhost:5173` și tab-ul **Dev** (viteză ×10, Reels, decizii, ceas). Pe telefon: `scripts/run-android.sh`.
+Prieteni (multiplayer): copiază `apps/web/.env.example` în `apps/web/.env.local` și pune cheia publishable din
+Supabase (Project Settings → API Keys); schema bazei de date e în `supabase/schema.sql` (rulată o dată în SQL Editor).
+Fără `.env.local`, tab-ul Prieteni spune că serverul nu e configurat. Planul Free pune proiectul pe pauză după 7 zile
+fără activitate: verifică în panou înainte de demo.
 Script complet și plan B: [`docs/DEMO.md`](docs/DEMO.md). Lucru în paralel (agenți): [`AGENTS.md`](AGENTS.md) §3 și [`tasks/`](tasks/README.md).
