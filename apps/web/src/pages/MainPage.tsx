@@ -5,7 +5,7 @@ import { useSceneOverrides } from "../app/androidBridge";
 import { userFrom } from "../app/route";
 import { DevTab } from "../dev/DevTab";
 import { currentSpeed, useDev } from "../dev/devStore";
-import { CityScene, sceneStateFrom } from "../scene";
+import { CityScene, nightAt, sceneStateFrom } from "../scene";
 import { pickLine } from "../domain/townMessages";
 import { useGuard } from "../hooks/useGuard";
 import { usePermissions, type Permissions } from "../hooks/usePermissions";
@@ -87,7 +87,7 @@ export function MainPage() {
 
       {tab === "city" && (
         <>
-          <CityHud busola={busola} speed={currentSpeed(dev)} night={scene.night >= 1} showNext={!slot || slot.state === "empty"} />
+          <CityHud busola={busola} speed={currentSpeed(dev)} night={nightAt(now) >= 1} showNext={!slot || slot.state === "empty"} />
           <EventToast event={busola.event} />
           {slot && slot.state !== "empty" && (
             <BuildingStory slot={slot} story={busola.stories.get(slot.index)} now={now} onClose={() => setSelected(null)} />
