@@ -47,3 +47,16 @@ export const databaseSchema = z.object({
   cities: z.array(cityStateSchema),
   sessions: z.array(sessionSummarySchema),
 });
+
+const userId = z.string().min(1);
+
+export const simulateSchema = z.object({
+  user_id: userId,
+  profile: z.enum(["doomscroll", "recovery"]),
+  days: z.number().int().min(1).max(365).default(30),
+  duration_sec: z.number().positive().max(600).default(15),
+});
+
+export const decisionSchema = z.object({ user_id: userId, kind: z.enum(["drift20", "leave", "calm"]) });
+
+export const resetSchema = z.object({ user_id: userId });

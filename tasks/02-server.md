@@ -18,5 +18,5 @@ the §14 names and test with small fakes inside `apps/server/test/`.
 - [x] Spec 13 (supertest + ws client)
 
 ## M3 — Demo endpoints
-- [ ] `DemoService`: `simulate` (cancellable run), `decision` (`drift20` / `leave` / `calm`), `reset`
-- [ ] Spec 14: simulate emits ≥ 10 `city` messages and final `demo_progress` with `day = days`; new simulate cancels old
+- [x] `DemoService`: `simulate` (cancellable run), `decision` (`drift20` / `leave` / `calm`), `reset`
+- [x] Spec 14: simulate emits ≥ 10 `city` messages and final `demo_progress` with `day = days`; new simulate cancels old

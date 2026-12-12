@@ -35,6 +35,11 @@ export class CityService {
     return current === stored ? this.deps.views.create(current) : this.commit(stored, current);
   }
 
+  /** For demo controls: saves and broadcasts the changed city, without event toasts. */
+  replaceCity(userId: string, change: (city: City) => City): CityView {
+    return this.save(change(this.load(userId).current));
+  }
+
   recordSession(s: SessionSummary): CityView {
     const previous = this.listSessions(s.user_id, this.deps.days.dayKey(s.started_at)).find(
       (other) => other.session_id === s.session_id,
@@ -73,11 +78,16 @@ export class CityService {
     return { stored, current: stored.rollover(clock.now(), config.tz) };
   }
 
+  private save(city: City): CityView {
+    this.deps.cities.save(city.toState());
+    const view = this.deps.views.create(city);
+    this.deps.publisher.publishCity(view);
+    return view;
+  }
+
   private commit(from: City, to: City): CityView {
-    const { cities, views, publisher } = this.deps;
-    cities.save(to.toState());
-    const view = views.create(to);
-    publisher.publishCity(view);
+    const { views, publisher } = this.deps;
+    const view = this.save(to);
     for (const e of viewEvents(views.create(from), view)) publisher.publishEvent(view.user_id, e);
     return view;
   }

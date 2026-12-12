@@ -1,9 +1,11 @@
 import { CityConfig, CityViewFactory, DayBoundary, type Clock } from "@busola/engine";
 import { createServer } from "node:http";
 import { CityService } from "./application/city-service";
+import { DemoService } from "./application/demo-service";
 import { UserService } from "./application/user-service";
 import { createApp } from "./http/app";
 import { cityController } from "./http/city-controller";
+import { demoController } from "./http/demo-controller";
 import { sessionsController } from "./http/sessions-controller";
 import { usersController } from "./http/users-controller";
 import { JsonFileStore } from "./infrastructure/json-file-store";
@@ -38,12 +40,19 @@ export function createContainer(options: ContainerOptions) {
     config,
     days,
   });
-  const controllers = [usersController(users), cityController(cities), sessionsController(cities)];
+  const demo = new DemoService({ cities, publisher, clock, config, days });
+  const controllers = [
+    usersController(users),
+    cityController(cities),
+    sessionsController(cities),
+    demoController(demo),
+  ];
   const app = createApp(controllers, webDist);
   const server = createServer(app);
   publisher.attach(server, (userId) => cities.getCity(userId));
   /** Stops listening and writes what is still pending. */
   const close = () => {
+    demo.stop();
     publisher.close();
     server.close();
     store.flush();
