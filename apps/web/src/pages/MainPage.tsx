@@ -24,6 +24,7 @@ import { CityHud } from "../ui/CityHud";
 import { EventToast } from "../ui/EventToast";
 import { GuardTab } from "../ui/GuardTab";
 import { RulesSheet } from "../ui/RulesSheet";
+import { ServiceOffCard } from "../ui/ServiceOffCard";
 import { TabBar, type TabItem } from "../ui/TabBar";
 import { TodayTab } from "../ui/TodayTab";
 
@@ -31,6 +32,8 @@ type Tab = "city" | "today" | "friends" | "guard" | "dev";
 
 /** Testing only: set to false (and delete `dev/`) before the launch. */
 const SHOW_DEV = true;
+
+const WAS_ON_KEY = "busola-was-on";
 
 const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
@@ -94,7 +97,15 @@ export function MainPage() {
     window.addEventListener("busola-start", onStart);
     return () => window.removeEventListener("busola-start", onStart);
   }, []);
-  const start = preview ?? (permissions && !startDone && !permissions.accessibility ? permissions : null);
+  // Once it has been on, "off" is not a first run any more: the red card instead of the welcome screen.
+  const [wasOn, setWasOn] = useState(() => localStorage.getItem(WAS_ON_KEY) === "1");
+  useEffect(() => {
+    if (!permissions?.accessibility) return;
+    localStorage.setItem(WAS_ON_KEY, "1");
+    setWasOn(true);
+  }, [permissions]);
+  const off = permissions !== null && !permissions.accessibility;
+  const start = preview ?? (off && !startDone && !wasOn ? permissions : null);
   // Multiplayer: friends' islands around ours; `focus` is what the camera frames.
   const friends = useFriends(busola.view, userId, busola.today.streak);
   const islands = useMemo(() => friends.friends.map((f) => ({ id: f.id, name: f.name, streak: f.streak, view: friendView(f) })), [friends.friends]);
@@ -169,6 +180,8 @@ export function MainPage() {
       )}
 
       {rules && <RulesSheet busola={busola} speed={currentSpeed(dev)} onClose={() => setRules(false)} />}
+
+      {off && !start && <ServiceOffCard onOpen={() => window.AndroidBridge?.openSettings?.("accessibility")} />}
 
       <TabBar tabs={TABS} active={tab} onChange={(t) => (setTab(t), setSelected(null))} />
 

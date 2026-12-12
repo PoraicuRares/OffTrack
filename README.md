@@ -23,6 +23,17 @@ npm run typecheck && npm test && npm run build
 feed, căutare, profil și Reels în Instagram. Mesajele rămân libere. Nu se oprește din Instagram sau din aplicație,
 doar la expirare; ieșirea de urgență e oprirea serviciului de Accesibilitate.
 
+**Self-heal (opțional):** dacă Android oprește serviciul de Accesibilitate, aplicația îl poate porni singură, numai
+după ce primește o permisiune prin adb (o dată; rămâne până la dezinstalare):
+
+```bash
+adb shell pm grant com.watermelonwere.offtrack android.permission.WRITE_SECURE_SETTINGS
+```
+
+Îl repornește când deschizi aplicația și după repornirea telefonului. Cât timp permisiunea e dată, și un serviciu
+oprit de tine din setări revine, deci pentru ieșirea de urgență din Paza retrage-o întâi (`pm revoke`, aceleași
+argumente). Fără permisiune, aplicația arată cardul „Busola e oprită” cu buton spre setări.
+
 ## Rulare pe scenă
 Nu există server: orașul rulează în aplicație (și în browser, pe laptop). Pe laptop: `npm run dev` în `apps/web`,
 apoi `http://localhost:5173` și tab-ul **Dev** (viteză ×10, Reels, decizii, ceas). Pe telefon: `scripts/run-android.sh`.

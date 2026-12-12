@@ -4,6 +4,10 @@ Pregătire (5 min înainte): laptopul cu `cd apps/web && npm run dev` · proiect
 telefonul cu aplicația instalată (`scripts/run-android.sh`) · Instagram deschis o dată · Accessibility + acces
 notificări active · în tab-ul **Dev**: **Șterge datele de test**, apoi viteza **×10**. Nu e nevoie de rețea.
 
+Ca serviciul de Accesibilitate să revină singur dacă Android îl oprește (o dată, după instalare):
+`adb shell pm grant com.watermelonwere.offtrack android.permission.WRITE_SECURE_SETTINGS`
+Verificare: oprești serviciul din setări, deschizi Busola, serviciul e pornit la loc.
+
 ## ① Orașul tău (≈ 40 s, doar proiectorul)
 1. „Orașul ești tu.” Tab-ul **Oraș**: un oraș întreg, 100%. Apeși pe o clădire: își spune povestea.
 2. „Așa arată derularea din reflex.” → **Dev**: **+5 min** de 2–3 ori (×10): clădirea următoare crapă, apoi cade;
