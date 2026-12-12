@@ -39,5 +39,6 @@ Freeze these signatures in M1 (first PR) so `web-app` can code against them.
 - M2 notes: with `prefers-reduced-motion` there is no shake, dust or bounce (buildings still sink and grow gently). Sandbox URL params: `mood`, `posta`, `paza`, `santier`.
 
 ## M3 — Performance pass
-- [ ] `<Canvas dpr={[1, 2]}>`, instancing for trees/cars/flowers, geometries/materials created once, one shadow light, moderate shadow map
+- [x] `<Canvas dpr={[1, 2]}>`, instancing for trees/cars/flowers, geometries/materials created once, one shadow light, moderate shadow map
 - [ ] Smooth on a mid-range Android phone in a 390 px WebView (check with the real device)
+- M3 notes: the phone check is still open (only run in headless Chrome with software WebGL, no frame rate measured).
