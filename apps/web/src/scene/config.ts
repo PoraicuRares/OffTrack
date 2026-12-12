@@ -8,3 +8,5 @@ export const PLAZA_RADIUS = HEX_SIZE * 0.98;
 export const islandRadius = (rings: number) => (rings + 1.6) * HEX_W;
 export const ISLAND_FLAT = 0.9; // inner share of the island that is flat grass (buildings), the rest slopes to the beach
 export const WATER_LEVEL = -0.32;
+/** The isometric camera, far back so the sea fills the screen even zoomed out on friends' islands. */
+export const CAMERA_POSITION: [number, number, number] = [60, 84, 60];

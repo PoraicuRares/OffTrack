@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { MapControls, OrthographicCamera } from "@react-three/drei";
 import type { Camera, OrthographicCamera as Ortho } from "three";
 import { damp } from "./transitions/timing";
+import { CAMERA_POSITION } from "./config";
 
 type MapControlsImpl = ComponentRef<typeof MapControls>;
 
@@ -81,7 +82,7 @@ export function Rig({ radius, world = radius, focus }: { radius: number; world?:
   useGlideTo(controls, focus ?? HOME);
   return (
     <>
-      <OrthographicCamera makeDefault position={[60, 84, 60]} near={0.1} far={800} />
+      <OrthographicCamera makeDefault position={CAMERA_POSITION} near={0.1} far={800} />
       <MapControls
         ref={controls}
         makeDefault
