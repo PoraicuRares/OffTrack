@@ -7,10 +7,10 @@
 **Rules:** pure TypeScript, no I/O, no `Date.now()` (inject `Clock`), immutable `City`, coverage ≥ 90 %.
 
 ## M1 — Points and decisions
-- [ ] `CityConfig` (value object over `constants.ts`, overridable in tests), `Clock` interface, `DomainError`
-- [ ] `PointsPolicy`, `DecisionPolicy`
-- [ ] `City.create`, `applySession` (idempotent), `ruins`, `toState`/`fromState`
-- [ ] Specs 1–9 as tests (same names as §15)
+- [x] `CityConfig` (value object over `constants.ts`, overridable in tests), `Clock` interface, `DomainError`
+- [x] `PointsPolicy`, `DecisionPolicy`
+- [x] `City.create`, `applySession` (idempotent), `ruins`, `toState`/`fromState`
+- [x] Specs 1–9 as tests (same names as §15)
 
 ## M2 — Days, layout, view (unblocks `server` + `web-app`)
 - [ ] `DayBoundary` (Europe/Bucharest, day starts 05:00) + `City.rollover` — specs 10, 11
