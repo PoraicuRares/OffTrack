@@ -58,7 +58,7 @@ class TikTokInterceptorService : AccessibilityService() {
             Log.d(TAG, "Foreground package: $packageName")
         }
 
-        if (packageName !in TIKTOK_PACKAGES) {
+        if (!isTikTok(packageName)) {
             // Our own overlays are windows of this package: they must not look like leaving TikTok.
             if (packageName == this.packageName && (overlays.interventionShowing || overlays.calmShowing)) return
             // The keyboard opens over TikTok: typing a comment is not leaving it.
@@ -78,7 +78,8 @@ class TikTokInterceptorService : AccessibilityService() {
             return
         }
         // A dialog or another app's window can be the active one: it says nothing about TikTok.
-        if (rootInActiveWindow?.packageName?.toString() !in TIKTOK_PACKAGES) return
+        val activePackage = rootInActiveWindow?.packageName?.toString()
+        if (activePackage != null && !isTikTok(activePackage)) return
         enterVideos()
     }
 
@@ -172,6 +173,10 @@ class TikTokInterceptorService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
+    // Prefixes, because the package differs between builds (global, Asia, Lite).
+    private fun isTikTok(packageName: String) =
+        TIKTOK_PREFIXES.any { packageName.startsWith(it) } || packageName.contains("tiktok", ignoreCase = true)
+
     private fun keyboardPackage(): String? =
         Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
 
@@ -193,8 +198,7 @@ class TikTokInterceptorService : AccessibilityService() {
         const val TAG = "TikTokInterceptor"
         const val CHANNEL_ID = "reels_events"
         const val NOTIFICATION_ID = 2
-        // Global and Asia builds of TikTok.
-        val TIKTOK_PACKAGES = setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
+        val TIKTOK_PREFIXES = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
         const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         // TODO: not verified on a real device; the tab label depends on the phone's language.
         val INBOX_LABELS = listOf("Inbox", "Mesaje", "Messages")
