@@ -6,3 +6,32 @@ body,
   height: 100%;
   margin: 0;
 }
+
+/* Speech bubble of a person in the city (scene/world/Townsfolk). */
+.bubble {
+  transform: translateY(-50%);
+  max-width: 190px;
+  width: max-content;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: rgba(255, 253, 247, 0.96);
+  color: #26332c;
+  font: 600 12.5px/1.35 system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  position: relative;
+  animation: bubble-in 0.35s ease-out, bubble-out 0.5s ease-in 6s forwards;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: rgba(255, 253, 247, 0.96);
+}
+@keyframes bubble-in { from { opacity: 0; transform: translateY(-40%) scale(0.85); } }
+@keyframes bubble-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }

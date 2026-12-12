@@ -44,6 +44,10 @@ export function DevTab({ busola }: { busola: Busola }) {
         <Btn tone="warn" onClick={() => addReels(20)}>+20 min</Btn>
       </Group>
 
+      <Group title="Oamenii din oraș">
+        <Btn onClick={() => window.dispatchEvent(new Event("busola-talk"))}>Un omuleț vorbește acum</Btn>
+      </Group>
+
       <Group title="Decizii din cardul „Ai terminat?”">
         <Btn tone="good" onClick={() => decide("leave")}>Gata, ies</Btn>
         <Btn tone="good" onClick={() => decide("calm")}>Mod calm</Btn>

@@ -36,3 +36,8 @@
 - [x] Scene: `night` knob (Bucharest clock: sky, moonlight, stars, brighter lamps), decor grows with every new building, tap a building, `ConstructionSite`
 - [x] Dev tab (`src/dev/`): Reels time (clock moves on), decisions, clock jumps, demo speed (only for later visits), sky, raw numbers
 - [x] Checked in Firefox: every tab, decisions → scaffolding → new building, ruins, smog, night, story card
+
+## M5 — Townsfolk and lively nights
+- [x] Little people on the streets (`scene/world/Townsfolk.tsx`, `scene/plan/walkers.ts`): ~1 per 2 standing buildings (random, max 14), fewer in smog, 1–2 at night only in a healthy city; random routes and clothes
+- [x] They speak on their own: first after 4 s, then every 10–16 s, at most 2 at once and never next to each other; lines in `domain/townMessages.ts` (pick by today's numbers, no repeat of the last 10). Dev tab: "Un omuleț vorbește acum"
+- [x] Night: warm halos and light pools under lamps (`scene/world/LampGlow.tsx`), dimmed by smog

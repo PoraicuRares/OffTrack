@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Building2, CalendarDays, Compass, Wrench } from "lucide-react";
 import type { SlotView } from "@busola/engine";
 import { useSceneOverrides } from "../app/androidBridge";
@@ -6,6 +6,7 @@ import { userFrom } from "../app/route";
 import { DevTab } from "../dev/DevTab";
 import { currentSpeed, useDev } from "../dev/devStore";
 import { CityScene, sceneStateFrom } from "../scene";
+import { pickLine } from "../domain/townMessages";
 import { useBusola } from "../state/useBusola";
 import { BuildingStory } from "../ui/BuildingStory";
 import { CityHud } from "../ui/CityHud";
@@ -43,12 +44,31 @@ export function MainPage() {
     () => (nextSlot === null ? null : { index: nextSlot, progress: view.decisions_progress }),
     [nextSlot, view.decisions_progress],
   );
+  // What the townsfolk say follows today's numbers; read through a ref so the scene keeps one stable callback.
+  const mood = useRef({ reelsMin: 0, night: false, hour: 12, streak: 0, good: 0, health: 100, ruins: 0 });
+  mood.current = {
+    reelsMin: Math.round(busola.today.reelsSec / 60),
+    night: scene.night > 0.5,
+    hour: Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Bucharest" }).format(now)),
+    streak: busola.today.streak,
+    good: busola.today.leave + busola.today.calm,
+    health: view.health,
+    ruins: view.ruins,
+  };
+  const recent = useRef<string[]>([]);
+  const say = useCallback(() => (tab === "city" || tab === "dev" ? pickLine(mood.current, recent.current) : null), [tab]);
+  const [talkNow, setTalkNow] = useState(0);
+  useEffect(() => {
+    const onTalk = () => setTalkNow((n) => n + 1);
+    window.addEventListener("busola-talk", onTalk);
+    return () => window.removeEventListener("busola-talk", onTalk);
+  }, []);
   const slot: SlotView | undefined = selected === null ? undefined : view.slots[selected];
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#FAF8F3] font-sans text-[#2C2C2C] select-none">
       <div className="absolute inset-0" aria-hidden={tab !== "city"}>
-        <CityScene view={view} scene={scene} construction={construction} onSelect={(s) => setSelected(s.index)} />
+        <CityScene view={view} scene={scene} construction={construction} say={say} talkNow={talkNow} onSelect={(s) => setSelected(s.index)} />
       </div>
 
       {tab === "city" && (

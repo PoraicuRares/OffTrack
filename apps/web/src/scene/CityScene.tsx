@@ -13,6 +13,8 @@ import { useReducedMotion } from "./transitions/useReducedMotion";
 import { BuildingSlot } from "./world/BuildingSlot";
 import { ConstructionSite } from "./world/ConstructionSite";
 import { Decor } from "./world/Decor";
+import { LampGlow } from "./world/LampGlow";
+import { Townsfolk } from "./world/Townsfolk";
 import { Streets } from "./world/Streets";
 import { Terrain } from "./world/Terrain";
 
@@ -24,6 +26,10 @@ export type CityProps = {
   onSelect?: (slot: SlotView) => void;
   /** The empty slot of the next building and how far it is (good decisions 1..2): scaffolding stands there. */
   construction?: { index: number; progress: number } | null;
+  /** A line for one of the townsfolk to say, or null; leave out for silent people. */
+  say?: () => string | null;
+  /** Bump to make someone talk now. */
+  talkNow?: number;
 };
 
 /** Streets change only when a slot gets built, not on every city update. */
@@ -39,7 +45,7 @@ function useStreets(view: CityView, rings: number) {
 }
 
 /** The 3D city: a procedural low-poly island seen from an isometric camera. Pure display, no data access. */
-export function CityScene({ view, scene, onSelect, construction }: CityProps): ReactElement {
+export function CityScene({ view, scene, onSelect, construction, say, talkNow }: CityProps): ReactElement {
   const knobs = scene ?? sceneStateFrom(view);
   const site = construction ? view.slots[construction.index] : undefined;
   const reduced = useReducedMotion();
@@ -64,6 +70,8 @@ export function CityScene({ view, scene, onSelect, construction }: CityProps): R
       <Terrain radius={radius} shape={shape} seed={view.user_id} />
       <Streets segments={streets} />
       <Decor items={decor} />
+      <LampGlow items={decor} scene={knobs} />
+      <Townsfolk view={view} segments={streets} scene={knobs} reduced={reduced} say={say} talkNow={talkNow} />
       {view.slots.map((s) => (
         <BuildingSlot key={s.index} slot={s} reduced={reduced} onSelect={onSelect} />
       ))}
