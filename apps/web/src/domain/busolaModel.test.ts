@@ -33,4 +33,15 @@ describe("busolaModel test decisions", () => {
     expect(busolaModel("u", [], taps, at(15)).view.buildings_total).toBe(6); // phone: one per 30 min
     expect(busolaModel("u", [], [], at(15), () => 1, taps).view.buildings_total).toBe(7);
   });
+
+  it("a big city repairs in proportion: a sixth of 30 buildings after a heavy day", () => {
+    const t0 = Date.UTC(2026, 11, 9, 8); // 10:00 Bucharest
+    const decisions = Array.from({ length: 72 }, (_, i) => ({ at: t0 + i * 60_000, kind: "leave" as const }));
+    const wrecked = [{ start: Date.UTC(2026, 11, 10, 8), end: Date.UTC(2026, 11, 10, 18) }]; // 10 h, capped at 4 h
+    const at = (ms: number) => busolaModel("u", wrecked, [], ms, () => 1, decisions).view;
+    const night = at(Date.UTC(2026, 11, 10, 20));
+    const morning = at(Date.UTC(2026, 11, 11, 7));
+    expect(night.buildings_total).toBe(30);
+    expect(night.ruins - morning.ruins).toBe(5);
+  });
 });

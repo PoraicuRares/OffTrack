@@ -60,7 +60,7 @@ export const TOWN_LINES: readonly Line[] = [
   // ruins
   { text: "Am pierdut o clădire… dar o putem reconstrui împreună.", when: (m) => m.ruins > 0 },
   { text: "Trei decizii bune și ruina devine iar casă.", when: (m) => m.ruins > 0 },
-  { text: "Nu-i nimic. O zi bună și mâine la 5 se ridică două clădiri.", when: (m) => m.ruins > 0 },
+  { text: "Nu-i nimic. O zi bună și mâine la 5 se ridică o treime din oraș.", when: (m) => m.ruins > 0 },
   { text: "Vecinul meu a rămas fără casă. Îl ajuți cu un „Gata, ies”?", when: (m) => m.ruins > 0 },
   { text: "Smogul ăsta… hai să-l alungăm cu o pauză.", when: (m) => m.health < 70 },
   // healthy city

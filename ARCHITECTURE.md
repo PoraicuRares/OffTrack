@@ -21,7 +21,7 @@ once: **"Ai terminat?"** with 3 buttons: **Gata, ies** / **Mai stau 10 min** / *
 
 **Orașul** (web, 3D, shown inside the app) is a small low-poly hex city:
 - drifting (aimless time) earns **points**; every 15 points (30 min by day, 15 at night) knocks one building into **ruins**;
-- every morning at 05:00 the city repairs: **2 buildings** after a good day (under 15 min of Reels, or no data), **1** after a heavier day (`REPAIR_AFTER_*`, `domain/cityFromReels.ts`; the engine's own halving rollover is no longer used by the app);
+- every morning at 05:00 the city repairs: **a third of the buildings** after a good day (under 15 min of Reels, or no data), **a sixth** after a heavier day (at least 1) (`REPAIR_AFTER_*`, `domain/cityFromReels.ts`; the engine's own halving rollover is no longer used by the app);
 - a good decision counts **at most once per 30 min** (no farming buildings with quick in-and-out visits);
 - every **3 good decisions** ("Gata, ies" or "Mod calm") build a **new building** on an empty hex.
 
@@ -231,7 +231,7 @@ The server was removed (no multiplayer for now). One place owns the city: the we
   `SessionSummary` (all Reels time counts as aimless until Kotlin sends entry source and intent; night minutes
   23:00–05:00 are split off; a visit counts at most 4 h; under 10 s is ignored), every decision becomes a
   session with that `response`. The engine then applies them in order with its own rules: 1 point per 2 min (1 per
-  night minute), 15 points ruin a building, at 05:00 two buildings' worth of points come off after a good day (< 15 min), one after a heavier one;
+  night minute), 15 points ruin a building, at 05:00 a third of the buildings' worth of points come off after a good day (< 15 min), a sixth after a heavier one;
   3 good decisions build a house (at most one counts per 30 min, `countedDecisions`), "Gata, ies" −5.
   The same input always gives the same city, so it survives a reload: Kotlin stores the visits and decisions.
 - **One number on screen**: the city's health (the old score badge was removed, it measured the same Reels time

@@ -53,7 +53,7 @@ describe("replay", () => {
     expect(view(replay("u", [reels(night, 40)], night + 40 * MIN)).points).toBe(40);
   });
 
-  it("at 05:00 one building stands up again after a heavy day, two after a good day (or a day with none)", () => {
+  it("at 05:00 a sixth of the city stands up again after a heavy day, a third after a good day (or a day with none)", () => {
     const day1 = reels(at(2026, 12, 10, 12), 120); // 60 points = 4 ruins
     expect(view(replay("u", [day1], at(2026, 12, 10, 20))).points).toBe(60);
     expect(view(replay("u", [day1], at(2026, 12, 11, 9))).points).toBe(45); // heavy day: one building
