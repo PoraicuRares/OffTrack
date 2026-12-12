@@ -26,7 +26,7 @@ export function sceneStateFrom(view: CityView): SceneState {
   const health = view.health;
   return {
     smog: clamp100((100 * view.points) / capacity),
-    beauty: clamp100(health * (0.4 + 0.6 * growth)),
+    beauty: clamp100(health * (0.65 + 0.35 * growth)),
     mood: health >= 80 ? "happy" : health >= 50 ? "neutral" : health >= 20 ? "tired" : "sad",
   };
 }

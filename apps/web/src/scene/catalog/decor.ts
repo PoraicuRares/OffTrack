@@ -58,7 +58,7 @@ const kinds: DecorKind[] = [
       const c = pick(nature.leaf, rnd);
       b.ico(0.16, c, { y: 0.12, sy: 0.8 });
       b.ico(0.12, c, { x: 0.13, y: 0.09, z: 0.05 });
-      if (v >= 2) b.ico(0.04, pick(nature.flowers, rnd), { x: 0.05, y: 0.25, z: 0.06 });
+      if (v >= 2) for (let i = 0; i < 3; i++) b.ico(0.05, pick(nature.flowers, rnd), { x: 0.06 * i - 0.02, y: 0.22, z: 0.05 * (i - 1) });
     },
   },
   {
@@ -67,11 +67,13 @@ const kinds: DecorKind[] = [
     build(b, v) {
       const rnd = rndFor("flowers", v);
       const main = nature.flowers[v % nature.flowers.length]!;
-      for (let i = 0; i < 7; i++) {
-        const x = range(rnd, -0.22, 0.22);
-        const z = range(rnd, -0.22, 0.22);
-        b.cyl(0.008, 0.008, 0.1, "#4f9e45", { x, z }, 3);
-        b.ico(0.045, rnd() < 0.75 ? main : pick(nature.flowers, rnd), { x, y: 0.11, z });
+      // A leafy mound under the blooms so a patch reads as a patch from the zoomed-out camera.
+      b.ico(0.26, "#5aa845", { y: 0.02, sy: 0.35 });
+      for (let i = 0; i < 11; i++) {
+        const a = rnd() * Math.PI * 2;
+        const r = Math.sqrt(rnd()) * 0.27;
+        const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
+        b.ico(range(rnd, 0.06, 0.085), rnd() < 0.7 ? main : pick(nature.flowers, rnd), { x, y: 0.12 + range(rnd, 0, 0.05), z });
       }
     },
   },
@@ -80,9 +82,13 @@ const kinds: DecorKind[] = [
     variants: 4,
     build(b, v) {
       const rnd = rndFor("bed", v);
-      b.box(0.5, 0.06, 0.2, nature.stone);
-      b.box(0.46, 0.03, 0.16, nature.soil, { y: 0.06 });
-      for (let i = 0; i < 6; i++) b.ico(0.045, pick(nature.flowers, rnd), { x: -0.19 + i * 0.076, y: 0.12, z: range(rnd, -0.04, 0.04) });
+      b.box(0.6, 0.08, 0.26, nature.stone);
+      b.box(0.54, 0.04, 0.2, nature.soil, { y: 0.08 });
+      for (let i = 0; i < 6; i++) {
+        const x = -0.22 + i * 0.088;
+        b.ico(0.06, "#4f9e45", { x, y: 0.12, z: 0, sy: 0.7 });
+        b.ico(0.065, pick(nature.flowers, rnd), { x, y: 0.18, z: range(rnd, -0.04, 0.04) });
+      }
     },
   },
   {
