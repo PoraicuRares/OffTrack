@@ -61,7 +61,6 @@ a set of paths. Staying inside your paths is what lets everyone merge without co
 |---|---|---|---|
 | `lead` | `tasks/00-lead.md` | root files, `package.json`s (deps) + `package-lock.json`s, `.github/`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `tasks/README.md`, `docs/`, `README.md` | 1, 6, integration |
 | `engine` | `tasks/01-engine.md` | `apps/web/src/engine/**` (except frozen contracts, see 3.2) | 2 |
-| `server` | `tasks/02-server.md` | `apps/server/**` | 4 |
 | `web-scene` | `tasks/03-web-scene.md` | `apps/web/src/scene/**` | 3 (3D part) |
 | `web-app` | `tasks/04-web-app.md` | `apps/web/**` except the `web-scene` and `engine` paths | 3 (data, HUD, pages) |
 | `android-core` | `tasks/05-android-core.md` | `apps/android/` Gradle files, `…/busola/domain/**`, `…/busola/data/**`, their tests | 5 (domain, data) |
@@ -72,7 +71,7 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
 
 ### 3.2 Frozen contracts (change only through `lead`)
 - `apps/web/src/engine/types.ts`, `apps/web/src/engine/constants.ts` (wire format + rule numbers, §4/§5),
-  the HTTP/WS API table (§6) and the Kotlin `domain/model/*` mirror of the types.
+  the JS-bridge table (§6) and the Kotlin `domain/model/*` mirror of the types.
 - Need a change? Open a GitHub issue labelled `contract` + the affected lanes, describe it, and keep working
   against the current contract. `lead` makes the change in one PR that updates `ARCHITECTURE.md` and every caller.
 - `package.json` dependency lists, `vite.config.ts`, `tsconfig.json`: `lead` only. (No workspaces, no eslint/prettier, no CI.)
@@ -93,7 +92,7 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
 ### 3.4 Working against a lane that is not done yet
 - Code against the **interfaces in §14** and the types in `types.ts`, not against another lane's internals.
 - Until the real thing lands, use a small local fake **inside your own paths** (e.g. a hard-coded `CityView`
-  fixture in web, a stub `CityRepository` in a server test). Delete it once the real one is on `main`.
+  fixture in web, a fake `Clock` in an Android test). Delete it once the real one is on `main`.
 - Blocked or found a bug in another lane? Open an issue with label `lane:<their-lane>`; do not fix it in their paths.
 
 ### 3.5 Definition of done (per task)

@@ -12,10 +12,4 @@ export default defineConfig({
       "@busola/engine": fileURLToPath(new URL("./src/engine/index.ts", import.meta.url)),
     },
   },
-  server: {
-    proxy: {
-      "/api": "http://localhost:3000",
-      "/ws": { target: "ws://localhost:3000", ws: true },
-    },
-  },
 });

@@ -10,6 +10,7 @@
 > din oraș, la fel `onToolClick`. `SceneState` = `{ smog, beauty, mood }` (`beauty` = flori, grădini, felinare,
 > culori mai vii). Orașul are 61 de sloturi (4 inele), ~20 de tipuri de clădiri cu 12 „skin-uri”, niveluri de
 > dezvoltare 0–3 și ruine pe 16 stadii de distrugere (0–15) în 5 stiluri, toate fixe per utilizator.
+> Nu mai există server (decizie ulterioară): orașul rulează pe telefon, vezi ARCHITECTURE §6.
 > Secțiunile de mai jos despre traffic/tools sunt doar istorice. Cum se extinde: `apps/web/src/scene/README.md`.
 
 ## Ce construim

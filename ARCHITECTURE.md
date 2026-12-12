@@ -19,7 +19,7 @@ once: **"Ai terminat?"** with 3 buttons: **Gata, ies** / **Mai stau 10 min** / *
 
 **Scope: Instagram only** (Android app `com.instagram.android`). Other apps are roadmap.
 
-**Orașul** (web, 3D, also shown inside the app) is a small low-poly hex city:
+**Orașul** (web, 3D, shown inside the app) is a small low-poly hex city:
 - drifting (aimless time) earns **points**; every 10 points knocks one building into **ruins**;
 - every morning points are **halved** and ruined buildings get **rebuilt** (scaffolding → building);
 - every **3 good decisions** ("Gata, ies" or "Mod calm") build a **new building** on an empty hex.
@@ -31,24 +31,28 @@ Normal, on-purpose use never changes the city. Only drifting does.
 ## 2. System overview
 
 ```
-┌──────────── Android phone (Kotlin) ────────────┐        ┌──────── Laptop / cloud ────────┐
-│ NotificationListener → entry source             │        │ apps/server (Express + ws, TS) │
-│ AccessibilityService → current app + screen     │  HTTP  │  ├─ REST /api/*                │
-│ SessionTracker (pure Kotlin) → drift, aimless   │ ─────▶ │  ├─ WebSocket /ws              │
-│ Overlay "Ai terminat?" + Calm blocker           │        │  ├─ uses apps/web/src/engine   │
-│ ApiClient → POST /api/sessions (summaries only) │        │  ├─ JSON file storage          │
-│ MainActivity: WebView(city) · Azi · Setări      │ ◀───── │  └─ serves apps/web build at / │
-└─────────────────────────────────────────────────┘  HTML  └───────────────┬────────────────┘
-                                                                           │ WS city updates
-                                              ┌────────────────────────────▼───────────────┐
-                                              │ apps/web (Vite + React + React Three Fiber)│
-                                              │ / = the city · /demo = stage control panel │
-                                              └────────────────────────────────────────────┘
+┌──────────────────────── Android phone (Kotlin) ────────────────────────┐
+│ NotificationListener → entry source                                     │
+│ AccessibilityService → current app + screen                             │
+│ SessionTracker (pure Kotlin) → drift, aimless seconds                   │
+│ Overlay "Ai terminat?" + Calm blocker                                   │
+│ MainActivity: WebView(city) · Azi · Setări                              │
+│        │ SessionSummary snapshots (JS bridge)      ▲ city numbers       │
+│        ▼                                           │                    │
+│ ┌──────────────────────────────────────────────────┴───────────────┐    │
+│ │ apps/web build, bundled in the app assets (Vite + React + R3F)   │    │
+│ │ engine (apps/web/src/engine) computes the city locally           │    │
+│ │ / = the city · /demo = stage control panel                       │    │
+│ └──────────────────────────────────────────────────────────────────┘    │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Privacy by design (say it in the pitch, keep it true in code):** raw screen events never leave the phone.
-The phone sends only one summary per session (app, entry source, seconds on purpose / aimless, button pressed).
-Notification text is never read beyond what is needed locally and never sent.
+**No server, no accounts, no multiplayer (for now).** Everything runs on the phone. The same web build also runs in
+any browser (`npm run dev`) with the in-memory `LocalCityClient`, which is how the stage demo works on a laptop.
+
+**Privacy by design (say it in the pitch, keep it true in code):** nothing leaves the phone, there is no backend.
+Raw screen events are reduced on the phone to one summary per session (app, entry source, seconds on purpose /
+aimless, button pressed). Notification text is never read beyond what is needed locally.
 
 ---
 
@@ -68,19 +72,14 @@ busola/
 │  ├─ src/scene/             # the 3D city (§8, see src/scene/README.md)
 │  ├─ src/hooks/             # useReelsSessions (WebView ↔ Kotlin, AGENTS.md §4)
 │  └─ src/main.tsx
-├─ apps/server/              # Express + ws + zod, JSON storage (not yet moved off the old workspace, see below)
-├─ apps/android/             # Android Studio project, package ro.hermes.busola
-└─ data/                     # runtime db.json (git-ignored)
+└─ apps/android/             # Android Studio project
 ```
 
 The engine is imported as `@busola/engine`: a Vite + tsconfig alias to `apps/web/src/engine/index.ts`.
-`packages/engine` is the **old copy** and is out of date; `apps/server` still declares `@busola/engine: workspace:*`
-and does not install with npm until it is pointed at the web engine (`lead` TODO).
-
 Scripts (run inside `apps/web`; no eslint/prettier, no CI workflow):
 ```
 npm install
-npm run dev        # web dev server on :5173 (proxies /api and /ws to :3000)
+npm run dev        # web dev server on :5173 (/ = city, /demo = stage panel, /sandbox = scene dev panel)
 npm run typecheck  # tsc
 npm test           # vitest (engine + scene)
 npm run build      # web → apps/web/dist
@@ -90,7 +89,7 @@ npm run build      # web → apps/web/dist
 
 ## 4. Shared contracts (`apps/web/src/engine/types.ts`)
 
-Field names are identical in TypeScript, zod schemas and the Kotlin JSON. **snake_case** on the wire.
+Field names are identical in TypeScript and the Kotlin JSON. **snake_case** in JSON.
 
 ```ts
 export type AppId = "instagram";            // MVP: Instagram only
@@ -185,7 +184,7 @@ Rules (fully unit-tested; implemented by the classes in §14, e.g. `City`, `Poin
      `decisions_progress = 0`, `buildings_total = min(MAX_SLOTS, buildings_total + 1)`. Mark `decision_counted`.
    - `"snooze10"` changes nothing. On-purpose time changes nothing.
    - Clamp `points` to `[0, buildings_total * POINTS_PER_RUIN]`.
-   - Note: "Mod calm" stops aimless time on the phone (Reels are covered), so the server needs no extra logic.
+   - Note: "Mod calm" stops aimless time on the phone (Reels are covered), so the engine needs no extra logic.
 4. `rollover(city, now): CityState` — for every day boundary (05:00 local) crossed since `last_rollover_day`:
    `points = floor(points / 2)`. Called lazily on every read/write and by the demo simulator.
 5. `ruins(city) = min(buildings_total, floor(points / POINTS_PER_RUIN))`.
@@ -212,42 +211,30 @@ Deterministic for a given seed.
 
 ---
 
-## 6. Server (`apps/server`)
+## 6. Data flow (no server)
 
-Express + `ws` + zod. Thin adapter: **no city math here**, only calls into `@busola/engine`.
+The server was removed (no multiplayer for now). One place owns the city: the web app, running the engine.
 
-| Method | Path | Body / query | Returns |
-|---|---|---|---|
-| GET | `/api/health` | – | `{ ok: true }` |
-| POST | `/api/users` | `{ display_name }` | `{ user_id }` (short id, e.g. 8 chars) |
-| GET | `/api/users/:id/city` | – | `CityView` |
-| GET | `/api/users/:id/sessions` | `?day=YYYY-MM-DD` | `SessionSummary[]` |
-| POST | `/api/sessions` | `SessionSummary` | `CityView` |
-| POST | `/api/demo/simulate` | `{ user_id, profile, days = 30, duration_sec = 15 }` | `{ started: true }` |
-| POST | `/api/demo/decision` | `{ user_id, kind: "drift20" \| "leave" \| "calm" }` | `CityView` |
-| POST | `/api/demo/reset` | `{ user_id }` | `CityView` |
-| WS | `/ws?user_id=…` | – | `WsMessage` stream |
+| From → to | How | What |
+|---|---|---|
+| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels sessions (`{start, end}`) for the history button |
+| Kotlin → web | `CustomEvent("busola-session")`, `detail` = `SessionSummary` (TODO, tasks 04/06) | every snapshot of a session: the web calls `city.applySession` (idempotent) and `rollover` |
+| web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends everything it has |
+| web → Kotlin | `AndroidBridge.onCityChanged(json)` (TODO) | `points`, `buildings_total` for the "Ai terminat?" text |
+| Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
-Behaviour:
-- `POST /api/sessions`: validate with zod → `rollover` → `applySession` → save → broadcast `city`
-  (+ an `event` when ruins/buildings changed, with a Romanian text, e.g. "O clădire s-a prăbușit" /
-  "Clădire nouă în oraș!" / "Orașul se reconstruiește").
-- `/api/demo/simulate`: background task replaying the simulator day by day over `duration_sec`, calling
-  `applySession` and `rollover` between days, broadcasting `city` + `demo_progress`. A new simulate or reset
-  cancels the running one. Demo runs on the given user (use a dedicated `demo` user on stage).
-- `/api/demo/decision`: stage buttons that work even if the phone fails. `drift20` = synthetic session with
-  20 aimless minutes; `leave` / `calm` = synthetic session with that response.
-- WS: broadcast throttled to max 4 messages/s per client; send current `city` on connect.
-- Storage: `data/db.json` `{ users, cities, sessions }`, loaded on start, written debounced (500 ms).
-- Seed on start: user `demo` ("Demo") if missing.
-- CORS open. Listen on `0.0.0.0:${PORT ?? 3000}`. Serve `apps/web/dist` at `/` with SPA fallback.
+- The city is saved on the phone by the web (`localStorage`, TODO) so it survives restarts; `Reset` on `/demo` clears it.
+- `LocalCityClient` (`apps/web/src/services`) is the only city source: engine in the browser, state in memory,
+  with `simulate`, `decision` and `reset` for the stage demo.
+- What the server used to do (points per session, 05:00 rollover, the events "O clădire s-a prăbușit" /
+  "Clădire nouă în oraș!" / "Orașul se reconstruiește") lives in the engine and in `LocalCityClient`.
 
 ---
 
 ## 7. Android app (`apps/android`, Kotlin)
 
-Kotlin, minSdk 26, targetSdk 35, Jetpack Compose for the app screens, OkHttp + kotlinx.serialization.
-Package `ro.hermes.busola`. Target package: **`com.instagram.android` only**.
+Kotlin, minSdk 26, targetSdk 35, Jetpack Compose for the app screens, kotlinx.serialization.
+Target package: **`com.instagram.android` only**.
 
 ### Components
 1. **`BusolaNotificationListener`** (NotificationListenerService)
@@ -277,22 +264,24 @@ Package `ro.hermes.busola`. Target package: **`com.instagram.android` only**.
    - Emits `SessionSummary` snapshots: every 30 s while drifted, and at session end.
 5. **`InterventionOverlay`** (`TYPE_ACCESSIBILITY_OVERLAY`, bottom card):
    title "Ai terminat?", body "Încă {n} min și o clădire din orașul tău se prăbușește." (n = minutes until the
-   next ruin given current points, from the last `CityView`), buttons **Gata, ies** (→ `response = leave`,
+   next ruin given current points, from the last `onCityChanged`), buttons **Gata, ies** (→ `response = leave`,
    then `GLOBAL_ACTION_HOME`), **Mai stau 10 min** (`snooze10`, dismiss), **Mod calm** (`calm`, enable blocker).
 6. **`CalmBlocker`** (`TYPE_ACCESSIBILITY_OVERLAY`, full screen over Reels/Explore while calm is on):
    text "Paza: Reels sunt închise până ieși din Instagram", button **Du-mă la mesaje** (click the DM/Home tab
    node via `ACTION_CLICK`; fallback `GLOBAL_ACTION_BACK`). Calm turns off when the session ends.
-7. **`ApiClient`**: OkHttp, base URL from settings, `POST /api/sessions`, offline queue (retry every 10 s),
-   keeps the last `CityView` for the overlay text.
+7. **`WebBridge`**: `addJavascriptInterface(…, "AndroidBridge")` + `evaluateJavascript`. Sends the stored Reels
+   sessions and every `SessionSummary` snapshot to the page, receives `onCityChanged` (points, buildings) and keeps
+   it for the overlay text. Nothing goes over the network.
 8. **`MainActivity`** (Compose, bottom navigation):
-   - **Orașul**: WebView → `{serverUrl}/?user={user_id}` (JS + DOM storage on).
-   - **Azi**: today's sessions from `/api/users/:id/sessions` — e.g. "14:02 · Instagram · din mesaj · pe scop ✓",
-     "22:40 · Instagram · din reflex · 35 min fără scop" — plus "Clădirea următoare: 2/3 decizii".
-   - **Setări**: server URL, display name (creates user via `POST /api/users`), permission buttons
-     (Accessibility settings, Notification access, "Permite setările restricționate" hint), and a **Debug** card
-     showing live: foreground app, detected screen, intent, drifted, aimless seconds.
+   - **Orașul**: WebView → the bundled web build (`https://appassets.androidplatform.net/assets/web/index.html`,
+     JS + DOM storage on).
+   - **Azi**: today's sessions from the on-phone store (`ReelsEventStore`) — e.g. "14:02 · Instagram · din mesaj ·
+     pe scop ✓", "22:40 · Instagram · din reflex · 35 min fără scop" — plus "Clădirea următoare: 2/3 decizii".
+   - **Setări**: display name, permission buttons (Accessibility settings, Notification access, "Permite setările
+     restricționate" hint), and a **Debug** card showing live: foreground app, detected screen, intent, drifted,
+     aimless seconds.
    - First launch: one onboarding screen explaining in plain Romanian what is collected (app + screen type + time,
-     never content) and the 2 permissions.
+     never content), that it stays on the phone, and the 2 permissions.
 
 ---
 
@@ -365,11 +354,9 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
   top: "Sănătatea orașului {health}" and "{buildings_total - ruins}/{buildings_total} clădiri";
   bottom: "Clădirea următoare: {decisions_progress}/3 decizii"; toast for `event` messages.
 - `/demo`: stage control panel (big buttons, projector-friendly) next to/below the city:
-  **Derulează o lună de doomscroll** (`simulate doomscroll 30 days 15 s`), **Recuperare** (`simulate recovery
-  7 days 8 s`), **+20 min fără scop**, **Gata, ies**, **Mod calm**, **Reset**; shows `demo_progress`.
-- Data: WebSocket `/ws?user_id=…` (auto-reconnect) + initial `GET /api/users/:id/city`.
-- **Mock mode** (`VITE_MOCK=1` or server unreachable): a local fake using `@busola/engine` in the browser, so the
-  city can be built and demoed without the server.
+  **Derulează o lună de doomscroll** (simulates 30 days in 15 s), **Recuperare** (7 days in 8 s),
+  **+20 min fără scop**, **Gata, ies**, **Mod calm**, **Reset**; shows the demo progress.
+- Data: `LocalCityClient` (engine in the browser, state in memory; saving to `localStorage` is TODO). No network.
 
 ---
 
@@ -380,30 +367,29 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
 
 1. **Scaffold**: npm app in `apps/web` with the engine inside, tsconfig, vitest. ✅ `npm run typecheck && npm test`.
 2. **Engine**: types, constants, `city.ts`, `slot-planner.ts`, `simulator.ts` + tests from §5. ✅ all tests pass.
-3. **Web city in mock mode**: scene, slots, transitions, HUD, `/demo` buttons wired to the mock.
+3. **Web city**: scene, slots, transitions, HUD, `/demo` buttons wired to `LocalCityClient`.
    ✅ "Derulează o lună" visibly ruins buildings; "Recuperare" rebuilds with scaffolding; 3× "Gata, ies" builds one.
-4. **Server**: routes, zod, store, WS, demo endpoints, serves web build. ✅ supertest: post session → city
-   changes; simulate emits ≥ 10 `city` messages; web connected to real server works.
+4. **(removed)** There is no server phase: the city runs on the phone (§6).
 5. **Android**: Debug screen → NotificationListener → AccessibilityService + ScreenRules → SessionTracker
-   (+ JVM unit tests) → ApiClient → InterventionOverlay → CalmBlocker → MainActivity tabs.
+   (+ JVM unit tests) → WebBridge → InterventionOverlay → CalmBlocker → MainActivity tabs.
    ✅ Real phone: open Instagram from a DM notification, go to Reels > 75 s → "Ai terminat?" appears;
-   "Mod calm" covers Reels; the city on the laptop updates.
+   "Mod calm" covers Reels; the city in the app updates.
 6. **Polish**: README with screenshots and run instructions, demo script, 60-second backup video.
 
 ## 10. Acceptance — the 3 demo flows
 1. **Simulated month**: on `/demo`, "Derulează o lună de doomscroll" → within 15 s buildings collapse one by one;
    "Recuperare" → scaffolding appears and the city is rebuilt faster than it fell.
-2. **Real phone**: notification → DM (no change) → Reels → after 75 s "Ai terminat?" → "Gata, ies" → on the
-   projector the progress shows 1/3; staying aimless instead makes a building collapse live.
+2. **Real phone**: notification → DM (no change) → Reels → after 75 s "Ai terminat?" → "Gata, ies" → the city
+   in the app shows 1/3; staying aimless instead makes a building collapse live.
 3. **Calm mode**: "Mod calm" → Reels covered by the Paza screen → "Du-mă la mesaje" goes to DMs.
 
 ## 11. Out of scope for the MVP (roadmap slide only)
 Other apps (YouTube Shorts, TikTok), friends / shared districts, Poșta (notification batching), Primarul (mayor messages), focus sessions, prediction,
-fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
+fog/night lighting, iOS, accounts/passwords, **a server and multiplayer** (removed), any LLM, reading content.
 
 ## 12. Rules for agents
 - Do not change constants, types or rules without updating this file in the same commit.
-- No business logic in `apps/server` routes or in Android UI code: city rules live in `apps/web/src/engine`,
+- No business logic in the web UI or in Android UI code: city rules live in `apps/web/src/engine`,
   drift rules live in the Android `domain` layer.
 - Keep `main` demoable; run `npm run typecheck && npm test && npm run build` (in `apps/web`) before every merge.
 - Never commit real usage data (`data/` is git-ignored).
@@ -417,18 +403,17 @@ fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
 ### Principles
 - **SOLID.** One responsibility per class; depend on interfaces, not implementations (Dependency Inversion);
   extend behaviour with new classes (Open/Closed), e.g. a new app = a new `ScreenClassifier`, not an `if` chain.
-- **Layered / ports-and-adapters.** Domain code (rules) has zero framework imports. Frameworks (Express, ws,
-  React, Android services) are thin adapters around the domain.
+- **Layered / ports-and-adapters.** Domain code (rules) has zero framework imports. Frameworks (React,
+  Android services) are thin adapters around the domain.
 - **Immutability in the domain.** Domain objects return new instances instead of mutating
   (`city.applySession(s)` returns a new `City`). Makes rules trivially testable and idempotent.
 - **Composition over inheritance.** Inheritance only for implementing interfaces; no deep class hierarchies.
 - **Dependency injection by constructor.** Manual DI via a small composition root
-  (`apps/server/src/container.ts`, Android `AppContainer`). No DI frameworks (no Hilt, no InversifyJS).
+  (Android `AppContainer`; in the web, React context). No DI frameworks (no Hilt, no InversifyJS).
 - **No magic numbers.** Every rule number lives in `constants.ts` / `BusolaConfig.kt`.
-- **Fail fast at the edges.** Validate all external input (HTTP body, WS params, JSON from disk) with zod on the
-  server and kotlinx.serialization on Android; domain code may assume valid input.
-- **Errors.** Domain throws typed errors (`DomainError` subclasses); the server maps them to HTTP codes in one
-  error-handling middleware. Never swallow errors silently; log with context.
+- **Fail fast at the edges.** Validate all external input (bridge messages, JSON from storage) before the domain
+  sees it (`parseSceneOverrides` on the web, kotlinx.serialization on Android); domain code may assume valid input.
+- **Errors.** Domain throws typed errors (`DomainError` subclasses); the UI turns them into a friendly message. Never swallow errors silently; log with context.
 
 ### Code style
 - TypeScript `strict: true`, no `any` (use `unknown` + narrowing). No ESLint/Prettier (dropped): `tsc` is the gate.
@@ -440,13 +425,13 @@ fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
 - No commented-out code, no dead code, no `console.log` outside the logger.
 
 ### Testing
-- Test pyramid: many unit tests (domain), some integration tests (server routes with supertest,
+- Test pyramid: many unit tests (domain), some integration tests (the web client with fake timers,
   Android `SessionTracker` with a fake clock), a few manual end-to-end demo checks (§10).
 - Every behaviour spec in §15 becomes a test with the same name. Write the test first.
 - Domain coverage ≥ 90 % lines (`apps/web/src/engine`, Android `domain`). Time is always injected
   (`Clock` interface) — never call `Date.now()` / `System.currentTimeMillis()` inside domain code.
 
-### Git & CI
+### Git
 - Conventional commits (`feat(engine): …`, `fix(web): …`). Small commits, one concern each.
 - No CI workflow for now: run typecheck → test → build locally before a PR. Android: `./gradlew ktlintCheck detekt test assembleDebug`.
 - Architecture decisions that deviate from this file → a short ADR in `docs/adr/NNN-title.md`.
@@ -477,36 +462,12 @@ SimulationProfile (interface)     sessionsForDay(day, rng): SessionSummary[]
   └─ RecoveryProfile
 ```
 
-### apps/server (adapters around the domain)
-```
-http/                             Express routers = controllers only (parse → call service → respond)
-  usersController, cityController, sessionsController, demoController, errorMiddleware
-application/
-  CityService                     getCity(userId), recordSession(summary) → CityView (+ emits events)
-  UserService                     createUser(name), ensureDemoUser()
-  DemoService                     simulate(userId, profile, days, durationSec), decision(...), reset(...)
-                                  holds a cancellable DemoRun
-ports/ (interfaces)
-  CityRepository                  get(userId), save(state)
-  SessionRepository               upsert(summary), listByDay(userId, dayKey)
-  UserRepository                  create(user), get(id)
-  CityEventPublisher              publishCity(view), publishEvent(userId, event), publishProgress(...)
-infrastructure/
-  JsonFileStore                   loads/saves data/db.json (debounced) → implements the 3 repositories
-  WsCityEventPublisher            ws server, per-user rooms, 4 msg/s throttle → implements CityEventPublisher
-  SystemClock                     implements Clock
-validation/schemas.ts             zod schemas (SessionSummary, request bodies)
-container.ts                      composition root: wires implementations into services
-index.ts                          starts HTTP + WS, serves web build
-```
-
 ### apps/web (React)
 ```
 domain/            re-exports engine types; viewModels (HUD numbers, formatted Romanian strings)
 services/
-  CityClient (interface)          getCity(userId), subscribe(userId, onMessage) → unsubscribe, demo actions
-  HttpWsCityClient                real server implementation (fetch + reconnecting WebSocket)
-  MockCityClient                  in-browser implementation using @busola/engine (no server needed)
+  CityClient (interface)          getCity(userId), subscribe(userId, onMessage) → unsubscribe, simulate/decision/reset
+  LocalCityClient                 the engine in the browser, state in memory (the only implementation)
 state/useCity.ts                  hook: CityView + last event + demo progress, from the injected CityClient
 app/androidBridge.ts              window.updateCity(partial SceneState) overrides (owned by web-app)
 scene/                            (owned by web-scene; full map + "how to add" in scene/README.md)
@@ -524,7 +485,7 @@ ui/
   Hud, NextBuildingCounter, EventToast, DemoPanel
 pages/
   CityPage (/), DemoPage (/demo)
-app/ClientProvider.tsx            chooses HttpWsCityClient or MockCityClient (React context = DI)
+app/ClientProvider.tsx            provides the LocalCityClient (React context = DI)
 ```
 Components are presentational where possible (props in, JSX out); data access only through `useCity` /
 `CityClient`. No fetch calls inside scene components.
@@ -544,9 +505,9 @@ domain/            (pure Kotlin, no android.* imports — unit-tested on the JVM
                            InterventionRequest via a listener interface (SessionTrackerListener)
   NightSplitter            split(intervalStart, intervalEnd, tz): (daySec, nightSec)
 data/
-  SessionRepository (interface)  send(summary); lastCity(): CityView?
-  RemoteSessionRepository        OkHttp ApiClient + OfflineQueue
-  SettingsRepository             server URL, user id, display name (DataStore)
+  SessionRepository (interface)  save(summary), listByDay(day); lastCity(): CityView?
+  LocalSessionRepository         on-phone store + WebBridge to the page
+  SettingsRepository             user id, display name (DataStore)
 platform/          (thin adapters, no rules)
   BusolaAccessibilityService     forwards events to SessionTracker; owns overlay controllers
   BusolaNotificationListener     records last click into NotificationClickRegistry
@@ -585,12 +546,6 @@ di/AppContainer    manual DI, created in BusolaApplication
 12. **Stable layout** — `toView` for the same user and state returns identical slots; ruins are the most
     recently built slots. The city fills ring by ring; older buildings have a higher
     level; each ruin's damage stage is fixed; the next building to fall cracks as points rise.
-
-### Server
-13. `POST /api/sessions` with an invalid body → 400 with zod issues; valid body → 200 `CityView` and one `city`
-    WS message to subscribers of that user.
-14. `/api/demo/simulate` emits ≥ 10 `city` messages and a final `demo_progress` with `day = days`; a new
-    simulate cancels the previous run.
 
 ### Android — SessionTracker (fake Clock)
 15. Opened from a notification click < 3 s earlier → entry = notification, intent = message.
@@ -642,7 +597,7 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 3. **Azi:** a friendly timeline. Each session is one row with an icon, time, app, source and a pill:
    green "pe scop" or soft-coral "fără scop · 35 min". Header summary in words:
    "Azi: 8 din 10 sesiuni pe scop. Bravo!" Empty state: "Nicio sesiune încă. Orașul tău e liniștit."
-4. **Setări:** grouped list — Profil (nume), Server, Permisiuni (with status), Confidențialitate (what is sent),
+4. **Setări:** grouped list — Profil (nume), Permisiuni (with status), Confidențialitate (what is stored: only on the phone),
    Debug (collapsed by default).
 
 ### "Ai terminat?" intervention card
@@ -663,8 +618,7 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 - HUD with large, high-contrast labels (readable on a projector from the back of the room: ≥ 24 px on /demo).
 - Event toasts (top-center, 3 s): "O clădire s-a prăbușit", "Orașul se reconstruiește", "Clădire nouă!".
 - Smooth transitions only (no flashing); respect `prefers-reduced-motion` (skip shake/dust, keep fades).
-- Loading: a simple compass spinner + "Se încarcă orașul…"; Error: "Nu găsim serverul. Verifică conexiunea."
-  with a **Reîncearcă** button. Never show raw error text or stack traces.
+- Loading: a simple compass spinner + "Se încarcă orașul…". Never show raw error text or stack traces.
 
 ### Microcopy rules (Romanian)
 - Short, warm, second person singular ("tu"), sentence case, no exclamation marks except celebrations.

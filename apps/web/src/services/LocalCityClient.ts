@@ -16,8 +16,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SEED = 7;
 const AIMLESS_SEC: Record<DemoDecision, number> = { drift20: 20 * 60, leave: 0, calm: 0 };
 
-/** In-browser stand-in for the server (ARCHITECTURE §8 "Mock mode"): same engine, no network, state lives in memory. */
-export class MockCityClient implements CityClient {
+/** The city lives here, in the app: the engine runs in the browser, no network, state in memory. */
+export class LocalCityClient implements CityClient {
   private readonly config = new CityConfig();
   private readonly views = new CityViewFactory(this.config);
   private readonly cities = new Map<string, City>();
@@ -32,7 +32,7 @@ export class MockCityClient implements CityClient {
   subscribe(userId: string, onMessage: (message: WsMessage) => void): Unsubscribe {
     const set = this.listeners.get(userId) ?? new Set();
     this.listeners.set(userId, set.add(onMessage));
-    // Like the server's WS: the current city arrives right after connecting.
+    // The current city arrives right after subscribing.
     queueMicrotask(() => set.has(onMessage) && onMessage({ type: "city", data: this.view(userId) }));
     return () => void set.delete(onMessage);
   }

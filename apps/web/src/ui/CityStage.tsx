@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useSceneOverrides } from "../app/androidBridge";
 import { CityScene, sceneStateFrom } from "../scene";
 import type { CityData } from "../state/useCity";
-import { ErrorState } from "./ErrorState";
 import { EventToast } from "./EventToast";
 import { Hud } from "./Hud";
 import { Loading } from "./Loading";
@@ -13,7 +12,6 @@ export function CityStage({ city, large = false }: { city: CityData; large?: boo
   const overrides = useSceneOverrides();
   const { view } = city;
   const scene = useMemo(() => view && { ...sceneStateFrom(view), ...overrides }, [view, overrides]);
-  if (city.status === "error") return <ErrorState onRetry={city.retry} />;
   if (!view || !scene) return <Loading />;
   return (
     <div className="relative h-full w-full overflow-hidden">

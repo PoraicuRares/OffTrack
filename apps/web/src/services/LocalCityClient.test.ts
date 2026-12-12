@@ -1,25 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WsMessage } from "@busola/engine";
-import { MockCityClient } from "./MockCityClient";
+import { LocalCityClient } from "./LocalCityClient";
 
 const user = "demo";
 
-function watch(client: MockCityClient) {
+function watch(client: LocalCityClient) {
   const messages: WsMessage[] = [];
   client.subscribe(user, (m) => messages.push(m));
   return messages;
 }
 
-describe("MockCityClient", () => {
+describe("LocalCityClient", () => {
   it("starts with a clean city and sends it on subscribe", async () => {
-    const client = new MockCityClient();
+    const client = new LocalCityClient();
     const messages = watch(client);
     await Promise.resolve();
     expect(messages[0]).toMatchObject({ type: "city", data: { buildings_total: 6, ruins: 0, health: 100 } });
   });
 
   it("three good decisions build one building", async () => {
-    const client = new MockCityClient();
+    const client = new LocalCityClient();
     const messages = watch(client);
     await client.decision(user, "leave");
     await client.decision(user, "calm");
@@ -30,7 +30,7 @@ describe("MockCityClient", () => {
   });
 
   it("20 aimless minutes ruin a building", async () => {
-    const client = new MockCityClient();
+    const client = new LocalCityClient();
     const messages = watch(client);
     const view = await client.decision(user, "drift20");
     expect(view).toMatchObject({ points: 10, ruins: 1 });
@@ -38,13 +38,13 @@ describe("MockCityClient", () => {
   });
 
   it("reset gives a fresh city", async () => {
-    const client = new MockCityClient();
+    const client = new LocalCityClient();
     await client.decision(user, "drift20");
     expect(await client.reset(user)).toMatchObject({ points: 0, ruins: 0 });
   });
 
   it("stops sending after unsubscribe", async () => {
-    const client = new MockCityClient();
+    const client = new LocalCityClient();
     const messages: WsMessage[] = [];
     client.subscribe(user, (m) => messages.push(m))();
     await client.decision(user, "drift20");
@@ -56,7 +56,7 @@ describe("MockCityClient", () => {
     afterEach(() => vi.useRealTimers());
 
     it("a month of doomscroll ruins the city, recovery rebuilds it", async () => {
-      const client = new MockCityClient();
+      const client = new LocalCityClient();
       const messages = watch(client);
       await client.simulate(user, "doomscroll", 30, 15);
       await vi.advanceTimersByTimeAsync(15_000);
@@ -73,7 +73,7 @@ describe("MockCityClient", () => {
     });
 
     it("a new simulation or a reset cancels the running one", async () => {
-      const client = new MockCityClient();
+      const client = new LocalCityClient();
       const messages = watch(client);
       await client.simulate(user, "doomscroll", 30, 15);
       await vi.advanceTimersByTimeAsync(3_000);
