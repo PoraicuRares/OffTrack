@@ -35,8 +35,14 @@ class InstagramInterceptorService : AccessibilityService() {
     private var ignoreReelsUntil = 0L
     private val entry = ReelsEntryClassifier()
     private var lastLoggedScreen: String? = null
+    private var lastScreenShown: String? = null
+    private var lastCommentId: String? = null
+    private var lastCommentCheckAt = 0L
     private val handler = Handler(Looper.getMainLooper())
     private val overlays by lazy { Overlays(this) }
+
+    /** A recognised screen and the Instagram id (or app) that proved it; shown in the debug toast. */
+    private data class Detected(val screen: Screen, val signature: String?)
 
     private val askUser = Runnable {
         if (activeStart == null || calmOn || overlays.interventionShowing) return@Runnable
@@ -63,6 +69,9 @@ class InstagramInterceptorService : AccessibilityService() {
         exitReels()
         entry.onScreen(Screen.OTHER_APP, calmOn)
         calmOn = false
+        // The banner would stay on top of whatever app is open now.
+        overlays.hideDebug()
+        lastScreenShown = null
     }
 
     override fun onServiceConnected() {
@@ -101,6 +110,7 @@ class InstagramInterceptorService : AccessibilityService() {
 
         if (isClipsTabClick(event)) {
             entry.onScreen(Screen.REELS_TAB, calmOn)
+            showScreen(Detected(Screen.REELS_TAB, CLIPS_TAB_ID), null, event.className)
             enterReels("Reels tab pressed")
             return
         }
@@ -116,7 +126,8 @@ class InstagramInterceptorService : AccessibilityService() {
         // A dialog or another app's window can be the active one: it says nothing about the screen below.
         if (root.packageName?.toString() != INSTAGRAM_PACKAGE) return
 
-        val screen = screenOf(root)
+        val detected = screenOf(root)
+        val screen = detected?.screen
         // Exactly one author visible: mid-swipe there are two, and then the reel is not known yet.
         // shortcut: two reels in a row by one author look like one; use the pager position if that matters.
         val reel = if (screen == Screen.DM_REEL_VIEWER) {
@@ -124,7 +135,10 @@ class InstagramInterceptorService : AccessibilityService() {
         } else {
             null
         }
-        logScreen(root, screen, reel)
+        // Only for the toast: comments say nothing about whether the time counts.
+        val comments = commentComposerId(root)
+        logScreen(root, screen, reel, comments)
+        showScreen(detected, comments, event.className)
         if (screen == null) return
 
         when (entry.onScreen(screen, calmOn, reel)) {
@@ -144,47 +158,94 @@ class InstagramInterceptorService : AccessibilityService() {
         if (active != null && VisitWindowRules.isOverlay(
                 active,
                 this.packageName,
-                overlays.interventionShowing || overlays.calmShowing,
+                overlays.interventionShowing || overlays.calmShowing || overlays.debugShowing,
                 keyboardPackage()
             )
         ) {
             return
         }
         Log.d(TAG, "window left: $active")
+        // Leaving Instagram is a screen change too: say which app took the screen.
+        showScreen(Detected(Screen.OTHER_APP, active), null, null)
         handler.postDelayed(leaveSoon, LEAVE_AFTER_MS)
     }
 
-    /** null = not recognised (comments, share sheet, loading): keep things as they are. */
-    private fun screenOf(root: AccessibilityNodeInfo): Screen? {
-        if (isTabSelected(root, CLIPS_TAB_ID)) return Screen.REELS_TAB
+    /** null = not recognised (share sheet, a dialog, loading): keep things as they are. */
+    private fun screenOf(root: AccessibilityNodeInfo): Detected? {
+        if (isTabSelected(root, CLIPS_TAB_ID)) return Detected(Screen.REELS_TAB, CLIPS_TAB_ID)
 
         val inViewer = entry.screen == Screen.DM_REEL_VIEWER
         if (visibleNodes(root, REEL_VIEWER_ID).isNotEmpty()) {
             // One viewer for the Reels tab, a reel tapped on the feed and a reel opened from a DM.
             val fromDm = inViewer || entry.screen == Screen.DM_THREAD || isTabSelected(root, DIRECT_TAB_ID)
-            return if (fromDm) Screen.DM_REEL_VIEWER else Screen.REELS_VIEWER
+            return Detected(if (fromDm) Screen.DM_REEL_VIEWER else Screen.REELS_VIEWER, REEL_VIEWER_ID)
         }
-        return when {
-            visibleNodes(root, DM_COMPOSER_ID).isNotEmpty() -> Screen.DM_THREAD
-            OTHER_TAB_IDS.any { isTabSelected(root, it) } -> Screen.OTHER_TAB
-            // The viewer is gone, so the user went back to the conversation.
-            inViewer -> Screen.DM_THREAD
-            else -> null
+        if (visibleNodes(root, DM_COMPOSER_ID).isNotEmpty()) return Detected(Screen.DM_THREAD, DM_COMPOSER_ID)
+        val tab = TAB_SCREENS.keys.firstOrNull { isTabSelected(root, it) }
+        if (tab != null) return Detected(TAB_SCREENS.getValue(tab), tab)
+        // The viewer is gone, so the user went back to the conversation.
+        if (inViewer) return Detected(Screen.DM_THREAD, null)
+        return null
+    }
+
+    /**
+     * The comments sheet has its own composer; the feed's comment button is not editable.
+     * shortcut: the first editable node whose id says "comment" is the composer, until the real id is known.
+     * The sheet is a change of screen for the user but not for the rules above, so this only feeds the toast.
+     */
+    private fun commentComposerId(root: AccessibilityNodeInfo): String? {
+        // The tree walk is the expensive part: a few times a second is plenty for a toast.
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastCommentCheckAt < COMMENT_CHECK_EVERY_MS) return lastCommentId
+        lastCommentCheckAt = now
+        val pending = ArrayDeque<AccessibilityNodeInfo>()
+        pending.add(root)
+        var seen = 0
+        lastCommentId = null
+        while (pending.isNotEmpty() && seen < MAX_COMMENT_NODES) {
+            val node = pending.removeLast()
+            seen++
+            val id = node.viewIdResourceName.orEmpty()
+            if (node.isVisibleToUser && node.isEditable && id.contains("comment", ignoreCase = true)) {
+                lastCommentId = id
+                break
+            }
+            for (i in node.childCount - 1 downTo 0) node.getChild(i)?.let { pending.add(it) }
         }
+        return lastCommentId
     }
 
     private fun visibleNodes(root: AccessibilityNodeInfo, viewId: String): List<AccessibilityNodeInfo> =
         root.findAccessibilityNodeInfosByViewId(viewId).orEmpty().filter { it.isVisibleToUser }
 
     /** For `adb logcat -s InstagramInterceptor`: which screen was seen and which of our ids are on it. No texts. */
-    private fun logScreen(root: AccessibilityNodeInfo, screen: Screen?, reel: String?) {
+    private fun logScreen(root: AccessibilityNodeInfo, screen: Screen?, reel: String?, comments: String?) {
         val ids = (listOf(CLIPS_TAB_ID, DIRECT_TAB_ID, REEL_VIEWER_ID, REEL_AUTHOR_ID, DM_COMPOSER_ID))
             .filter { visibleNodes(root, it).isNotEmpty() }
             .joinToString { it.substringAfter('/') }
-        val line = "screen=$screen reel=${reel?.hashCode()} ids=$ids"
+        val line = "screen=$screen reel=${reel?.hashCode()} comments=${comments?.substringAfter('/')} ids=$ids"
         if (line == lastLoggedScreen) return
         lastLoggedScreen = line
         Log.d(TAG, line)
+    }
+
+    /**
+     * Debug aid: the detected screen and the Instagram id that proved it (the Activity when nothing matched, i.e.
+     * `unknown`), drawn as our own banner. Not a Toast: Android blocks Toasts above a per-app quota.
+     * The comments sheet is shown as `comments`; it does not change the rules above.
+     */
+    private fun showScreen(detected: Detected?, comments: String?, activity: CharSequence?) {
+        val name = when {
+            comments != null -> "comments"
+            detected != null -> detected.screen.name.lowercase()
+            else -> "unknown"
+        }
+        // Resource name only: the full id does not fit on one line. logcat has the full `com.instagram.android:id/…`.
+        val internal = (comments ?: detected?.signature ?: activity?.toString())?.substringAfterLast('/')
+        val text = if (internal.isNullOrEmpty()) name else "$name\n$internal"
+        if (text == lastScreenShown) return
+        lastScreenShown = text
+        overlays.showDebug(text)
     }
 
     private fun keyboardPackage(): String? =
@@ -309,11 +370,13 @@ class InstagramInterceptorService : AccessibilityService() {
         calmOn = false
         unregisterScreenOff()
         exitReels()
+        overlays.hideDebug()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         calmOn = false
+        overlays.hideDebug()
         unregisterScreenOff()
         handler.removeCallbacks(leaveSoon)
         exitReels()
@@ -347,8 +410,14 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val SNOOZE_MS = 10 * 60_000L
         private const val LEAVE_AFTER_MS = 1_500L
         private const val LEAVE_GRACE_MS = 2_000L
+        private const val MAX_COMMENT_NODES = 600
+        private const val COMMENT_CHECK_EVERY_MS = 300L
 
-        private val OTHER_TAB_IDS = listOf("feed_tab", "direct_tab", "search_tab", "profile_tab")
-            .map { "$INSTAGRAM_PACKAGE:id/$it" }
+        private val TAB_SCREENS = mapOf(
+            "$INSTAGRAM_PACKAGE:id/feed_tab" to Screen.FEED,
+            "$INSTAGRAM_PACKAGE:id/search_tab" to Screen.SEARCH,
+            "$INSTAGRAM_PACKAGE:id/direct_tab" to Screen.DM_LIST,
+            "$INSTAGRAM_PACKAGE:id/profile_tab" to Screen.PROFILE
+        )
     }
 }

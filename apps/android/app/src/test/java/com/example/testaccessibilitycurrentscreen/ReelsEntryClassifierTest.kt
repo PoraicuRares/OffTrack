@@ -56,7 +56,7 @@ class ReelsEntryClassifierTest {
 
     @Test
     fun reelOpenedFromTheFeedCountsAtOnce() {
-        classifier.onScreen(Screen.OTHER_TAB, false)
+        classifier.onScreen(Screen.FEED, false)
         assertEquals(Verdict.COUNT, classifier.onScreen(Screen.REELS_VIEWER, false))
         assertEquals(Verdict.COVER, classifier.onScreen(Screen.REELS_VIEWER, true))
     }

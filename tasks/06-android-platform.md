@@ -52,3 +52,19 @@
 - Tested on a Galaxy S721B, Instagram 458: volume keys, notification shade, lock and Home all behave; a 35 s scroll
   is one entry (48.2 s incl. the app being open). Details in `apps/android/docs/instagram-screens.md`.
 - Old fragmented sessions stay in the store. (The TikTok / Facebook / YouTube services were removed: Instagram only.)
+
+## Notes (screen debug banner)
+- `InstagramInterceptorService` shows every screen change, not every Android Activity: `MainTabActivity` holds Home,
+  Reels, Search and Profile alike, and `ModalActivity` holds several sheets. The banner shows the detected screen and
+  the Instagram id behind it (`feed` / `feed_tab`, `comments` / `layout_comment_thread_edittext_multiline`, …), or
+  `unknown` + the window class when nothing matched. Table and full ids: `apps/android/docs/instagram-screens.md`.
+- `ReelsEntryClassifier.Screen` gained `FEED`, `DM_LIST`, `SEARCH`, `PROFILE` instead of one `OTHER_TAB`; counting is
+  unchanged (only `REELS_TAB`, `REELS_VIEWER` and the swiped DM reel count). Comments are detected for the banner only,
+  so the comments sheet keeps a Reels visit open as before.
+- Toasts were dropped: Android blocks them above a per-app quota (`NotificationService: … above allowed toast quota`),
+  which is why chats were announced only sometimes. `Overlays.showDebug/hideDebug` draw a small accessibility overlay
+  instead — replaced in place, no quota, not focusable, taps pass through; it is hidden on leaving Instagram and on
+  service stop, and `VisitWindowRules.isOverlay` counts it as an overlay so it never splits a visit.
+- The debug banner is temporary: delete `showScreen`/`commentComposerId`/`showDebug` when the screen rules are settled.
+  Verified on a Galaxy S721B: DM chat → `dm_thread` always, reels → `reels_tab` with the session still open, 0 quota
+  messages.

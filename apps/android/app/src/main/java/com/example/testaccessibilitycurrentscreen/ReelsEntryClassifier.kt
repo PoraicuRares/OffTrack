@@ -1,6 +1,8 @@
 package com.example.testaccessibilitycurrentscreen
 
-enum class Screen { REELS_TAB, REELS_VIEWER, DM_THREAD, DM_REEL_VIEWER, OTHER_TAB, OTHER_APP }
+enum class Screen {
+    FEED, DM_LIST, SEARCH, PROFILE, REELS_TAB, REELS_VIEWER, DM_THREAD, DM_REEL_VIEWER, OTHER_APP
+}
 
 enum class Verdict { NOT_COUNTED, COUNT, COVER }
 

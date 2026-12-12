@@ -24,9 +24,58 @@ class Overlays(private val service: AccessibilityService) {
     private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var card: View? = null
     private var blocker: View? = null
+    private var debug: View? = null
 
     val interventionShowing: Boolean get() = card != null
     val calmShowing: Boolean get() = blocker != null
+    val debugShowing: Boolean get() = debug != null
+
+    /**
+     * Debug banner with the detected screen, replaced in place on every change. A window of our own instead of a
+     * Toast: Android blocks Toasts above a per-app quota (NotificationService: "above allowed toast quota"), and a
+     * queued or blocked Toast is exactly how screen changes got lost. Taps and focus pass through to the app below.
+     */
+    fun showDebug(text: String) {
+        val view = debug as? TextView
+        if (view != null) {
+            view.text = text
+            return
+        }
+        val banner = TextView(service).apply {
+            this.text = text
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(INK)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12).toFloat()
+                setColor(DEBUG_PAPER)
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = dp(12)
+            y = dp(56)
+        }
+        try {
+            windowManager.addView(banner, params)
+            debug = banner
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not show the debug banner", e)
+        }
+    }
+
+    fun hideDebug() {
+        remove(debug)
+        debug = null
+    }
 
     /** "Ai terminat?" with its three answers. It goes away only when one is pressed (or Reels are left). */
     fun showIntervention(minutes: Int?, onLeave: () -> Unit, onCalm: () -> Unit, onSnooze: () -> Unit) {
@@ -168,5 +217,6 @@ class Overlays(private val service: AccessibilityService) {
         const val TEAL = 0xFF1D9E75.toInt()
         const val TEAL_DARK = 0xFF0F6E56.toInt()
         const val TEAL_LIGHT = 0xFFD6EFE6.toInt()
+        const val DEBUG_PAPER = 0xF2FFFFFF.toInt()
     }
 }
