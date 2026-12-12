@@ -12,7 +12,7 @@ enum class Verdict { NOT_COUNTED, COUNT, WARN_THEN_COUNT, COVER }
  * - Reels tab and reels outside messages count at once.
  * - Messages are not counted, except a DM reel from the second one on (ARCHITECTURE §7).
  * - Stepping out of messages warns once, then everything counts until messages or another app.
- * - Calm mode covers Reels, and a DM reel from the second one on; the rest of messages stays free. Never warns.
+ * - Calm mode covers the feed, Reels, and a DM reel from the second one on; the rest of messages stays free. Never warns.
  * - A screen after messages that stays unrecognised for [UNKNOWN_AS_FEED_MS] counts as the feed.
  */
 class ReelsEntryClassifier {
@@ -66,7 +66,7 @@ class ReelsEntryClassifier {
 
         val reels = screen == Screen.REELS_TAB || screen == Screen.REELS_VIEWER
         return when {
-            calmOn -> if (reels || swiped) Verdict.COVER else Verdict.NOT_COUNTED
+            calmOn -> if (reels || swiped || screen == Screen.FEED) Verdict.COVER else Verdict.NOT_COUNTED
             leftDm -> Verdict.WARN_THEN_COUNT
             reels || swiped || countingAfterDm -> Verdict.COUNT
             else -> Verdict.NOT_COUNTED
@@ -77,7 +77,8 @@ class ReelsEntryClassifier {
         // Instagram just came up, right after a DM notification: the user is on the way out of a message.
         val opening = screen == null || screen == Screen.OTHER_APP
         if (opening && dmNotificationAt?.let { now - it <= NOTIFICATION_MEMORY_MS } == true) cameFromDm = true
-        if (!cameFromDm || dmVisible) {
+        // Calm never covers a screen it cannot name: a story opened from messages is one.
+        if (calmOn || !cameFromDm || dmVisible) {
             unknownSince = null
             return null
         }

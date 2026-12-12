@@ -54,9 +54,17 @@ class ReelsEntryClassifierTest {
     }
 
     @Test
+    fun calmCoversTheFeedButNotAnUnknownScreen() {
+        assertEquals(Verdict.COVER, see(Screen.FEED, calmOn = true))
+        see(Screen.DM_THREAD, calmOn = true)
+        assertEquals(null, classifier.onScreen(null, true, now = 1_000))
+        assertEquals(null, classifier.onScreen(null, true, now = 4_000))
+    }
+
+    @Test
     fun calmNeverWarns() {
         see(Screen.DM_THREAD, calmOn = true)
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.FEED, calmOn = true))
+        assertEquals(Verdict.COVER, see(Screen.FEED, calmOn = true))
         assertEquals(Verdict.COVER, see(Screen.REELS_VIEWER, calmOn = true))
         see(Screen.DM_LIST, calmOn = true)
         assertEquals(Verdict.COVER, see(Screen.REELS_TAB, calmOn = true))
