@@ -15,12 +15,17 @@
 - [ ] `di/AppContainer`; Debug card shows foreground app, screen, intent, drifted, aimless seconds
 
 ## M2 — Interventions
-- [ ] `InterventionOverlayController` ("Ai terminat?" card, §16 layout + copy)
-- [ ] `CalmBlockerController` ("Paza", **Du-mă la mesaje** via `ACTION_CLICK`, fallback back)
+- [~] `InterventionOverlayController` ("Ai terminat?" card, §16 layout + copy) — `Overlays.showIntervention`, shown after 75 s of one Reels visit; **written without a compiler, not tried on a phone**
+- [~] `CalmBlockerController` ("Paza", **Du-mă la mesaje** via `ACTION_CLICK`, fallback back) — `Overlays.showCalm`; calm stops recording Reels time and ends when the user leaves Instagram; **not tried on a phone**
 
 ## M3 — App screens
 - [ ] Onboarding (3 steps, permission checklist with live status), Orașul (WebView on the bundled web build),
       Azi (timeline), Setări (grouped, Debug collapsed)
-- [ ] `WebBridge`: `AndroidBridge` (`onAppReady`, AGENTS.md §4, plus `onCityChanged`); sends `busola-session` snapshots to the page (ARCHITECTURE §6); `window.updateCity` stays optional
+- [~] `WebBridge`: `AndroidBridge.onCityChanged` → `CityNumbers`; `MainActivity` also sends `busola-decisions` from `DecisionStore` (ARCHITECTURE §6); `window.updateCity` stays optional. Not tried on a phone
 - [ ] §16 UX acceptance checks on a real phone (font scale 200 %, dark theme, 360 dp width)
 - [ ] Demo flows 2 and 3 (§10) end to end in the app
+
+## Notes (intervention + calm, branch `android-platform/intervention`)
+- Files: `Overlays.kt` (two accessibility overlays built in code), `DecisionStore.kt`, `CityNumbers.kt`, changes in `InstagramInterceptorService.kt` and `MainActivity.kt`.
+- Simplification: no entry-source / intent detection yet, so "drift" is simply **75 s in one Reels visit**. "Mai stau 10 min" asks once more after 10 minutes if the visit goes on.
+- To check on a phone: the card appears after 75 s; **Gata, ies** goes home and adds a decision; **Mod calm** covers Reels, **Du-mă la mesaje** opens the DM tab (the `direct_tab` id may differ between Instagram versions); leaving Instagram turns calm off; the city in the app shows the decisions after reopening it.

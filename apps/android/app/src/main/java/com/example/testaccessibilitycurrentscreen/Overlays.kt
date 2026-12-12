@@ -1,0 +1,176 @@
+package com.example.testaccessibilitycurrentscreen
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.util.Log
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * The two cards drawn over Instagram: "Ai terminat?" (a bottom sheet) and the calm blocker "Paza" (full screen).
+ * Both are accessibility overlays: no extra permission, and they only exist while the service runs.
+ */
+class Overlays(private val service: AccessibilityService) {
+
+    private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private var card: View? = null
+    private var blocker: View? = null
+
+    val interventionShowing: Boolean get() = card != null
+    val calmShowing: Boolean get() = blocker != null
+
+    /** "Ai terminat?" with its three answers. It goes away only when one is pressed (or Reels are left). */
+    fun showIntervention(minutes: Int?, onLeave: () -> Unit, onCalm: () -> Unit, onSnooze: () -> Unit) {
+        if (card != null) return
+        val body = if (minutes == null) {
+            "Orașul tău se strică cât stai aici."
+        } else {
+            "Încă $minutes min și o clădire din orașul tău se prăbușește."
+        }
+        val view = column(topRounded = true).apply {
+            addView(label("Ai terminat?", 22f, INK, bold = true))
+            addView(label(body, 16f, INK_SOFT, topMargin = 8))
+            addView(button("Gata, ies", Style.FILLED, onLeave), buttonParams(16))
+            addView(button("Mod calm", Style.TONAL, onCalm), buttonParams(8))
+            addView(button("Mai stau 10 min", Style.TEXT, onSnooze), buttonParams(8))
+        }
+        card = add(view, fullScreen = false)
+    }
+
+    /** The calm screen that covers Reels until the user leaves Instagram. */
+    fun showCalm(onMessages: () -> Unit, onLeaveInstagram: () -> Unit) {
+        if (blocker != null) return
+        val view = column(topRounded = false).apply {
+            gravity = Gravity.CENTER
+            addView(label("Paza e activă", 24f, INK, bold = true, center = true))
+            addView(
+                label("Reels sunt închise până ieși din Instagram.", 16f, INK_SOFT, topMargin = 8, center = true)
+            )
+            addView(button("Du-mă la mesaje", Style.FILLED, onMessages), buttonParams(24))
+            addView(button("Ies din Instagram", Style.TEXT, onLeaveInstagram), buttonParams(8))
+        }
+        blocker = add(view, fullScreen = true)
+    }
+
+    fun hideIntervention() {
+        remove(card)
+        card = null
+    }
+
+    fun hideCalm() {
+        remove(blocker)
+        blocker = null
+    }
+
+    private enum class Style { FILLED, TONAL, TEXT }
+
+    private fun add(view: View, fullScreen: Boolean): View? {
+        // The sheet lets touches outside it reach Instagram; the blocker takes all of them.
+        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            (if (fullScreen) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            if (fullScreen) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            flags,
+            PixelFormat.TRANSLUCENT
+        )
+        params.gravity = Gravity.BOTTOM
+        return try {
+            windowManager.addView(view, params)
+            view
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not show the overlay", e)
+            null
+        }
+    }
+
+    private fun remove(view: View?) {
+        if (view == null) return
+        try {
+            windowManager.removeView(view)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not remove the overlay", e)
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), service.resources.displayMetrics).toInt()
+
+    private fun column(topRounded: Boolean): LinearLayout {
+        val box = LinearLayout(service)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(24), dp(24), dp(24), dp(24))
+        val background = GradientDrawable()
+        background.setColor(PAPER)
+        if (topRounded) {
+            val radius = dp(16).toFloat()
+            background.cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+        }
+        box.background = background
+        return box
+    }
+
+    private fun label(value: String, sizeSp: Float, color: Int, bold: Boolean = false, topMargin: Int = 0, center: Boolean = false): TextView {
+        val view = TextView(service)
+        view.text = value
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        view.setTextColor(color)
+        if (bold) view.setTypeface(view.typeface, Typeface.BOLD)
+        if (center) view.gravity = Gravity.CENTER
+        view.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, dp(topMargin), 0, 0) }
+        return view
+    }
+
+    private fun button(value: String, style: Style, onClick: () -> Unit): Button {
+        val view = Button(service)
+        view.text = value
+        view.setAllCaps(false)
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        view.setTypeface(view.typeface, Typeface.BOLD)
+        view.minHeight = dp(48)
+        view.minimumHeight = dp(48)
+        view.setTextColor(if (style == Style.FILLED) Color.WHITE else TEAL_DARK)
+        val background = GradientDrawable()
+        background.cornerRadius = dp(12).toFloat()
+        background.setColor(
+            when (style) {
+                Style.FILLED -> TEAL
+                Style.TONAL -> TEAL_LIGHT
+                Style.TEXT -> Color.TRANSPARENT
+            }
+        )
+        view.background = background
+        view.setOnClickListener { onClick() }
+        return view
+    }
+
+    private fun buttonParams(topMargin: Int): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, dp(topMargin), 0, 0) }
+
+    private companion object {
+        const val TAG = "Overlays"
+        const val PAPER = 0xFFFAF8F3.toInt()
+        const val INK = 0xFF2C2C2C.toInt()
+        const val INK_SOFT = 0xFF5E5E5E.toInt()
+        const val TEAL = 0xFF1D9E75.toInt()
+        const val TEAL_DARK = 0xFF0F6E56.toInt()
+        const val TEAL_LIGHT = 0xFFD6EFE6.toInt()
+    }
+}
