@@ -1,6 +1,7 @@
 import { DomainError } from "@busola/engine";
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
+import { UnknownUserError } from "../application/errors";
 import { logger } from "../infrastructure/logger";
 
 /** Express body-parser errors carry their own 4xx status. */
@@ -14,6 +15,8 @@ export const errorMiddleware: ErrorRequestHandler = (error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error instanceof ZodError) {
     res.status(400).json({ error: "invalid_request", issues: error.issues });
+  } else if (error instanceof UnknownUserError) {
+    res.status(404).json({ error: error.message });
   } else if (error instanceof DomainError) {
     res.status(400).json({ error: error.message });
   } else if (clientStatus(error)) {
