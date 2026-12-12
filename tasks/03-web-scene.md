@@ -29,12 +29,14 @@ Freeze these signatures in M1 (first PR) so `web-app` can code against them.
 - Island size = outermost *occupied* ring (not `buildings_total`), because the engine shuffles occupied slots over all 19. Smog so far = sky + fog only; the rest is M2.
 
 ## M2 — Reactions
-- [ ] `transitions/`: collapse (sink/shake 0.6 s + dust → rubble), scaffoldThenGrow (1.5 s scaffolding → scale 0→1 bounce); island grows smoothly on ring unlock
-- [ ] `atmosphere/`: smog (fog, sky blue→grey→dark, desaturation, clouds; trees grey + lamps off at high values), mood warmth
-- [ ] `traffic/`: `InstancedMesh` cars on the road graph, slower + bunching with traffic
-- [ ] `tools/`: Posta (cars enter, traffic thins), Paza lighthouse (beam pushes clouds), Santier crane; click → `onToolClick`
-- [ ] leva buttons **O zi bună**, **O săptămână de scroll**, **O lună de doomscroll** animate values gradually
-- [ ] `prefers-reduced-motion`: skip shake/dust/bounce, keep fades; pure timing functions unit-tested
+- [x] `transitions/`: collapse (sink/shake 0.6 s + dust → rubble), scaffoldThenGrow (1.5 s scaffolding → scale 0→1 bounce); island grows smoothly on ring unlock
+- [x] `atmosphere/`: smog (fog, sky blue→grey→dark, desaturation, clouds; trees grey + lamps off at high values), mood warmth
+- [x] `traffic/`: `InstancedMesh` cars on the road graph, slower + bunching with traffic
+- [x] `tools/`: Posta (cars enter, traffic thins), Paza lighthouse (beam pushes clouds), Santier crane; click → `onToolClick`
+- [x] leva buttons **O zi bună**, **O săptămână de scroll**, **O lună de doomscroll** animate values gradually
+- [x] `prefers-reduced-motion`: skip shake/dust/bounce, keep fades; pure timing functions unit-tested
+
+- M2 notes: with `prefers-reduced-motion` there is no shake, dust or bounce (buildings still sink and grow gently). Sandbox URL params: `mood`, `posta`, `paza`, `santier`.
 
 ## M3 — Performance pass
 - [ ] `<Canvas dpr={[1, 2]}>`, instancing for trees/cars/flowers, geometries/materials created once, one shadow light, moderate shadow map
