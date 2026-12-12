@@ -17,6 +17,7 @@ describe("parseDev", () => {
         speeds: [{ from: 10, speed: 10 }, { from: 20, speed: 0 }],
         sky: "night",
         testFriends: "yes",
+        guardUntil: "soon",
       }),
     );
     expect(parsed).toEqual({
@@ -26,6 +27,7 @@ describe("parseDev", () => {
       speeds: [{ from: 10, speed: 10 }],
       sky: "night",
       testFriends: false,
+      guardUntil: 0,
     });
   });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { devNow, setDev, useDev } from "../dev/devStore";
 
 export const MAX_GUARD_MIN = 240;
 
@@ -21,18 +22,24 @@ export type Guard = {
   /** When the running guard ends, epoch ms; 0 = none. */
   until: number;
   now: number;
-  /** False in a browser: only the phone can block Instagram. */
-  available: boolean;
+  /** True on the phone; in a browser the Dev tab's pretend guard stands in. */
+  onPhone: boolean;
   start: (minutes: number) => void;
+  /** Dev only: end it now; it counts as a good decision, as when it runs out. */
+  stop: () => void;
 };
 
 /**
  * The phone's "Paza", from `guardUntil()` and the `busola-guard` event `{ until, open }`; `open` means the user asked
  * for this screen over Instagram. Call it BEFORE useBusola(), whose onAppReady() makes Kotlin send the event.
+ * In a browser it is a pretend guard in the Dev store, so everything can be tried without a phone.
  */
 export function useGuard(onOpen: () => void): Guard {
+  const onPhone = !!window.AndroidBridge?.startGuard;
   const read = () => window.AndroidBridge?.guardUntil?.() ?? 0;
-  const [until, setUntil] = useState(read);
+  const [phoneUntil, setPhoneUntil] = useState(read);
+  const dev = useDev();
+  const until = onPhone ? phoneUntil : dev.guardUntil;
   const [now, setNow] = useState(() => Date.now());
   const open = useRef(onOpen);
   open.current = onOpen;
@@ -40,7 +47,7 @@ export function useGuard(onOpen: () => void): Guard {
   useEffect(() => {
     const handle = (event: Event) => {
       const detail = (event as CustomEvent<{ until?: unknown; open?: unknown }>).detail;
-      setUntil(typeof detail?.until === "number" ? detail.until : 0);
+      setPhoneUntil(typeof detail?.until === "number" ? detail.until : 0);
       setNow(Date.now());
       if (detail?.open === true) open.current();
     };
@@ -50,13 +57,24 @@ export function useGuard(onOpen: () => void): Guard {
 
   useEffect(() => {
     if (until === 0) return;
-    const id = setInterval(() => {
+    const tick = () => {
       setNow(Date.now());
-      // Asking when it runs out also makes the phone record the good decision.
-      if (Date.now() >= until) setUntil(read());
-    }, 1000);
+      if (Date.now() < until) return;
+      // Asking when it runs out also makes the phone record the good decision; the pretend one records its own.
+      if (onPhone) setPhoneUntil(read());
+      else setDev((s) => ({ ...s, guardUntil: 0, decisions: [...s.decisions, { at: devNow(s), kind: "calm" }] }));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [until]);
+  }, [until, onPhone]);
 
-  return { until, now, available: !!window.AndroidBridge?.startGuard, start: (minutes) => window.AndroidBridge?.startGuard?.(minutes) };
+  return {
+    until,
+    now,
+    onPhone,
+    start: (minutes) =>
+      onPhone ? window.AndroidBridge?.startGuard?.(minutes) : setDev((s) => ({ ...s, guardUntil: Date.now() + minutes * 60_000 })),
+    stop: () => (onPhone ? window.AndroidBridge?.stopGuard?.() : setDev((s) => ({ ...s, guardUntil: Date.now() }))),
+  };
 }

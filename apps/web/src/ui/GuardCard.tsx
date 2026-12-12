@@ -61,13 +61,13 @@ export function GuardCard({ guard }: { guard: Guard }) {
           </label>
           <button
             type="button"
-            disabled={!guard.available || chosen === null}
+            disabled={chosen === null}
             onClick={() => chosen !== null && guard.start(chosen)}
             className="h-12 rounded-2xl bg-[#1D9E75] text-[16px] font-bold text-white disabled:opacity-40"
           >
             Pornește
           </button>
-          {!guard.available && <p className={`text-[13px] ${soft}`}>Paza merge doar pe telefon.</p>}
+          {!guard.onPhone && <p className={`text-[13px] ${soft}`}>În browser Paza doar se simulează: nu blochează nimic.</p>}
         </>
       )}
     </section>

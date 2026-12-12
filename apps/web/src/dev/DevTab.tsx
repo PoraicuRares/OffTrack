@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
-import { toggleDemo } from "./demo";
+import type { ReactNode } from "react";
+import { countdownText, type Guard } from "../hooks/useGuard";
+import { startDemo, stopDemo, useDemo } from "./demo";
 import { TZ } from "@busola/engine";
 import { cityDayStart } from "../domain/cityDay";
 import type { Busola } from "../state/useBusola";
@@ -17,9 +18,9 @@ const jumpTo = (target: number, now: number) => setDev((s) => ({ ...s, clockOffs
  * Testing only: fake Reels time and decisions, move the clock, speed the city up. Everything here goes through
  * the same rules as the phone's data. Remove this folder and its tab before the launch.
  */
-export function DevTab({ busola }: { busola: Busola }) {
+export function DevTab({ busola, guard }: { busola: Busola; guard: Guard }) {
   const dev = useDev();
-  const [demo, setDemo] = useState<string | null>(null);
+  const demo = useDemo();
   const { now, view } = busola;
   // You scroll for `minutes` from now on: the clock moves on with you, so the visit comes after earlier taps.
   const addReels = (minutes: number) =>
@@ -28,7 +29,7 @@ export function DevTab({ busola }: { busola: Busola }) {
       sessions: [...s.sessions, { start: now, end: now + minutes * MIN }],
       clockOffsetMs: s.clockOffsetMs + minutes * MIN,
     }));
-  const decide = (kind: "leave" | "calm") => setDev((s) => ({ ...s, decisions: [...s.decisions, { at: now, kind }] }));
+  const decide = (kind: "leave") => setDev((s) => ({ ...s, decisions: [...s.decisions, { at: now, kind }] }));
   const set = (patch: Partial<DevState>) => setDev((s) => ({ ...s, ...patch }));
   const day = cityDayStart(now);
   const speed = currentSpeed(dev);
@@ -42,10 +43,12 @@ export function DevTab({ busola }: { busola: Busola }) {
 
       <section className={`${card} p-4`}>
         <h2 className="text-[15px] font-bold text-[#2C2C2C]">Demo pentru juriu</h2>
-        <p className={`mb-3 text-[13px] ${soft}`}>{demo ?? "O săptămână în ~35 de secunde. Pornește de la un oraș nou."}</p>
+        <p className={`mb-3 text-[13px] ${soft}`}>
+          {demo ? `Rulează: ${demo.say}` : "Nouă zile în ~1 minut, pe tab-ul Oraș, cu o bară care spune ce se întâmplă. Pornește de la un oraș nou."}
+        </p>
         <button
           type="button"
-          onClick={() => toggleDemo(setDemo)}
+          onClick={() => (demo ? stopDemo() : startDemo())}
           className={`min-h-12 w-full rounded-2xl text-[16px] font-bold text-white ${demo ? "bg-[#B3261E]" : "bg-[#1D9E75]"}`}
         >
           {demo ? "Oprește demo" : "▶ Pornește demo"}
@@ -58,9 +61,20 @@ export function DevTab({ busola }: { busola: Busola }) {
           <Btn tone="warn" onClick={() => addReels(5)}>+5 min</Btn>
           <Btn tone="warn" onClick={() => addReels(20)}>+20 min</Btn>
         </Row>
-        <Row label="Decizii bune (aici contează imediat: 3 = o clădire)">
+        <Row label="Decizie bună „Gata, ies” (aici contează imediat: 3 = o clădire)">
           <Btn tone="good" onClick={() => decide("leave")}>Gata, ies</Btn>
-          <Btn tone="good" onClick={() => decide("calm")}>Mod calm</Btn>
+        </Row>
+      </Group>
+
+      <Group title="Paza (Mod calm)">
+        <Row
+          label={
+            guard.until > guard.now
+              ? `Activă${guard.onPhone ? "" : " (simulată)"}: mai are ${countdownText(guard.until - guard.now)}. Oprită de aici contează ca decizie bună, ca la final.`
+              : "Nu e pornită. O pornești din tab-ul Paza (ex. 1 minut); când se termină, contează ca decizie bună."
+          }
+        >
+          <Btn tone="good" disabled={guard.until <= guard.now} onClick={guard.stop}>Termină Paza acum</Btn>
         </Row>
       </Group>
 
@@ -118,7 +132,7 @@ export function DevTab({ busola }: { busola: Busola }) {
 
       <button
         type="button"
-        onClick={() => setDev(() => EMPTY_DEV)}
+        onClick={() => (stopDemo(), setDev(() => EMPTY_DEV))}
         className="min-h-12 rounded-2xl border-2 border-[#B3261E]/30 text-[15px] font-semibold text-[#B3261E]"
       >
         Șterge datele de test
@@ -151,13 +165,14 @@ const TONES = {
   warn: "bg-[#D85A30] text-white",
 };
 
-function Btn({ tone = "plain", on = false, onClick, children }: { tone?: keyof typeof TONES; on?: boolean; onClick: () => void; children: ReactNode }) {
+function Btn({ tone = "plain", on = false, disabled = false, onClick, children }: { tone?: keyof typeof TONES; on?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       aria-pressed={on || undefined}
-      className={`min-h-11 rounded-xl px-4 text-[15px] font-semibold active:scale-95 motion-reduce:active:scale-100 ${on ? "bg-[#0F6E56] text-white" : TONES[tone]}`}
+      className={`min-h-11 rounded-xl px-4 text-[15px] font-semibold active:scale-95 disabled:opacity-40 motion-reduce:active:scale-100 ${on ? "bg-[#0F6E56] text-white" : TONES[tone]}`}
     >
       {children}
     </button>

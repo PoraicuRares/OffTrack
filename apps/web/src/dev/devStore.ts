@@ -15,10 +15,12 @@ export type DevState = {
   sky: "auto" | "day" | "night";
   /** Four made-up friends on the map, to try the archipelago without a second phone. */
   testFriends: boolean;
+  /** "Paza" in a browser, where no phone can block anything: when it ends, real time (epoch ms); 0 = none. */
+  guardUntil: number;
 };
 
 const KEY = "busola.dev";
-export const EMPTY_DEV: DevState = { sessions: [], decisions: [], clockOffsetMs: 0, speeds: [], sky: "auto", testFriends: false };
+export const EMPTY_DEV: DevState = { sessions: [], decisions: [], clockOffsetMs: 0, speeds: [], sky: "auto", testFriends: false, guardUntil: 0 };
 
 /** Keeps only valid fields, so a broken or old saved value can never break the app. */
 export function parseDev(raw: string | null): DevState {
@@ -39,6 +41,7 @@ export function parseDev(raw: string | null): DevState {
         : [],
       sky: v.sky === "day" || v.sky === "night" ? v.sky : "auto",
       testFriends: v.testFriends === true,
+      guardUntil: num(v.guardUntil, 0),
     };
   } catch {
     return EMPTY_DEV;

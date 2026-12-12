@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { cityDayStart } from "../domain/cityDay";
 import { devNow, EMPTY_DEV, setDev, type DevState } from "./devStore";
 
@@ -51,29 +52,38 @@ export const DEMO: readonly { say: string; step: Step }[] = [
   { say: "Și crește mai departe", step: (s) => decide()(decide()(decide()(s))) },
 ];
 
-const BEAT_MS = 1800;
-let timer: ReturnType<typeof setTimeout> | null = null;
+const BEAT_MS = 3500;
 
-/** Plays the story; `onStep` hears each line (null at the end). Calling it again stops it. */
-export function toggleDemo(onStep: (say: string | null) => void): void {
-  if (timer) {
-    clearTimeout(timer);
-    timer = null;
-    onStep(null);
-    return;
-  }
+/** What the demo bar shows: the line, the step, and when it all ends (real time). */
+export type DemoState = { say: string; step: number; total: number; endsAt: number } | null;
+
+let demo: DemoState = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+const listeners = new Set<() => void>();
+const show = (next: DemoState) => ((demo = next), listeners.forEach((l) => l()));
+
+export const useDemo = (): DemoState =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => void listeners.delete(l)),
+    () => demo,
+  );
+
+export function stopDemo(): void {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  show(null);
+}
+
+/** Plays the story one beat every few seconds; the city tab shows it (see DemoBar). */
+export function startDemo(): void {
+  stopDemo();
+  const endsAt = Date.now() + DEMO.length * BEAT_MS;
   const play = (i: number) => {
     const beat = DEMO[i];
-    if (!beat) {
-      timer = null;
-      onStep(null);
-      return;
-    }
+    if (!beat) return stopDemo();
     setDev(beat.step);
-    onStep(beat.say);
+    show({ say: beat.say, step: i + 1, total: DEMO.length, endsAt });
     timer = setTimeout(() => play(i + 1), BEAT_MS);
   };
   play(0);
 }
-
-export const demoRunning = () => timer !== null;

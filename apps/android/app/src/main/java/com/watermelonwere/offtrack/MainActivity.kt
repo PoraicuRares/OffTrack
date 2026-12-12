@@ -141,6 +141,14 @@ class MainActivity : ComponentActivity() {
             runOnUiThread { pushEvents() }
         }
 
+        /** Dev tab only (testing): ends the running guard now; it counts as a good decision, as when it runs out. */
+        @JavascriptInterface
+        fun stopGuard() {
+            GuardStore.of(this@MainActivity).finish(System.currentTimeMillis())
+            GuardStore.settle(this@MainActivity)
+            runOnUiThread { pushEvents() }
+        }
+
         /** When the running guard ends, epoch ms; 0 = none. */
         @JavascriptInterface
         fun guardUntil(): Long {

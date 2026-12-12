@@ -19,6 +19,11 @@ class GuardStore(private val load: () -> Long, private val save: (Long) -> Unit)
         if (minutes > 0 && until(now) == 0L) save(now + minutes.coerceAtMost(MAX_MINUTES) * 60_000L)
     }
 
+    /** Dev tab only: a running guard ends at [now], so it settles like one that ran out. */
+    fun finish(now: Long) = synchronized(LOCK) {
+        if (until(now) != 0L) save(now)
+    }
+
     /** The end time of a guard that has run out, returned once. */
     fun takeFinished(now: Long): Long? = synchronized(LOCK) {
         val end = load()

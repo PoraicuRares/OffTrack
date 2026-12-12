@@ -3,6 +3,8 @@ import { ArrowLeft, Building2, CalendarDays, Globe, Shield, Users, Wrench } from
 import type { SlotView } from "@busola/engine";
 import { useSceneOverrides } from "../app/androidBridge";
 import { userFrom } from "../app/route";
+import { DemoBar } from "../dev/DemoBar";
+import { useDemo } from "../dev/demo";
 import { DevTab } from "../dev/DevTab";
 import { currentSpeed, useDev } from "../dev/devStore";
 import { CityScene, nightAt, sceneStateFrom } from "../scene";
@@ -43,6 +45,11 @@ export function MainPage() {
   const [tab, setTab] = useState<Tab>("city");
   const guard = useGuard(() => setTab("guard"));
   const [rules, setRules] = useState(false);
+  // Starting the demo takes you to the city, where it plays.
+  const demoOn = useDemo() !== null;
+  useEffect(() => {
+    if (demoOn) (setTab("city"), setRules(false));
+  }, [demoOn]);
   const userId = userFrom(location.search);
   const busola = useBusola(userId);
   const dev = useDev();
@@ -117,6 +124,7 @@ export function MainPage() {
         <>
           <CityHud busola={busola} speed={currentSpeed(dev)} night={nightAt(now) >= 1} showNext={!focused && (!slot || slot.state === "empty")} />
           <EventToast event={busola.event} />
+          <DemoBar now={now} />
           {islands.length > 0 && !focused && (
             <button
               type="button"
@@ -155,7 +163,7 @@ export function MainPage() {
             {tab === "today" && <TodayTab busola={busola} onRules={() => setRules(true)} />}
             {tab === "friends" && <FriendsTab friends={friends} onShow={(id) => (setFocus(id), setTab("city"))} />}
             {tab === "guard" && <GuardTab guard={guard} onPhone={busola.onPhone} onRules={() => setRules(true)} />}
-            {tab === "dev" && <DevTab busola={busola} />}
+            {tab === "dev" && <DevTab busola={busola} guard={guard} />}
           </div>
         </main>
       )}
