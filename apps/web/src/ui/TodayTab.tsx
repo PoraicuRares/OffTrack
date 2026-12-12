@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { CheckCircle2, Leaf, Moon, Timer } from "lucide-react";
+import { CheckCircle2, HelpCircle, Leaf, Moon, Timer } from "lucide-react";
 import { GOOD_DAY_SEC } from "../domain/cityDay";
 import { durationText, weekdayText } from "../domain/viewModels";
 import { formatSession } from "../sessionFormat";
 import type { Busola } from "../state/useBusola";
-import { RulesButton } from "./GuardTab";
 import { StreakCard } from "./StreakCard";
 import { card, panelTitle, soft } from "./theme";
 
@@ -157,4 +156,12 @@ const Legend = ({ className, text }: { className: string; text: string }) => (
     <span className={`inline-block size-2.5 ${className}`} aria-hidden />
     {text}
   </span>
+);
+
+/** The only way to the rules: next to the day they explain. */
+const RulesButton = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" onClick={onClick} className={`${card} flex min-h-12 items-center gap-3 p-4 text-left`}>
+    <HelpCircle size={22} aria-hidden className="text-[#1D9E75]" />
+    <span className="text-[15px] font-bold text-[#2C2C2C]">Cum funcționează orașul?</span>
+  </button>
 );
