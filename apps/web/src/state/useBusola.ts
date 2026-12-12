@@ -40,7 +40,7 @@ export function useBusola(userId: string): Busola {
   const now = useMemo(() => devNow(dev), [dev, tick]);
   const all = useMemo(() => [...sessions, ...dev.sessions], [sessions, dev.sessions]);
   const model = useMemo(
-    () => busolaModel(userId, all, [...decisions, ...dev.decisions], now, (start) => speedAt(dev, start)),
+    () => busolaModel(userId, all, decisions, now, (start) => speedAt(dev, start), dev.decisions),
     [userId, all, decisions, dev, now],
   );
 

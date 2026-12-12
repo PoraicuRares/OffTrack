@@ -50,7 +50,7 @@ export function DevTab({ busola }: { busola: Busola }) {
         <Btn onClick={() => setDev((d) => ({ ...d, testFriends: !d.testFriends }))}>{dev.testFriends ? "Ascunde prietenii de test" : "Prieteni de test"}</Btn>
       </Group>
 
-      <Group title="Decizii din cardul „Ai terminat?”">
+      <Group title="Decizii (aici contează toate, fără regula de 30 min: 3 = o clădire)">
         <Btn tone="good" onClick={() => decide("leave")}>Gata, ies</Btn>
         <Btn tone="good" onClick={() => decide("calm")}>Mod calm</Btn>
       </Group>

@@ -19,7 +19,8 @@ export type BusolaModel = {
 
 /**
  * The city follows the engine rules over every visit and decision (see `replay`); `speedAt(start)` > 1 is the
- * demo mode, which makes a visit cost more points. The "Azi" numbers always use the real time.
+ * demo mode, which makes a visit cost more points. The "Azi" numbers always use the real time. `testDecisions`
+ * (Dev tab) all count, without the 30-minute gap, so a new building takes three taps when testing.
  */
 export function busolaModel(
   userId: string,
@@ -27,11 +28,12 @@ export function busolaModel(
   decisions: Decision[],
   nowMs: number,
   speedAt: (start: number) => number = () => 1,
+  testDecisions: Decision[] = [],
 ): BusolaModel {
   const summaries = [
     ...sessions.flatMap((s) => reelsSummary(userId, s, nowMs, speedAt(s.start)) ?? []),
-    ...countedDecisions(decisions).map((d) => decisionSummary(userId, d)),
+    ...[...countedDecisions(decisions), ...testDecisions].map((d) => decisionSummary(userId, d)),
   ];
   const { city, stories } = cityHistory(userId, summaries, nowMs, config);
-  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, decisions, nowMs), nextGoodAt: nextDecisionAt(decisions) };
+  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, [...decisions, ...testDecisions], nowMs), nextGoodAt: nextDecisionAt(decisions) };
 }

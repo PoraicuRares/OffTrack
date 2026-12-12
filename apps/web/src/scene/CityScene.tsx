@@ -95,7 +95,7 @@ export function CityScene({ view, scene, onSelect, construction, say, talkNow, f
       <Terrain radius={radius} shape={shape} seed={view.user_id} reach={map ? Math.max(7, (map.worldRadius * 4) / radius) : 7} />
       {map &&
         friends.slice(0, map.islands.length).map((f, i) => (
-          <FriendIsland key={f.id} view={f.view} name={f.name} at={map.islands[i]!} order={i} reduced={reduced} onSelect={() => onFriend?.(f.id)} />
+          <FriendIsland key={f.id} view={f.view} name={f.name} at={map.islands[i]!} order={i} night={knobs.night} detailed={i === focused} reduced={reduced} onSelect={() => onFriend?.(f.id)} />
         ))}
       {map?.free && onInvite && <InviteSpot at={map.free} onInvite={onInvite} />}
       <Streets segments={streets} />

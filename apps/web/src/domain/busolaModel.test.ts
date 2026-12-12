@@ -26,3 +26,11 @@ describe("busolaModel", () => {
     expect(model.today.reelsSec).toBe(180);
   });
 });
+
+describe("busolaModel test decisions", () => {
+  it("Dev tab decisions all count, so three taps build a house", () => {
+    const taps = [1, 2, 3].map((m) => ({ at: at(14, m), kind: "leave" as const }));
+    expect(busolaModel("u", [], taps, at(15)).view.buildings_total).toBe(6); // phone: one per 30 min
+    expect(busolaModel("u", [], [], at(15), () => 1, taps).view.buildings_total).toBe(7);
+  });
+});
