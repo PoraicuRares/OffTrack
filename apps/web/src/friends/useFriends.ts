@@ -6,7 +6,8 @@ import { addFriend, friendRows, friendsEnabled, removeFriend, saveMyCity } from 
 import { TEST_FRIENDS } from "./testFriends";
 
 const NAME_KEY = "busola.name";
-const SYNC_MS = 60_000;
+/** Our city goes up (only when it changed) and friends come down this often: near-live on stage. */
+const SYNC_MS = 5_000;
 
 const readName = () => {
   try {
@@ -71,7 +72,7 @@ export function useFriends(view: CityView, seed: string, streak: number): Friend
 
   useEffect(() => {
     void refresh();
-    const id = setInterval(refresh, SYNC_MS);
+    const id = setInterval(() => !document.hidden && void refresh(), SYNC_MS); // no polling in the background
     document.addEventListener("visibilitychange", refresh);
     return () => {
       clearInterval(id);

@@ -51,8 +51,8 @@
 ## M7 — Multiplayer (friends' islands)
 - [x] "Prieteni" tab: name, 6-letter friend code (copy/share), add by code, list, remove
 - [x] Archipelago: friends' islands around ours (zoom out or the "Prieteni" button), tap one to fly there; people and lamp glow only on the island in focus; invite spot on the ring
-- [x] Supabase over plain REST (`src/friends/supabase.ts`, no SDK): anonymous account, our numbers at most once a minute, friends every minute; rows validated (`parseFriend`) before drawing
+- [x] Supabase over plain REST (`src/friends/supabase.ts`, no SDK): anonymous account, our numbers every 5 s when they changed, friends every 5 s while the app is visible; rows validated (`parseFriend`) before drawing
 - [x] `supabase/schema.sql`: tables, Row Level Security, `add_friend` / `remove_friend`; checked end to end against the real project (14 server checks, 44 two-user UI checks)
 - [x] Dev tab: "Prieteni de test"; Dev decisions count at once (no 30-min gap) so a building takes three taps
 - Setup: copy `apps/web/.env.example` to `.env.local`; without it the tab says the server is not configured
-- Not done: live updates (polling every minute), more than 8 friends on the map, a friend sees our island with our account's shape (we see "demo")
+- Not done: true push updates (polling every 5 s instead), more than 8 friends on the map, a friend sees our island with our account's shape (we see "demo")
