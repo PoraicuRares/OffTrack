@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDING_MODELS,
   CityViewFactory,
+  MAX_DAMAGE,
+  MAX_LEVEL,
+  MAX_SLOTS,
+  RUIN_DAMAGE,
   HexLayout,
   SeededRandom,
   type CityState,
@@ -39,29 +42,65 @@ describe("CityViewFactory", () => {
     });
   });
 
-  it("returns all 19 slots with a model from the list", () => {
+  it("returns every slot with a stable seed", () => {
     const { slots } = view();
-    expect(slots.map((s) => s.index)).toEqual([...Array(19).keys()]);
-    expect(slots.every((s) => (BUILDING_MODELS as readonly string[]).includes(s.model))).toBe(true);
+    expect(slots.map((s) => s.index)).toEqual([...Array(MAX_SLOTS).keys()]);
+    expect(slots.every((s) => Number.isInteger(s.seed) && s.seed >= 0)).toBe(true);
+    expect(view().slots.map((s) => s.seed)).toEqual(slots.map((s) => s.seed));
     expect(indices(slots, "intact")).toHaveLength(6);
   });
 
   it("fills the inner rings first and never moves a building", () => {
+    const ringLimits = [1, 7, 19, 37, 61];
     let previous: number[] = [];
-    for (let total = 1; total <= 19; total++) {
+    for (let total = 1; total <= MAX_SLOTS; total++) {
       const { slots } = view({ buildings_total: total });
       const built = indices(slots, "intact");
       expect(built).toHaveLength(total);
       expect(built).toEqual(expect.arrayContaining(previous));
       const outermost = Math.max(...built.map((i) => ringOf(slots[i]!)));
-      expect(outermost).toBe(total === 1 ? 0 : total <= 7 ? 1 : 2);
+      expect(outermost).toBe(ringLimits.findIndex((limit) => total <= limit));
       previous = built;
     }
   });
 
   it("looks different for another user", () => {
     const other = views.create(cityWith({ user_id: "u2" }));
-    expect(other.slots.map((s) => s.model)).not.toEqual(view().slots.map((s) => s.model));
+    expect(other.slots.map((s) => s.seed)).not.toEqual(view().slots.map((s) => s.seed));
+  });
+});
+
+describe("SlotPlanner — development and damage", () => {
+  it("older buildings develop as the city grows, up to MAX_LEVEL", () => {
+    const small = view({ buildings_total: 6 }).slots;
+    const big = view({ buildings_total: 40 }).slots;
+    const levels = (slots: SlotView[]) => slots.filter((s) => s.state !== "empty").map((s) => s.level);
+    expect(Math.max(...levels(small))).toBe(1);
+    expect(Math.max(...levels(big))).toBe(MAX_LEVEL);
+    expect(Math.min(...levels(big))).toBe(0);
+    for (const s of small.filter((x) => x.state !== "empty")) {
+      expect(big[s.index]!.level).toBeGreaterThanOrEqual(s.level);
+    }
+  });
+
+  it("the next building to fall cracks with every point, the others stay untouched", () => {
+    const cracked = (points: number) =>
+      view({ points, buildings_total: 10 }).slots.filter((s) => s.state === "intact" && s.damage > 0);
+    expect(cracked(0)).toHaveLength(0);
+    expect(cracked(3).map((s) => s.damage)).toEqual([3]);
+    expect(cracked(29).map((s) => s.damage)).toEqual([RUIN_DAMAGE - 1]);
+    const ruinedNow = indices(view({ points: 29, buildings_total: 10 }).slots, "ruin");
+    const ruinedNext = indices(view({ points: 30, buildings_total: 10 }).slots, "ruin");
+    expect(ruinedNext.filter((i) => !ruinedNow.includes(i))).toEqual([cracked(29)[0]!.index]);
+  });
+
+  it("ruins have random but fixed stages between RUIN_DAMAGE and MAX_DAMAGE", () => {
+    const ruins = view({ points: 60, buildings_total: 20 }).slots.filter((s) => s.state === "ruin");
+    expect(ruins).toHaveLength(6);
+    expect(ruins.every((s) => s.damage >= RUIN_DAMAGE && s.damage <= MAX_DAMAGE)).toBe(true);
+    expect(new Set(ruins.map((s) => s.damage)).size).toBeGreaterThan(1);
+    const again = view({ points: 60, buildings_total: 20 }).slots.filter((s) => s.state === "ruin");
+    expect(again.map((s) => s.damage)).toEqual(ruins.map((s) => s.damage));
   });
 });
 

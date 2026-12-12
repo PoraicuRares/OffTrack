@@ -1,27 +1,24 @@
 import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { Leva, button, useControls } from "leva";
+import { MAX_SLOTS, POINTS_PER_RUIN } from "@busola/engine";
 import { CityScene } from "../CityScene";
-import { makeFixtureView } from "../fixtures";
-import type { Mood, SceneState } from "../sceneState";
+import { MOODS, sceneStateFrom, type Mood, type SceneState } from "../sceneState";
+import { fixtureView } from "./fixtures";
 import { STORIES, between, type Values } from "./stories";
 
-const STEPS = 12;
-const STEP_MS = 600;
-const MOODS: Mood[] = ["happy", "neutral", "tired", "sad"];
-
+const STEPS = 14;
+const STEP_MS = 450;
 const params = new URLSearchParams(window.location.search);
 const num = (key: string, fallback: number) => Number(params.get(key) ?? fallback);
 
-/** The city sliders plus story buttons that move them gradually. */
+/** City numbers (as the engine has them) plus story buttons that move them step by step. */
 function useCityControls() {
   const timer = useRef(0);
-  const current = useRef<Values>({ buildings: 8, ruins: 0, smog: 0, traffic: 0 });
+  const current = useRef<Values>({ buildings: 12, points: 0 });
   const [values, set] = useControls("Oraș", () => ({
-    buildings: { value: num("buildings", 8), min: 1, max: 19, step: 1 },
-    ruins: { value: num("ruins", 0), min: 0, max: 19, step: 1 },
-    smog: { value: num("smog", 0), min: 0, max: 100, step: 1 },
-    traffic: { value: num("traffic", 0), min: 0, max: 100, step: 1 },
-    mood: { value: (params.get("mood") ?? "happy") as Mood, options: MOODS },
+    user: { value: params.get("user") ?? "demo", label: "seed (user)" },
+    buildings: { value: num("buildings", 12), min: 1, max: MAX_SLOTS, step: 1 },
+    points: { value: num("points", 0), min: 0, max: MAX_SLOTS * POINTS_PER_RUIN, step: 1 },
   }));
   current.current = values;
   const play = (to: Values) => {
@@ -34,22 +31,24 @@ function useCityControls() {
     }, STEP_MS);
   };
   useControls("Povești", () =>
-    Object.fromEntries(Object.entries(STORIES).map(([name, to]) => [name, button(() => play(to))])),
+    Object.fromEntries(Object.entries(STORIES).map(([name, to]) => [name, button(() => play(to(current.current)))])),
   );
   useEffect(() => () => window.clearInterval(timer.current), []);
   return values;
 }
 
-/** Dev page: the scene driven by a leva panel (hide the panel with `?demo=0`). */
+/** Dev page: the real engine view driven by a leva panel (hide the panel with `?demo=0`). */
 export function SceneSandbox(): ReactElement {
   const c = useCityControls();
-  const tools = useControls("Unelte", {
-    posta: params.has("posta"),
-    paza: params.has("paza"),
-    santier: params.has("santier"),
+  const view = useMemo(() => fixtureView(c.user, c.buildings, c.points), [c.user, c.buildings, c.points]);
+  const derived = sceneStateFrom(view);
+  const look = useControls("Atmosferă", {
+    auto: { value: !params.has("smog") && !params.has("beauty"), label: "din oraș" },
+    smog: { value: num("smog", derived.smog), min: 0, max: 100, step: 1 },
+    beauty: { value: num("beauty", derived.beauty), min: 0, max: 100, step: 1 },
+    mood: { value: (params.get("mood") ?? derived.mood) as Mood, options: [...MOODS] },
   });
-  const view = useMemo(() => makeFixtureView(c.buildings, c.ruins), [c.buildings, c.ruins]);
-  const scene: SceneState = { smog: c.smog, traffic: c.traffic, mood: c.mood, tools };
+  const scene: SceneState = look.auto ? derived : { smog: look.smog, beauty: look.beauty, mood: look.mood };
   return (
     <div style={{ position: "fixed", inset: 0 }}>
       <Leva hidden={params.get("demo") === "0"} collapsed={window.innerWidth < 600} />

@@ -1,6 +1,6 @@
 # Demo — script de scenă (3 momente)
 
-Pregătire (5 min înainte): laptopul și telefonul pe același Wi-Fi · `pnpm build && pnpm start` · proiectorul pe
+Pregătire (5 min înainte): laptopul și telefonul pe același Wi-Fi · `cd apps/web && npm run build` + serverul pornit · proiectorul pe
 `http://<ip-laptop>:3000/demo` · telefonul: Setări → adresa serverului = `http://<ip-laptop>:3000` · utilizatorul
 `demo` · Instagram deschis o dată · Accessibility + acces notificări active · apasă **Reset** pe `/demo`.
 

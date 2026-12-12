@@ -5,6 +5,12 @@
 > panoul leva și bridge-ul Android. Starea vizuală se numește `SceneState` (nu `CityState`, nume deja folosit
 > de engine), nu conține `buildings` (vine din `CityView`) și e derivată în `web-app`. Detalii: ARCHITECTURE §8.
 > Unde brieful și ARCHITECTURE diferă, ARCHITECTURE câștigă.
+>
+> **Actualizare (City v2):** traficul (mașinuțele) și clădirile-unealtă (Poșta, Paza, Șantier) au fost **scoase**
+> din oraș, la fel `onToolClick`. `SceneState` = `{ smog, beauty, mood }` (`beauty` = flori, grădini, felinare,
+> culori mai vii). Orașul are 61 de sloturi (4 inele), ~20 de tipuri de clădiri cu 12 „skin-uri”, niveluri de
+> dezvoltare 0–3 și ruine pe 16 stadii de distrugere (0–15) în 5 stiluri, toate fixe per utilizator.
+> Secțiunile de mai jos despre traffic/tools sunt doar istorice. Cum se extinde: `apps/web/src/scene/README.md`.
 
 ## Ce construim
 Componenta „oraș” a unei aplicații Android de digital well-being. Orașul reflectă obiceiurile digitale ale utilizatorului: scroll fără scop → smog, multe notificări → trafic, sesiuni de focus → clădiri noi. Orașul DOAR afișează o stare primită din afară. NU calculează nimic despre utilizator (asta face motorul altui coleg).

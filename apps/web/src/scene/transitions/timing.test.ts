@@ -1,13 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { COLLAPSE_SEC, GROW_SEC, SCAFFOLD_SEC, collapsePose, damp, growScale, transitionFor } from "./timing";
+import { COLLAPSE_SEC, GROW_SEC, SCAFFOLD_SEC, changeFor, collapsePose, crackPose, damp, growScale, upgradeScale } from "./timing";
+
+const look = (state: "empty" | "intact" | "ruin", damage = 0, level = 0) => ({ state, damage, level });
 
 describe("transitions", () => {
-  it("collapses a standing building and rebuilds through scaffolding", () => {
-    expect(transitionFor("intact", "ruin")).toBe("collapse");
-    expect(transitionFor("ruin", "intact")).toBe("rebuild");
-    expect(transitionFor("empty", "intact")).toBe("rebuild");
-    expect(transitionFor("empty", "ruin")).toBeNull();
-    expect(transitionFor("ruin", "empty")).toBeNull();
+  it("picks the animation from how the slot changed", () => {
+    expect(changeFor(look("empty"), look("intact"))).toBe("appear");
+    expect(changeFor(look("ruin", 12), look("intact"))).toBe("rebuild");
+    expect(changeFor(look("intact", 9), look("ruin", 13))).toBe("collapse");
+    expect(changeFor(look("intact", 2), look("intact", 5))).toBe("crack");
+    expect(changeFor(look("ruin", 11), look("ruin", 14))).toBe("crack");
+    expect(changeFor(look("intact", 0, 1), look("intact", 0, 2))).toBe("upgrade");
+    expect(changeFor(look("intact", 5), look("intact", 0))).toBeNull();
+    expect(changeFor(look("empty"), look("ruin", 12))).toBeNull();
+    expect(changeFor(look("ruin", 12), look("empty"))).toBeNull();
+  });
+
+  it("cracks with a short shiver and grows a level with a small breath", () => {
+    expect(Math.abs(crackPose(0.05, false).shake)).toBeGreaterThan(0);
+    expect(crackPose(0.05, true)).toMatchObject({ shake: 0, dust: 0 });
+    expect(upgradeScale(0.25, false)).toBeGreaterThan(1);
+    expect(upgradeScale(0.25, true)).toBe(1);
+  });
+
+  it("a new building grows at once, a rebuilt one waits for the scaffolding", () => {
+    expect(growScale(GROW_SEC, false, 0)).toBeCloseTo(1);
+    expect(growScale(GROW_SEC, false)).toBe(0);
   });
 
   it("sinks over 0.6 s, with shake and dust", () => {

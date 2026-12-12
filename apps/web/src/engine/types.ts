@@ -39,7 +39,9 @@ export interface SlotView {
   q: number;
   r: number; // axial hex coordinates
   state: SlotState;
-  model: string; // procedural variant key for intact state (§8), e.g. "house_coral"
+  seed: number; // stable per user + slot: the web picks building type, skin and ruin look from it
+  level: number; // 0 .. MAX_LEVEL: older buildings develop as more are built after them
+  damage: number; // 0 .. MAX_DAMAGE: the next building to fall cracks first; ruins sit at RUIN_DAMAGE..MAX_DAMAGE
 }
 
 /** What the web renders. Derived from CityState, never stored. */

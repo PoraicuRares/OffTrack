@@ -5,7 +5,7 @@
   behaviour specs (§15) and UI/UX (§16). Then read **your lane's task file** in `tasks/` (§3 below) and work
   through it in order; open a PR after each milestone for review.
 - **Precedence:** the user's message > `ARCHITECTURE.md` > the Ponytail rules below.
-  Everything `ARCHITECTURE.md` requires (layers, interfaces in §14, tests in §15, UI rules in §16, lint/CI) counts as
+  Everything `ARCHITECTURE.md` requires (layers, interfaces in §14, tests in §15, UI rules in §16, typecheck/tests) counts as
   "asked for" and is never cut. Ponytail applies *inside* that structure: no abstractions, options, config,
   dependencies or features beyond what `ARCHITECTURE.md` lists.
 - If Ponytail and `ARCHITECTURE.md` seem to conflict, follow `ARCHITECTURE.md` and say so in one line.
@@ -59,11 +59,11 @@ a set of paths. Staying inside your paths is what lets everyone merge without co
 
 | Lane | Task file | Owns (may edit) | ARCHITECTURE phase |
 |---|---|---|---|
-| `lead` | `tasks/00-lead.md` | root configs, `package.json`s (deps), `pnpm-lock.yaml`, `.github/`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `tasks/README.md`, `docs/`, `README.md` | 1, 6, integration |
-| `engine` | `tasks/01-engine.md` | `packages/engine/**` (except frozen contracts, see 3.2) | 2 |
+| `lead` | `tasks/00-lead.md` | root files, `package.json`s (deps) + `package-lock.json`s, `.github/`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `tasks/README.md`, `docs/`, `README.md` | 1, 6, integration |
+| `engine` | `tasks/01-engine.md` | `apps/web/src/engine/**` (except frozen contracts, see 3.2) | 2 |
 | `server` | `tasks/02-server.md` | `apps/server/**` | 4 |
 | `web-scene` | `tasks/03-web-scene.md` | `apps/web/src/scene/**` | 3 (3D part) |
-| `web-app` | `tasks/04-web-app.md` | `apps/web/**` except the `web-scene` paths | 3 (data, HUD, pages) |
+| `web-app` | `tasks/04-web-app.md` | `apps/web/**` except the `web-scene` and `engine` paths | 3 (data, HUD, pages) |
 | `android-core` | `tasks/05-android-core.md` | `apps/android/` Gradle files, `…/busola/domain/**`, `…/busola/data/**`, their tests | 5 (domain, data) |
 | `android-platform` | `tasks/06-android-platform.md` | `…/busola/platform/**`, `…/busola/presentation/**`, `…/busola/di/**`, `AndroidManifest.xml`, `res/**`, `apps/android/docs/**` | 5 (services, UI) |
 
@@ -71,11 +71,11 @@ a set of paths. Staying inside your paths is what lets everyone merge without co
 Every lane also edits **its own task file** (checkboxes, notes). Nobody edits another lane's task file.
 
 ### 3.2 Frozen contracts (change only through `lead`)
-- `packages/engine/src/types.ts`, `packages/engine/src/constants.ts` (wire format + rule numbers, §4/§5),
+- `apps/web/src/engine/types.ts`, `apps/web/src/engine/constants.ts` (wire format + rule numbers, §4/§5),
   the HTTP/WS API table (§6) and the Kotlin `domain/model/*` mirror of the types.
 - Need a change? Open a GitHub issue labelled `contract` + the affected lanes, describe it, and keep working
   against the current contract. `lead` makes the change in one PR that updates `ARCHITECTURE.md` and every caller.
-- Root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, eslint/prettier config, CI: `lead` only.
+- `package.json` dependency lists, `vite.config.ts`, `tsconfig.json`: `lead` only. (No workspaces, no eslint/prettier, no CI.)
   Dependencies for every package are already declared; if you truly need a new one, open an issue labelled
   `lane:lead` (Ponytail rule 4: never add a dependency for a few lines).
 
@@ -84,10 +84,10 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
    `git worktree add ../busola-<lane> -b <lane>/<topic> origin/main`
 2. Branch name `<lane>/<topic>`, e.g. `engine/points-policy`, `web-scene/collapse-transition`.
 3. Small PRs (one milestone of your task file), conventional commits with the lane as scope: `feat(engine): …`.
-4. Before opening a PR: `git fetch && git rebase origin/main`, then `pnpm typecheck && pnpm lint && pnpm test`
-   (Android: `./gradlew ktlintCheck detekt test`). CI must be green. Tick the boxes in your task file in the same PR.
-5. `pnpm-lock.yaml` conflict: never hand-merge. Take `origin/main`'s version and run `pnpm install`.
-6. CI job `lanes` fails the PR if a file is outside your lane's paths (`scripts/check-lane-paths.mjs`; keep it in sync with the §3.1 table).
+4. Before opening a PR: `git fetch && git rebase origin/main`, then in `apps/web`: `npm run typecheck && npm test && npm run build`
+   (Android: `./gradlew ktlintCheck detekt test`). All green. Tick the boxes in your task file in the same PR.
+5. `package-lock.json` conflict: never hand-merge. Take `origin/main`'s version and run `npm install`.
+6. Check your paths yourself: `git diff --name-only origin/main` must only list files of your lane (§3.1).
 7. Do not merge other lanes' PRs and do not push to `main` directly (`lead` merges).
 
 ### 3.4 Working against a lane that is not done yet
@@ -97,7 +97,7 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
 - Blocked or found a bug in another lane? Open an issue with label `lane:<their-lane>`; do not fix it in their paths.
 
 ### 3.5 Definition of done (per task)
-Behaviour specs (§15) of the task are tests that pass · lint/typecheck clean · UI text follows §16 · task file
+Behaviour specs (§15) of the task are tests that pass · typecheck clean · UI text follows §16 · task file
 updated · PR description lists what was skipped and any risk (Ponytail closing lines).
 
 ## 4. `useReelsSessions()`

@@ -13,6 +13,7 @@
 - **Do not spawn sub-agents to do another lane's work.** Other lanes are other sessions.
 - Talk to other lanes only through GitHub issues (`gh issue create --label lane:<lane>`), never by editing
   their files.
-- Commands: `pnpm install`, `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`
-  (filter one package: `pnpm --filter @busola/engine test`). Android: `cd apps/android && ./gradlew test`.
+- Commands (npm, inside `apps/web`; the engine lives in `apps/web/src/engine`): `npm install`, `npm run dev`,
+  `npm run typecheck`, `npm test`, `npm run build`. No pnpm, no workspaces, no eslint/prettier.
+  Android: `cd apps/android && ./gradlew test`.
 - Replies to the user: short, in the user's language. Code, comments, commits: English. UI text: Romanian (§16).

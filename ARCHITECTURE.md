@@ -35,7 +35,7 @@ Normal, on-purpose use never changes the city. Only drifting does.
 │ NotificationListener → entry source             │        │ apps/server (Express + ws, TS) │
 │ AccessibilityService → current app + screen     │  HTTP  │  ├─ REST /api/*                │
 │ SessionTracker (pure Kotlin) → drift, aimless   │ ─────▶ │  ├─ WebSocket /ws              │
-│ Overlay "Ai terminat?" + Calm blocker           │        │  ├─ uses packages/engine       │
+│ Overlay "Ai terminat?" + Calm blocker           │        │  ├─ uses apps/web/src/engine   │
 │ ApiClient → POST /api/sessions (summaries only) │        │  ├─ JSON file storage          │
 │ MainActivity: WebView(city) · Azi · Setări      │ ◀───── │  └─ serves apps/web build at / │
 └─────────────────────────────────────────────────┘  HTML  └───────────────┬────────────────┘
@@ -52,51 +52,43 @@ Notification text is never read beyond what is needed locally and never sent.
 
 ---
 
-## 3. Repository layout (pnpm workspaces)
+## 3. Repository layout (npm, one package per app — no workspaces)
 
 ```
 busola/
-├─ package.json              # workspaces: apps/server, apps/web, packages/engine
-├─ pnpm-workspace.yaml
 ├─ ARCHITECTURE.md           # this file
 ├─ AGENTS.md / CLAUDE.md     # rules for AI agents + multi-agent workflow
 ├─ tasks/                    # one task file per parallel agent lane (see AGENTS.md §3)
-├─ docs/PITCH.md             # product pitch (Romanian)
-├─ packages/engine/          # PURE TypeScript: types, city rules, simulator. No I/O, no Express, no React.
-│  ├─ src/types.ts
-│  ├─ src/constants.ts
-│  ├─ src/city.ts
-│  ├─ src/slots.ts
-│  ├─ src/simulator.ts
-│  ├─ src/index.ts
-│  └─ test/*.test.ts         # vitest
-├─ apps/server/              # Express + ws + zod, JSON storage
-│  ├─ src/index.ts
-│  ├─ src/routes.ts
-│  ├─ src/ws.ts
-│  ├─ src/store.ts
-│  ├─ src/demo.ts
-│  ├─ src/schemas.ts         # zod schemas mirroring engine types
-│  └─ test/*.test.ts         # vitest + supertest
-├─ apps/web/                 # Vite + React + TS + @react-three/fiber + drei
-│  └─ src/...
+├─ docs/                     # PITCH.md, CITY-3D-BRIEF.md, DEMO.md (Romanian)
+├─ apps/web/                 # Vite + React + TS + @react-three/fiber + drei (npm)
+│  ├─ src/engine/            # PURE TypeScript: types, city rules, simulator. No I/O, no React.
+│  │  ├─ types.ts / constants.ts   # frozen contracts (§4/§5)
+│  │  ├─ city.ts, slot-planner.ts, city-view-factory.ts, simulator.ts, …
+│  │  └─ __tests__/*.test.ts       # vitest
+│  ├─ src/scene/             # the 3D city (§8, see src/scene/README.md)
+│  ├─ src/hooks/             # useReelsSessions (WebView ↔ Kotlin, AGENTS.md §4)
+│  └─ src/main.tsx
+├─ apps/server/              # Express + ws + zod, JSON storage (not yet moved off the old workspace, see below)
 ├─ apps/android/             # Android Studio project, package ro.hermes.busola
-├─ data/                     # runtime db.json (git-ignored)
-└─ .github/workflows/ci.yml  # pnpm i → typecheck → test → build (engine, server, web)
+└─ data/                     # runtime db.json (git-ignored)
 ```
 
-Root scripts:
+The engine is imported as `@busola/engine`: a Vite + tsconfig alias to `apps/web/src/engine/index.ts`.
+`packages/engine` is the **old copy** and is out of date; `apps/server` still declares `@busola/engine: workspace:*`
+and does not install with npm until it is pointed at the web engine (`lead` TODO).
+
+Scripts (run inside `apps/web`; no eslint/prettier, no CI workflow):
 ```
-pnpm dev        # server on :3000 (+ web dev server on :5173 with proxy to :3000)
-pnpm build      # web → apps/web/dist (server serves it). Engine is consumed as TS source; server runs via tsx
-pnpm test       # vitest in engine + server
-pnpm lint       # eslint + prettier --check
-pnpm typecheck
+npm install
+npm run dev        # web dev server on :5173 (proxies /api and /ws to :3000)
+npm run typecheck  # tsc
+npm test           # vitest (engine + scene)
+npm run build      # web → apps/web/dist
 ```
 
 ---
 
-## 4. Shared contracts (`packages/engine/src/types.ts`)
+## 4. Shared contracts (`apps/web/src/engine/types.ts`)
 
 Field names are identical in TypeScript, zod schemas and the Kotlin JSON. **snake_case** on the wire.
 
@@ -139,7 +131,9 @@ export interface SlotView {
   index: number;               // 0 .. MAX_SLOTS - 1
   q: number; r: number;        // axial hex coordinates
   state: SlotState;
-  model: string;               // procedural variant key for intact state (§8), e.g. "house_coral"
+  seed: number;                // fixed per slot and user: the scene picks type, skin, ruin style from it (§8)
+  level: number;               // 0 .. MAX_LEVEL: how developed the building is (older = more developed)
+  damage: number;              // 0 .. MAX_DAMAGE: 0 whole, 1..RUIN_DAMAGE-1 cracked, RUIN_DAMAGE.. a ruin's stage
 }
 
 /** What the web renders. Derived from CityState, never stored. */
@@ -161,11 +155,11 @@ export type WsMessage =
 
 ---
 
-## 5. City rules (`packages/engine/src/constants.ts` + `city.ts`)
+## 5. City rules (`apps/web/src/engine/constants.ts` + `city.ts`)
 
 ```ts
 export const START_BUILDINGS = 6;
-export const MAX_SLOTS = 19;                 // center hex + 2 rings
+export const MAX_SLOTS = 61;                 // center hex + 4 rings; the city grows ring by ring
 export const MIN_PER_POINT_DAY = 2;          // 2 aimless minutes = 1 point
 export const MIN_PER_POINT_NIGHT = 1;        // 23:00–05:00: 1 aimless minute = 1 point
 export const LEAVE_BONUS = 5;                // "Gata, ies" removes 5 points
@@ -173,6 +167,10 @@ export const POINTS_PER_RUIN = 10;
 export const DECISIONS_PER_BUILDING = 3;
 export const DAY_START_HOUR = 5;             // rollover at 05:00 Europe/Bucharest
 export const TZ = "Europe/Bucharest";
+export const MAX_DAMAGE = 15;                // damage stages: 0 = untouched .. 15 = flattened
+export const RUIN_DAMAGE = 10;               // ruins sit at 10..15; the next building to fall cracks 0..9
+export const MAX_LEVEL = 3;                  // buildings develop 0..3 as the city grows around them
+export const LEVEL_EVERY = 4;                // +1 level for every 4 buildings built after this one
 ```
 
 Rules (fully unit-tested; implemented by the classes in §14, e.g. `City`, `PointsPolicy`, `SlotPlanner`):
@@ -191,12 +189,15 @@ Rules (fully unit-tested; implemented by the classes in §14, e.g. `City`, `Poin
 4. `rollover(city, now): CityState` — for every day boundary (05:00 local) crossed since `last_rollover_day`:
    `points = floor(points / 2)`. Called lazily on every read/write and by the demo simulator.
 5. `ruins(city) = min(buildings_total, floor(points / POINTS_PER_RUIN))`.
-6. `toView(city): CityView` (in `slots.ts`):
-   - Slot coordinates: index 0 = (0,0), then ring 1 (6 hexes), then ring 2 (12 hexes), standard axial order.
-   - Occupied slots = first `buildings_total` indices in a **fixed shuffled order** seeded by `user_id`
-     (deterministic PRNG, e.g. mulberry32 of a string hash), so the city looks organic but stable.
+6. `toView(city): CityView` (`CityViewFactory` + `SlotPlanner`):
+   - Slot coordinates: index 0 = (0,0), then ring 1 (6 hexes), ring 2 (12), ring 3 (18), ring 4 (24), axial order.
+   - Every slot gets a **seed** drawn from the user's seeded PRNG (mulberry32 of a string hash), fixed forever.
+   - Build order = ring by ring, shuffled **inside each ring** by the same PRNG: the city grows outwards, organic
+     but stable. Occupied slots = the first `buildings_total` of that order.
    - Ruined slots = the **most recently built** `ruins` occupied slots (so ruins appear at the edges first).
-   - Model per slot: deterministic pick from the model list in §8 using the same seed.
+   - `level = min(MAX_LEVEL, floor((built - 1 - order) / LEVEL_EVERY))`: older buildings are more developed.
+   - `damage`: a ruin gets a stage `RUIN_DAMAGE..MAX_DAMAGE` from its own seed (fixed); the next intact building
+     to fall cracks `floor((points % POINTS_PER_RUIN) / POINTS_PER_RUIN * RUIN_DAMAGE)`; the others are 0.
 
 Tests (vitest) must cover: idempotent re-send of the same summary, leave bonus counted once, 3 decisions → new
 building, points clamp, rollover halves once per day, `toView` deterministic for the same user, and the scenario
@@ -303,21 +304,23 @@ Full visual brief (Romanian): `docs/CITY-3D-BRIEF.md`. This section is how it fi
 
 ### Look — 100 % procedural, no model files
 - Everything is built from Three.js geometry in code: **no glTF/glb, no Blender, no external assets**.
-  Houses = box + prism roof; trees = low-poly cone/icosahedron on a cylinder; cars = a few boxes; lamps, benches,
+  Houses = boxes + gable/hip roofs + windows, porches, chimneys; trees = low-poly cones/icosahedra; lamps, benches,
   flowers. Original style (cozy mobile city builder), not a copy of any existing game.
 - Own warm palette: warm grass green, pastel roofs (coral `#D85A30`-ish, blue, sun yellow `#FAC775`), turquoise
   water. `flatShading: true`. One directional "sun" with soft shadows + hemisphere/ambient light.
-- `SlotView.model` is a **procedural variant key**. Variant list (engine picks per slot, §5 rule 6):
-  `house_coral`, `house_blue`, `house_yellow`, `house_tall`, `market`, `windmill`, `tower`.
-- Ruin = procedural rubble (broken walls + scattered blocks); scaffolding = thin beams frame (both procedural).
+- Per slot the scene picks a **building type** (≈ 20: cottage, townhouse, villa, rowhouses, cabin, farmhouse,
+  bakery, market, tavern, workshop, chapel, tower, hall, school, windmill, barn, granary, greenhouse; the centre is a
+  landmark: well → fountain → statue → clock tower) and one of 12 **skins** from `SlotView.seed`, builds it at its
+  `level` and breaks it to its `damage` with one of 5 **ruin styles** (crumble, burnt, collapsed, overgrown, split),
+  also fixed by the seed. Scaffolding = thin beam frame. All procedural, all deterministic.
 
 ### Grid and terrain (hexes are never drawn)
-- Axial hex grid (q, r), Red Blob Games conventions; slots are logical only. Building slots = `SlotView`s
-  (rings 0–2, `MAX_SLOTS = 19`). The scene adds one outer **decor ring** for trees, parks, flowers and the tool buildings.
-- Objects sit at the slot centre with a small offset + rotation from a **fixed seed** (same city on every load).
-- Terrain: one continuous grass island with an organic rounded edge, sized to the **unlocked rings**
-  (smallest ring that holds `buildings_total`) + the decor ring; it grows smoothly when a ring unlocks. Water around.
-- Roads: smooth strips connecting occupied slots, generated from the grid (not hex tiles).
+- Axial hex grid (q, r), Red Blob Games conventions; slots are logical only (rings 0–4, `MAX_SLOTS = 61`).
+- Objects sit at the slot centre with a small offset; buildings face their street.
+- Terrain: one continuous grass island with an organic edge and a beach, sized to the outermost occupied ring
+  + a countryside margin (woods, rocks, wild flowers); it grows smoothly when a new ring opens. Lagoon around.
+- Streets: smooth strips from the central plaza to each building's door along hex edges.
+- Decor (gardens, flower beds, lamps, benches, blossom, meadows on empty slots) appears as **beauty** rises, never moves.
 
 ### Camera
 - `OrthographicCamera`, ~45° tilt and ~45° yaw (isometric, top-down base view). drei `MapControls`: pan + zoom
@@ -325,45 +328,36 @@ Full visual brief (Romanian): `docs/CITY-3D-BRIEF.md`. This section is how it fi
 
 ### Scene input = `CityView` + `SceneState` (hybrid)
 `CityView` (§4) stays the source of truth for buildings, ruins and decisions. The scene also takes a purely
-visual `SceneState` (`apps/web/src/scene/sceneState.ts`, owned by `web-scene`):
+visual `SceneState` (`apps/web/src/scene/sceneState.ts`, owned by `web-scene`; adding a knob = README in that folder):
 ```ts
 export type SceneState = {
   smog: number;      // 0..100
-  traffic: number;   // 0..100
+  beauty: number;    // 0..100
   mood: "happy" | "neutral" | "tired" | "sad";
-  tools: { posta: boolean; paza: boolean; santier: boolean };
 };
 ```
-Derived in `web-app` (`domain/sceneStateFrom.ts`, pure, unit-tested) from the city, never stored:
+`<CityScene view scene? />`: when `scene` is left out it is derived by `sceneStateFrom(view)` (pure, tested):
 - `smog = round(100 * points / (buildings_total * POINTS_PER_RUIN))` (rises before each collapse, falls with the morning halving).
+- `beauty = round(health * (0.4 + 0.6 * growth))`, `growth` = how far `buildings_total` is from 6 towards 61.
 - `mood` from `health`: ≥ 80 happy, ≥ 50 neutral, ≥ 20 tired, else sad.
-- `tools.paza` = on for 10 s after a `calm` event; `tools.santier` = on while a build/rebuild transition plays.
-- `traffic` and `tools.posta`: no data in the MVP (notifications are not tracked) → `0` / `false` unless set by
-  the bridge or the debug panel. `// TODO(post-mvp):` Poșta.
 
-**Bridge (optional second input, for Android `evaluateJavascript`):** `window.updateCity(partial: Partial<SceneState>)`
-overrides the derived `SceneState` fields it sets (validated; bad input ignored). Clicks on a tool building call
-`window.AndroidBridge?.onToolClick(name)`; works without the bridge in a browser. City data itself still comes
-over WS (§6).
+Traffic and the tool buildings (Poșta, Paza lighthouse, Șantier crane) were **removed** from the city.
 
 ### How the scene reacts (always smooth, never instant)
-- **Ruins / builds** (from `CityView`, key by slot index, compare with previous view):
-  intact → ruin: sink/shake 0.6 s + dust puff, then rubble. ruin → intact and empty → intact: scaffolding 1.5 s,
-  then grow-in (scale 0 → 1 with a small bounce). `empty` slot: nothing (or a faint flower patch).
-- **smog** 0 → 100: denser `scene.fog`; sky light blue → grey → dark grey; colours desaturate; more and denser grey
-  clouds above the city; at high values trees lose colour and street lamps go out.
-- **traffic** 0 → 100: more cars on roads (`InstancedMesh`), moving slower and bunching up at high values.
-- **tools** (visible only when on): `posta` → post office, cars drive into it and traffic thins; `paza` →
-  lighthouse whose beam pushes smog clouds away; `santier` → working crane.
+- **Slots** (from `CityView`, keyed by slot index, compared with the previous look): empty → intact: grow-in with a
+  small bounce; ruin → intact: scaffolding, then grow-in; intact → ruin: sink/shake 0.6 s + dust, then the ruin;
+  more damage: a short shiver + dust; a level up: a small "breath". Reduced motion: no shake, dust or bounce.
+- **smog** 0 → 100: denser fog; sky light blue → grey → dark grey; colours desaturate and darken; grey clouds; lamps go out.
+- **beauty** 0 → 100: more flowers, flower beds, lamps, benches, blossom and livelier colours; white clouds.
 - **mood**: overall light warmth (warmer on happy).
 
-### Debug panel (leva)
-Sliders for smog, traffic, buildings; mood select; tool checkboxes; buttons **O zi bună**, **O săptămână de
-scroll**, **O lună de doomscroll** that animate the values gradually (local, for designing the scene). Hidden with
-`?demo=0` and always hidden inside the Android app. Stage demos use `/demo` (below), which goes through the server.
+### Debug panel (leva, `scene/debug/SceneSandbox.tsx`)
+Real engine views: seed, buildings, points; smog/beauty/mood auto (from the city) or manual; story buttons
+**Oraș nou**, **O zi bună**, **Orașul crește**, **O săptămână de scroll**, **O lună de doomscroll**, **Recuperare**
+that move the numbers gradually. URL params `user`, `buildings`, `points`, `smog`, `beauty`, `mood`; `?demo=0` hides it.
 
 ### Performance (mid-range Android WebView)
-`InstancedMesh` for repeated objects (trees, cars, flowers); geometries and materials created once and reused
+One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, lamps…); geometries and materials created once and reused
 (never per frame); one shadow-casting light with a moderate shadow map; no post-processing.
 
 ### Pages
@@ -384,8 +378,8 @@ scroll**, **O lună de doomscroll** that animate the values gradually (local, fo
 > Parallel mode: phase 1 is done on `main`. Phases 2–5 run in parallel lanes (`tasks/0*-*.md`), each lane
 > following its own phase order; dependencies between lanes are listed in each task file.
 
-1. **Scaffold**: pnpm workspaces, tsconfig base, vitest, CI workflow, root scripts. ✅ `pnpm typecheck && pnpm test`.
-2. **Engine**: types, constants, `city.ts`, `slots.ts`, `simulator.ts` + tests from §5. ✅ all tests pass.
+1. **Scaffold**: npm app in `apps/web` with the engine inside, tsconfig, vitest. ✅ `npm run typecheck && npm test`.
+2. **Engine**: types, constants, `city.ts`, `slot-planner.ts`, `simulator.ts` + tests from §5. ✅ all tests pass.
 3. **Web city in mock mode**: scene, slots, transitions, HUD, `/demo` buttons wired to the mock.
    ✅ "Derulează o lună" visibly ruins buildings; "Recuperare" rebuilds with scaffolding; 3× "Gata, ies" builds one.
 4. **Server**: routes, zod, store, WS, demo endpoints, serves web build. ✅ supertest: post session → city
@@ -409,9 +403,9 @@ fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
 
 ## 12. Rules for agents
 - Do not change constants, types or rules without updating this file in the same commit.
-- No business logic in `apps/server` routes or in Android UI code: city rules live in `packages/engine`,
+- No business logic in `apps/server` routes or in Android UI code: city rules live in `apps/web/src/engine`,
   drift rules live in the Android `domain` layer.
-- Keep `main` demoable; run `pnpm typecheck && pnpm lint && pnpm test && pnpm build` before every merge.
+- Keep `main` demoable; run `npm run typecheck && npm test && npm run build` (in `apps/web`) before every merge.
 - Never commit real usage data (`data/` is git-ignored).
 - Working mode: **Ponytail (full)**, see `AGENTS.md`. The structure required here is never cut; Ponytail only stops extras.
 - Follow §13 (engineering standards) and §14 (module design). §15 (behaviour specs) are the tests to write first. Every screen and message must follow §16 (UI/UX).
@@ -437,8 +431,8 @@ fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
   error-handling middleware. Never swallow errors silently; log with context.
 
 ### Code style
-- TypeScript `strict: true`, no `any` (use `unknown` + narrowing). ESLint (typescript-eslint recommended) +
-  Prettier. Kotlin: official style, ktlint (Gradle plugin), detekt with default config.
+- TypeScript `strict: true`, no `any` (use `unknown` + narrowing). No ESLint/Prettier (dropped): `tsc` is the gate.
+  Kotlin: official style, ktlint (Gradle plugin), detekt with default config.
 - Naming: classes `PascalCase` nouns (`CityService`), methods verbs (`applySession`), booleans `is/has`
   (`isDrifted`). Files named after their main export. One public class per file.
 - Size limits: functions ≤ 30 lines, files ≤ 250 lines, max 3 levels of nesting. Split when exceeded.
@@ -449,19 +443,19 @@ fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
 - Test pyramid: many unit tests (domain), some integration tests (server routes with supertest,
   Android `SessionTracker` with a fake clock), a few manual end-to-end demo checks (§10).
 - Every behaviour spec in §15 becomes a test with the same name. Write the test first.
-- Domain coverage ≥ 90 % lines (`packages/engine`, Android `domain`). Time is always injected
+- Domain coverage ≥ 90 % lines (`apps/web/src/engine`, Android `domain`). Time is always injected
   (`Clock` interface) — never call `Date.now()` / `System.currentTimeMillis()` inside domain code.
 
 ### Git & CI
 - Conventional commits (`feat(engine): …`, `fix(web): …`). Small commits, one concern each.
-- CI (GitHub Actions) on every push/PR: install → lint → typecheck → test → build. Android: `./gradlew ktlintCheck detekt test assembleDebug`.
+- No CI workflow for now: run typecheck → test → build locally before a PR. Android: `./gradlew ktlintCheck detekt test assembleDebug`.
 - Architecture decisions that deviate from this file → a short ADR in `docs/adr/NNN-title.md`.
 
 ---
 
 ## 14. Module design (classes and interfaces)
 
-### packages/engine (domain, pure TS)
+### apps/web/src/engine (domain, pure TS)
 ```
 Clock (interface)                 now(): number
 CityConfig (value object)         all constants from §5, overridable in tests
@@ -514,20 +508,18 @@ services/
   HttpWsCityClient                real server implementation (fetch + reconnecting WebSocket)
   MockCityClient                  in-browser implementation using @busola/engine (no server needed)
 state/useCity.ts                  hook: CityView + last event + demo progress, from the injected CityClient
-domain/sceneStateFrom.ts          CityView + recent events → SceneState (pure, tested; owned by web-app)
-app/androidBridge.ts              window.updateCity overrides + AndroidBridge.onToolClick (owned by web-app)
-scene/                            (owned by web-scene)
-  sceneState.ts                   SceneState type + defaults (clean, happy city)
-  CityScene                       <CityScene view={CityView} scene={SceneState} onToolClick?>: canvas, ortho camera, MapControls, lights
-  layout/                         hex math, seeded placement, unlocked rings, decor ring, road graph (pure, tested)
-  geometry/                       procedural builders: houses (per variant key), rubble, scaffolding, trees, cars, props; shared materials + palette
-  Terrain                         organic island + water, grows with rings
-  BuildingSlot                    renders one SlotView, owns its transition state machine
-  transitions/                    collapse, scaffoldThenGrow (pure timing functions + small components)
-  atmosphere/                     smog (fog, sky, desaturation, clouds), mood light
-  traffic/                        InstancedMesh cars on the road graph
-  tools/                          Posta, Paza (lighthouse), Santier (crane)
-  debug/DebugPanel                leva panel (hidden with ?demo=0)
+app/androidBridge.ts              window.updateCity(partial SceneState) overrides (owned by web-app)
+scene/                            (owned by web-scene; full map + "how to add" in scene/README.md)
+  index.ts                        public API: CityScene, SceneState, sceneStateFrom, DEFAULT_SCENE_STATE, MOODS
+  sceneState.ts                   SceneState { smog, beauty, mood } + sceneStateFrom(view) (pure, tested)
+  CityScene                       <CityScene view={CityView} scene?={SceneState}>: canvas, effects, rig, world
+  core/                           seeded random, hex maths, Builder (low-poly parts), geometry merge, 2 shared materials
+  catalog/                        building types (by group) + kit, skins, ruin styles (damage 0..15), decor kinds, palette
+  plan/                           island shape/profile, streets (door → plaza), decor rules (beauty thresholds); pure, tested
+  world/                          Terrain (island + lagoon), Streets, Decor (instanced), BuildingSlot (+ its animations)
+  effects/                        registry: Sky (fog), Lights (mood), Colour (saturation/lamps), Clouds
+  transitions/                    pure timing (appear, rebuild, collapse, crack, upgrade) + reduced motion
+  debug/SceneSandbox              leva panel on real engine views (hidden with ?demo=0)
 ui/
   Hud, NextBuildingCounter, EventToast, DemoPanel
 pages/
@@ -585,13 +577,14 @@ di/AppContainer    manual DI, created in BusolaApplication
 6. **Snooze is neutral** — When `response = snooze10`, Then points and progress change only by aimless time.
 7. **Three decisions build** — Given progress = 2 and 6 buildings, When a `calm` decision is applied,
    Then buildings_total = 7 and progress = 0.
-8. **Build cap** — Given 19 buildings, When a third decision arrives, Then buildings_total stays 19.
+8. **Build cap** — Given 61 buildings (`MAX_SLOTS`), When a third decision arrives, Then buildings_total stays 61.
 9. **Clamp** — Given 6 buildings, When 300 aimless minutes are applied, Then points = 60 (all 6 in ruins, not more).
 10. **Morning halves** — Given points = 60 at 23:00, When rollover runs at 05:01 next day, Then points = 30;
     When rollover runs again the same day, Then points stay 30.
 11. **Several days** — Given points = 80 and 3 day boundaries crossed, Then points = 10.
 12. **Stable layout** — `toView` for the same user and state returns identical slots; ruins are the most
-    recently built slots.
+    recently built slots. The city fills ring by ring; older buildings have a higher
+    level; each ruin's damage stage is fixed; the next building to fall cracks as points rise.
 
 ### Server
 13. `POST /api/sessions` with an invalid body → 400 with zod issues; valid body → 200 `CityView` and one `city`
