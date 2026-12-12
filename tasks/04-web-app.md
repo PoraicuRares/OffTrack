@@ -19,14 +19,12 @@
       rebuilds; 3× "Gata, ies" builds one (tests in `LocalCityClient.test.ts`, also clicked through in Firefox)
 
 ## M3 — Phone bridge (ARCHITECTURE §6)
-- [x] Interim: the city follows the Reels score (`ReelsOverlay` → `CityClient.setPoints(lostPoints(score))`); survives reload
-- [ ] `busola-session` event: `SessionSummary` from Kotlin → `applySession` + `rollover` in `LocalCityClient`
-- [ ] `AndroidBridge.onCityChanged(json)`: tell Kotlin `points` and `buildings_total` after every change
-- [ ] Save the city in `localStorage` (and clear it on **Reset**)
+- [x] The city is rebuilt from the Reels visits + decisions with the engine rules (`domain/cityFromReels.ts`: aimless time, night split, 05:00 halving, 3 good decisions build a house); it survives a reload because Kotlin stores them
+- [x] `busola-decisions` event (`hooks/useDecisions.ts`) and `AndroidBridge.onCityChanged(points, buildings)`
+- [ ] Kotlin side of both (tasks/06: `DecisionStore`, "Ai terminat?", Mod calm) — on branch `android-platform/intervention`, not tried on a phone
 - [x] View-model unit tests for Romanian strings (`domain/viewModels`)
 
 ## Notes
 - Routing without a router: `app/route.ts` (`/demo` or `#/demo` = stage panel, `/sandbox` = the scene dev panel, else the city).
-- City state lives in memory: a page reload starts a fresh city (fixed by the `localStorage` item above). The city is
-  **not** fed by the phone's real Reels sessions yet (`useReelsSessions` is only shown in the history button).
+- On `/` the city is a pure function of the stored Reels visits and decisions; `/demo` state lives in memory and is lost on reload (it is a playground).
 - On a narrow screen the counter sits bottom-right so it does not cover the Reels history button.

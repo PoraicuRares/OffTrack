@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WsMessage } from "@busola/engine";
+import { reelsSummary } from "../domain/cityFromReels";
 import { LocalCityClient } from "./LocalCityClient";
 
 const user = "demo";
@@ -37,15 +38,19 @@ describe("LocalCityClient", () => {
     expect(messages).toContainEqual({ type: "event", data: { kind: "ruin", text: "O clădire s-a prăbușit" } });
   });
 
-  it("takes its points from outside and ruins buildings", async () => {
+  it("builds the city from phone sessions and tells about the ruins", async () => {
     const client = new LocalCityClient();
     const messages = watch(client);
-    client.setPoints(user, 25);
-    expect(await client.getCity(user)).toMatchObject({ points: 25, ruins: 2 });
+    const now = Date.UTC(2026, 11, 10, 10); // 12:00 in Bucharest
+    const start = now - 60 * 60_000;
+    const reels = reelsSummary(user, { start, end: start + 40 * 60_000 }, now)!;
+    client.setSessions(user, [reels], now);
+    expect(await client.getCity(user)).toMatchObject({ points: 20, ruins: 2 });
     expect(messages).toContainEqual({ type: "event", data: { kind: "ruin", text: "O clădire s-a prăbușit" } });
-    client.setPoints(user, 9999);
-    expect(await client.getCity(user)).toMatchObject({ points: 60, ruins: 6 });
-    client.setPoints(user, 0);
+    const seen = messages.length;
+    client.setSessions(user, [reels], now + 1000); // nothing visible changed
+    expect(messages).toHaveLength(seen);
+    client.setSessions(user, [], now);
     expect(await client.getCity(user)).toMatchObject({ points: 0, ruins: 0 });
   });
 

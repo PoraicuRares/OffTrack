@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeScore, lostPoints } from "./score";
+import { computeScore } from "./score";
 
 const NOW = 1_797_085_000_000;
 const closed = (seconds: number) => ({ start: NOW - seconds * 1000, end: NOW });
@@ -41,14 +41,5 @@ describe("computeScore", () => {
       { start: -Infinity, end: null },
     ];
     expect(computeScore(bad, NOW)).toBe(100);
-  });
-});
-
-describe("lostPoints", () => {
-  it("counts whole points lost from 100", () => {
-    expect(lostPoints(100)).toBe(0);
-    expect(lostPoints(99.5)).toBe(0);
-    expect(lostPoints(87.3)).toBe(12);
-    expect(lostPoints(0)).toBe(100);
   });
 });

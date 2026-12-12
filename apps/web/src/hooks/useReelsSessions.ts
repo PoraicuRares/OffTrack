@@ -4,6 +4,8 @@ declare global {
     interface Window {
         AndroidBridge?: {
             onAppReady?: () => void;
+            /** The city's numbers, so the "Ai terminat?" card can say how long until the next ruin. */
+            onCityChanged?: (points: number, buildings: number) => void;
         };
     }
 }

@@ -217,20 +217,22 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 
 | From → to | How | What |
 |---|---|---|
-| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels sessions (`{start, end}`): history button, **score**, and through the score the city (below) |
-| Kotlin → web | `CustomEvent("busola-session")`, `detail` = `SessionSummary` (TODO, tasks 04/06) | every snapshot of a session: the web calls `city.applySession` (idempotent) and `rollover` |
-| web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends everything it has |
-| web → Kotlin | `AndroidBridge.onCityChanged(json)` (TODO) | `points`, `buildings_total` for the "Ai terminat?" text |
+| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels visits `{start, end}`: history button, the **score**, and the city (below) |
+| Kotlin → web | `CustomEvent("busola-decisions")`, `detail` = `[{ at, kind: "leave" \| "calm" }]` | the buttons pressed on "Ai terminat?" (the full list, like `reels-events`) |
+| web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends both events (also on every resume) |
+| web → Kotlin | `AndroidBridge.onCityChanged(points, buildings)` | the city's numbers, for the "Ai terminat?" text |
 | Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
-- **Today the city follows the Reels score** (`apps/web/src/score`, by `web-app`): `score = max(0, 100 − Reels seconds / 90)`
-  (sessions under 10 s ignored, an open session counts up to now). The city's points = the whole points lost
-  (`lostPoints(score)`), so every 10 lost points ruin one building, and it survives a reload because the sessions are
-  stored on the phone. This is an interim rule; the target is the `busola-session` path below (aimless time only,
-  day/night, decisions, 05:00 halving).
-- The city is saved on the phone by the web (`localStorage`, TODO) so it survives restarts; `Reset` on `/demo` clears it.
+- **The city is rebuilt from what happened** (`domain/cityFromReels.ts`, `replay`): every Reels visit becomes a
+  `SessionSummary` (all Reels time counts as aimless until Kotlin sends entry source and intent; night minutes
+  23:00–05:00 are split off; a visit counts at most 4 h; under 10 s is ignored), every decision becomes a
+  session with that `response`. The engine then applies them in order with its own rules: 1 point per 2 min (1 per
+  night minute), 10 points ruin a building, the 05:00 halving, 3 good decisions build a house, "Gata, ies" −5.
+  The same input always gives the same city, so it survives a reload: Kotlin stores the visits and decisions.
+- **The score badge** (`apps/web/src/score`, `web-app`) is separate and simpler: `max(0, 100 − Reels seconds / 90)`.
+  It only shows a number; it does not drive the city.
 - `LocalCityClient` (`apps/web/src/services`) is the only city source: engine in the browser, state in memory,
-  with `simulate`, `decision` and `reset` for the stage demo.
+  `setSessions` for the phone and `simulate`, `decision`, `reset` for the stage demo (`/demo`, not saved).
 - What the server used to do (points per session, 05:00 rollover, the events "O clădire s-a prăbușit" /
   "Clădire nouă în oraș!" / "Orașul se reconstruiește") lives in the engine and in `LocalCityClient`.
 
@@ -361,7 +363,7 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
 - `/demo`: stage control panel (big buttons, projector-friendly) next to/below the city:
   **Derulează o lună de doomscroll** (simulates 30 days in 15 s), **Recuperare** (7 days in 8 s),
   **+20 min fără scop**, **Gata, ies**, **Mod calm**, **Reset**; shows the demo progress.
-- Data: `LocalCityClient` (engine in the browser, state in memory; saving to `localStorage` is TODO). No network.
+- Data: `LocalCityClient` (engine in the browser). On `/` the city is rebuilt from the phone's sessions and decisions; `/demo` is a free playground. No network.
 
 ---
 
