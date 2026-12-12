@@ -1,16 +1,19 @@
 import { DECISIONS_PER_BUILDING } from "@busola/engine";
-import { Building2, Moon, Timer } from "lucide-react";
-import { buildingsText, dangerText, durationText, nextBuildingText, ruinProgress } from "../domain/viewModels";
+import { useState } from "react";
+import { Building2, Moon, Timer, X } from "lucide-react";
+import { buildingsText, dangerText, decisionWaitText, durationText, nextBuildingText, ruinProgress } from "../domain/viewModels";
 import type { Busola } from "../state/useBusola";
 import { HealthRing } from "./HealthRing";
 import { card, soft } from "./theme";
 
 const chip = `${card} flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-[#2C2C2C]`;
 
-/** What sits over the city: health and today's Reels time on top, the next building and the next ruin below. */
+/** What sits over the city: health and today's Reels time on top; the next building as a small button that opens its card. */
 export function CityHud({ busola, speed, night, showNext }: { busola: Busola; speed: number; night: boolean; showNext: boolean }) {
   const { view, today } = busola;
   const danger = ruinProgress(view);
+  const [open, setOpen] = useState(false);
+  const wait = decisionWaitText(busola.nextGoodAt, busola.now);
   return (
     <>
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-[max(0.75rem,env(safe-area-inset-top))] px-4">
@@ -29,16 +32,28 @@ export function CityHud({ busola, speed, night, showNext }: { busola: Busola; sp
           {night && (
             <span className={chip}>
               <Moon size={15} aria-hidden className="text-[#4B5DA8]" />
-              Noapte ×2
+              Noapte: Reels ×2
             </span>
           )}
         </div>
       </header>
 
-      {showNext && (
+      {showNext && !open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={`Clădirea următoare: ${view.decisions_progress} din ${DECISIONS_PER_BUILDING} decizii. Deschide`}
+          className={`${chip} absolute right-4 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-10 py-2 active:scale-95`}
+        >
+          <Building2 size={16} aria-hidden className="text-[#0F6E56]" />
+          {view.decisions_progress}/{DECISIONS_PER_BUILDING}
+          {danger > 0 && <span aria-hidden className="ml-0.5 size-2 rounded-full bg-[#D85A30]" />}
+        </button>
+      )}
+      {showNext && open && (
       <section
         aria-label="Clădirea următoare"
-        className={`${card} pointer-events-none absolute inset-x-3 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-10 mx-auto max-w-md p-4`}
+        className={`${card} absolute inset-x-3 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-10 mx-auto max-w-md p-4`}
       >
         <div className="flex items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-[#D6EFE6] text-[#0F6E56]">
@@ -56,7 +71,11 @@ export function CityHud({ busola, speed, night, showNext }: { busola: Busola; sp
               />
             ))}
           </span>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Închide" className="-mr-1 grid size-9 place-items-center rounded-full text-[#5F5E5A] active:bg-black/5">
+            <X size={18} aria-hidden />
+          </button>
         </div>
+        {wait && <p className={`mt-2 text-[13px] ${soft}`}>{wait}</p>}
         <div className="mt-3 border-t border-black/5 pt-3">
           <div className="h-2 overflow-hidden rounded-full bg-[#2C2C2C]/8" aria-hidden>
             <div

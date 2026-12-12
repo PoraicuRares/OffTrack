@@ -4,8 +4,12 @@ declare global {
     interface Window {
         AndroidBridge?: {
             onAppReady?: () => void;
-            /** The city's numbers, so the "Ai terminat?" card can say how long until the next ruin. */
-            onCityChanged?: (points: number, buildings: number) => void;
+            /** JSON `{ minutesToRuin, decisions, perBuilding, nextGoodAt }` for the "Ai terminat?" card text. */
+            onCardInfo?: (json: string) => void;
+            /** JSON `{ accessibility: boolean, notifications: boolean }`. */
+            permissions?: () => string;
+            /** Opens the system settings for "accessibility" or "notifications". */
+            openSettings?: (which: "accessibility" | "notifications") => void;
         };
     }
 }

@@ -5,7 +5,7 @@ export const MAX_SLOTS = 61; // center hex + 4 rings; the city grows ring by rin
 export const MIN_PER_POINT_DAY = 2; // 2 aimless minutes = 1 point
 export const MIN_PER_POINT_NIGHT = 1; // 23:00–05:00: 1 aimless minute = 1 point
 export const LEAVE_BONUS = 5; // "Gata, ies" removes 5 points
-export const POINTS_PER_RUIN = 10;
+export const POINTS_PER_RUIN = 15; // 30 aimless minutes by day (15 at night) bring one building down
 export const DECISIONS_PER_BUILDING = 3;
 export const DAY_START_HOUR = 5; // rollover at 05:00 Europe/Bucharest
 export const TZ = "Europe/Bucharest";

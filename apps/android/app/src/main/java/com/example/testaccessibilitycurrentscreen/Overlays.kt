@@ -31,11 +31,7 @@ class Overlays(private val service: AccessibilityService) {
     /** "Ai terminat?" with its three answers. It goes away only when one is pressed (or Reels are left). */
     fun showIntervention(minutes: Int?, onLeave: () -> Unit, onCalm: () -> Unit, onSnooze: () -> Unit) {
         if (card != null) return
-        val body = if (minutes == null) {
-            "Orașul tău se strică cât stai aici."
-        } else {
-            "Încă $minutes min și o clădire din orașul tău se prăbușește."
-        }
+        val body = CityNumbers.cardBody(service, minutes)
         val view = column(topRounded = true).apply {
             addView(label("Ai terminat?", 22f, INK, bold = true))
             addView(label(body, 16f, INK_SOFT, topMargin = 8))

@@ -19,7 +19,7 @@ describe("sceneStateFrom", () => {
   });
 
   it("drift brings smog and a sadder light", () => {
-    const s = sceneStateFrom(viewOf(10, 70));
+    const s = sceneStateFrom(viewOf(10, 105));
     expect(s.smog).toBe(70);
     expect(s.mood).toBe("tired");
   });

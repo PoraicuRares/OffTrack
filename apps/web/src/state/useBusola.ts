@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { devNow, speedAt, useDev } from "../dev/devStore";
 import { busolaModel, type BusolaModel } from "../domain/busolaModel";
+import { DECISIONS_PER_BUILDING } from "@busola/engine";
 import { eventFor, type CityEvent } from "../domain/cityEvents";
+import { minutesToNextRuin } from "../domain/viewModels";
 import useDecisions from "../hooks/useDecisions";
 import useReelsSessions, { type ReelsSession } from "../hooks/useReelsSessions";
 
@@ -50,10 +52,16 @@ export function useBusola(userId: string): Busola {
     if (happened) setEvent({ ...happened, id: ++eventId.current });
   }, [model.view]);
 
-  const { points, buildings_total } = model.view;
+  // The card on the phone words these numbers; the rules stay here.
+  const card = JSON.stringify({
+    minutesToRuin: minutesToNextRuin(model.view),
+    decisions: model.view.decisions_progress,
+    perBuilding: DECISIONS_PER_BUILDING,
+    nextGoodAt: model.nextGoodAt,
+  });
   useEffect(() => {
-    window.AndroidBridge?.onCityChanged?.(points, buildings_total);
-  }, [points, buildings_total]);
+    window.AndroidBridge?.onCardInfo?.(card);
+  }, [card]);
 
   return { ...model, now, event, onPhone: typeof window.AndroidBridge !== "undefined", sessions: all };
 }

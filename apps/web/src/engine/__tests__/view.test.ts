@@ -20,7 +20,7 @@ const ringOf = ({ q, r }: { q: number; r: number }) => Math.max(Math.abs(q), Mat
 
 describe("Engine — City", () => {
   it("12. Stable layout", () => {
-    const state = { points: 30, buildings_total: 10 };
+    const state = { points: 45, buildings_total: 10 };
     const first = view(state);
     expect(view(state).slots).toEqual(first.slots);
     const ruined = indices(first.slots, "ruin");
@@ -32,9 +32,9 @@ describe("Engine — City", () => {
 
 describe("CityViewFactory", () => {
   it("summarises the city for the web", () => {
-    expect(view({ points: 20, decisions_progress: 2 })).toMatchObject({
+    expect(view({ points: 30, decisions_progress: 2 })).toMatchObject({
       user_id: "u1",
-      points: 20,
+      points: 30,
       buildings_total: 6,
       ruins: 2,
       decisions_progress: 2,
@@ -87,19 +87,19 @@ describe("SlotPlanner — development and damage", () => {
     const cracked = (points: number) =>
       view({ points, buildings_total: 10 }).slots.filter((s) => s.state === "intact" && s.damage > 0);
     expect(cracked(0)).toHaveLength(0);
-    expect(cracked(3).map((s) => s.damage)).toEqual([3]);
-    expect(cracked(29).map((s) => s.damage)).toEqual([RUIN_DAMAGE - 1]);
-    const ruinedNow = indices(view({ points: 29, buildings_total: 10 }).slots, "ruin");
-    const ruinedNext = indices(view({ points: 30, buildings_total: 10 }).slots, "ruin");
-    expect(ruinedNext.filter((i) => !ruinedNow.includes(i))).toEqual([cracked(29)[0]!.index]);
+    expect(cracked(3).map((s) => s.damage)).toEqual([2]);
+    expect(cracked(44).map((s) => s.damage)).toEqual([RUIN_DAMAGE - 1]);
+    const ruinedNow = indices(view({ points: 44, buildings_total: 10 }).slots, "ruin");
+    const ruinedNext = indices(view({ points: 45, buildings_total: 10 }).slots, "ruin");
+    expect(ruinedNext.filter((i) => !ruinedNow.includes(i))).toEqual([cracked(44)[0]!.index]);
   });
 
   it("ruins have random but fixed stages between RUIN_DAMAGE and MAX_DAMAGE", () => {
-    const ruins = view({ points: 60, buildings_total: 20 }).slots.filter((s) => s.state === "ruin");
+    const ruins = view({ points: 90, buildings_total: 20 }).slots.filter((s) => s.state === "ruin");
     expect(ruins).toHaveLength(6);
     expect(ruins.every((s) => s.damage >= RUIN_DAMAGE && s.damage <= MAX_DAMAGE)).toBe(true);
     expect(new Set(ruins.map((s) => s.damage)).size).toBeGreaterThan(1);
-    const again = view({ points: 60, buildings_total: 20 }).slots.filter((s) => s.state === "ruin");
+    const again = view({ points: 90, buildings_total: 20 }).slots.filter((s) => s.state === "ruin");
     expect(again.map((s) => s.damage)).toEqual(ruins.map((s) => s.damage));
   });
 });

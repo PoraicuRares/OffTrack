@@ -15,7 +15,7 @@ describe("Engine — City", () => {
   it("2. Day points", () => {
     const city = newCity().applySession(session({ aimless_sec: minutes(40) }));
     expect(city.toState().points).toBe(20);
-    expect(city.ruins).toBe(2);
+    expect(city.ruins).toBe(1);
   });
 
   it("3. Night points count double", () => {
@@ -56,7 +56,7 @@ describe("Engine — City", () => {
 
   it("9. Clamp", () => {
     const city = newCity().applySession(session({ aimless_sec: minutes(300) }));
-    expect(city.toState().points).toBe(60);
+    expect(city.toState().points).toBe(90);
     expect(city.ruins).toBe(6);
   });
 });

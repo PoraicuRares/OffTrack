@@ -46,6 +46,7 @@ export function DevTab({ busola }: { busola: Busola }) {
 
       <Group title="Oamenii din oraș">
         <Btn onClick={() => window.dispatchEvent(new Event("busola-talk"))}>Un omuleț vorbește acum</Btn>
+        <Btn onClick={() => window.dispatchEvent(new Event("busola-start"))}>Ecranul de pornire</Btn>
       </Group>
 
       <Group title="Decizii din cardul „Ai terminat?”">

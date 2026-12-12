@@ -96,3 +96,9 @@ const weekday = new Intl.DateTimeFormat("ro-RO", { timeZone: TZ, weekday: "short
 export const weekdayText = (dayStart: number): string => weekday.format(dayStart + 12 * 3_600_000);
 
 export const healthColor = (health: number): string => (health >= 80 ? "#1D9E75" : health >= 50 ? "#E09A2D" : "#D85A30");
+
+/** Why a good decision would not count right now (one per 30 min), or null when it would. */
+export function decisionWaitText(nextGoodAt: number, nowMs: number): string | null {
+  const min = Math.ceil((nextGoodAt - nowMs) / 60_000);
+  return min > 0 ? `Următoarea decizie bună contează peste ${min} min.` : null;
+}
