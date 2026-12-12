@@ -44,7 +44,7 @@ Așa că nu măsurăm timpul, ci **intenția**.
 ## 5. Cum e construit
 - Android (Kotlin): Accessibility pentru tipul ecranului, acces la notificări pentru sursa intrării, overlay-ul „Ai terminat?” și modul calm.
 - Server: Express + TypeScript + WebSocket, cu regulile orașului într-un motor separat, testat.
-- Orașul: React + Three.js, cu modele low-poly gratuite (KayKit, CC0).
+- Orașul: React + Three.js, low-poly generat integral din cod (fără modele externe).
 - Cod curat: arhitectură pe straturi, SOLID, teste pentru fiecare regulă, CI pe GitHub.
 
 ## 6. Demo (3 momente)

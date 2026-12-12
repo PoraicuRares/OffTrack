@@ -79,7 +79,6 @@ busola/
 │  ├─ src/schemas.ts         # zod schemas mirroring engine types
 │  └─ test/*.test.ts         # vitest + supertest
 ├─ apps/web/                 # Vite + React + TS + @react-three/fiber + drei
-│  ├─ public/models/kaykit/  # copied glTF assets (see §8)
 │  └─ src/...
 ├─ apps/android/             # Android Studio project, package ro.hermes.busola
 ├─ data/                     # runtime db.json (git-ignored)
@@ -140,7 +139,7 @@ export interface SlotView {
   index: number;               // 0 .. MAX_SLOTS - 1
   q: number; r: number;        // axial hex coordinates
   state: SlotState;
-  model: string;               // building model key for intact state, e.g. "building_home_A_blue"
+  model: string;               // procedural variant key for intact state (§8), e.g. "house_coral"
 }
 
 /** What the web renders. Derived from CityState, never stored. */
@@ -298,34 +297,74 @@ Package `ro.hermes.busola`. Target package: **`com.instagram.android` only**.
 
 ## 8. Web (`apps/web`)
 
-Vite + React + TypeScript + `three` + `@react-three/fiber` + `@react-three/drei` (+ Tailwind for the HUD).
-Mobile-first (390 px portrait inside the WebView) and projector-friendly.
+Vite + React + TypeScript + `three` + `@react-three/fiber` + `@react-three/drei` + `leva` (debug panel)
+(+ Tailwind for the HUD). Mobile-first (390 px portrait inside the WebView) and projector-friendly.
+Full visual brief (Romanian): `docs/CITY-3D-BRIEF.md`. This section is how it fits the contracts.
 
-### Assets — KayKit Medieval Hexagon Pack (CC0)
-Source: https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 →
-`addons/kaykit_medieval_hexagon_pack/Assets/gltf/`. Copy into `apps/web/public/models/kaykit/` **with their
-`.bin` files and the shared texture `hexagons_medieval.png`** (glTF references them by relative path).
-Needed:
-- tiles: `tiles/base/hex_grass.gltf`, `tiles/base/hex_water.gltf`
-- intact buildings (pick per slot): `buildings/{blue,red,yellow,green}/building_home_A_*.gltf`,
-  `building_home_B_*`, `building_market_*`, `building_church_*`, `building_windmill_*`, `building_well_*`,
-  `building_tower_A_*`
-- states: `buildings/neutral/building_destroyed.gltf` (ruin), `buildings/neutral/building_scaffolding.gltf`
-- decoration: `decoration/nature/trees_A_small.gltf`, `trees_B_medium.gltf`, `cloud_small.gltf`
-Add `public/models/kaykit/LICENSE.txt` noting CC0 + source URL.
+### Look — 100 % procedural, no model files
+- Everything is built from Three.js geometry in code: **no glTF/glb, no Blender, no external assets**.
+  Houses = box + prism roof; trees = low-poly cone/icosahedron on a cylinder; cars = a few boxes; lamps, benches,
+  flowers. Original style (cozy mobile city builder), not a copy of any existing game.
+- Own warm palette: warm grass green, pastel roofs (coral `#D85A30`-ish, blue, sun yellow `#FAC775`), turquoise
+  water. `flatShading: true`. One directional "sun" with soft shadows + hemisphere/ambient light.
+- `SlotView.model` is a **procedural variant key**. Variant list (engine picks per slot, §5 rule 6):
+  `house_coral`, `house_blue`, `house_yellow`, `house_tall`, `market`, `windmill`, `tower`.
+- Ruin = procedural rubble (broken walls + scattered blocks); scaffolding = thin beams frame (both procedural).
 
-### Scene
-- Hex island: 19 grass tiles (axial → world: pointy-top, size from the tile model bounds), ring of water tiles
-  around it, a few trees on empty edges.
-- Each slot renders by `SlotView.state`: `intact` → its building model; `ruin` → `building_destroyed`;
-  `empty` → a subtle "+" marker (thin ring mesh) on the grass.
-- **Transitions** (key by slot index, compare with previous view):
-  - intact → ruin: building sinks/shakes 0.6 s, swap to ruin with a small dust puff (scaled spheres fading).
-  - ruin → intact (rebuilt) and empty → intact (built): show `building_scaffolding` for 1.5 s, then pop-in the
-    building (scale 0 → 1, spring).
-- Camera: fixed isometric-ish angle (like a cozy city builder), `OrbitControls` with limited polar angle and
-  zoom, soft directional light + ambient, one shadow-casting light. Keep it light for a phone WebView
-  (use `useGLTF.preload`, clone instances, no post-processing).
+### Grid and terrain (hexes are never drawn)
+- Axial hex grid (q, r), Red Blob Games conventions; slots are logical only. Building slots = `SlotView`s
+  (rings 0–2, `MAX_SLOTS = 19`). The scene adds one outer **decor ring** for trees, parks, flowers and the tool buildings.
+- Objects sit at the slot centre with a small offset + rotation from a **fixed seed** (same city on every load).
+- Terrain: one continuous grass island with an organic rounded edge, sized to the **unlocked rings**
+  (smallest ring that holds `buildings_total`) + the decor ring; it grows smoothly when a ring unlocks. Water around.
+- Roads: smooth strips connecting occupied slots, generated from the grid (not hex tiles).
+
+### Camera
+- `OrthographicCamera`, ~45° tilt and ~45° yaw (isometric, top-down base view). drei `MapControls`: pan + zoom
+  (pinch on phone), **rotation disabled**, zoom and pan limits. `<Canvas dpr={[1, 2]}>`.
+
+### Scene input = `CityView` + `SceneState` (hybrid)
+`CityView` (§4) stays the source of truth for buildings, ruins and decisions. The scene also takes a purely
+visual `SceneState` (`apps/web/src/scene/sceneState.ts`, owned by `web-scene`):
+```ts
+export type SceneState = {
+  smog: number;      // 0..100
+  traffic: number;   // 0..100
+  mood: "happy" | "neutral" | "tired" | "sad";
+  tools: { posta: boolean; paza: boolean; santier: boolean };
+};
+```
+Derived in `web-app` (`domain/sceneStateFrom.ts`, pure, unit-tested) from the city, never stored:
+- `smog = round(100 * points / (buildings_total * POINTS_PER_RUIN))` (rises before each collapse, falls with the morning halving).
+- `mood` from `health`: ≥ 80 happy, ≥ 50 neutral, ≥ 20 tired, else sad.
+- `tools.paza` = on for 10 s after a `calm` event; `tools.santier` = on while a build/rebuild transition plays.
+- `traffic` and `tools.posta`: no data in the MVP (notifications are not tracked) → `0` / `false` unless set by
+  the bridge or the debug panel. `// TODO(post-mvp):` Poșta.
+
+**Bridge (optional second input, for Android `evaluateJavascript`):** `window.updateCity(partial: Partial<SceneState>)`
+overrides the derived `SceneState` fields it sets (validated; bad input ignored). Clicks on a tool building call
+`window.AndroidBridge?.onToolClick(name)`; works without the bridge in a browser. City data itself still comes
+over WS (§6).
+
+### How the scene reacts (always smooth, never instant)
+- **Ruins / builds** (from `CityView`, key by slot index, compare with previous view):
+  intact → ruin: sink/shake 0.6 s + dust puff, then rubble. ruin → intact and empty → intact: scaffolding 1.5 s,
+  then grow-in (scale 0 → 1 with a small bounce). `empty` slot: nothing (or a faint flower patch).
+- **smog** 0 → 100: denser `scene.fog`; sky light blue → grey → dark grey; colours desaturate; more and denser grey
+  clouds above the city; at high values trees lose colour and street lamps go out.
+- **traffic** 0 → 100: more cars on roads (`InstancedMesh`), moving slower and bunching up at high values.
+- **tools** (visible only when on): `posta` → post office, cars drive into it and traffic thins; `paza` →
+  lighthouse whose beam pushes smog clouds away; `santier` → working crane.
+- **mood**: overall light warmth (warmer on happy).
+
+### Debug panel (leva)
+Sliders for smog, traffic, buildings; mood select; tool checkboxes; buttons **O zi bună**, **O săptămână de
+scroll**, **O lună de doomscroll** that animate the values gradually (local, for designing the scene). Hidden with
+`?demo=0` and always hidden inside the Android app. Stage demos use `/demo` (below), which goes through the server.
+
+### Performance (mid-range Android WebView)
+`InstancedMesh` for repeated objects (trees, cars, flowers); geometries and materials created once and reused
+(never per frame); one shadow-casting light with a moderate shadow map; no post-processing.
 
 ### Pages
 - `/` (`?user=` param, default `demo`): canvas full screen + HUD:
@@ -435,7 +474,7 @@ PointsPolicy                      pointsFor(s: SessionSummary): number      // d
 DecisionPolicy                    isGoodDecision(r: Response): boolean; leaveBonus(r): number
 DayBoundary                       dayKey(ts, tz, dayStartHour): string; boundariesCrossed(fromKey, toTs): number
 HexLayout                         slotCoords(maxSlots): {q,r}[]             // center + rings
-SlotPlanner                       plan(city: City, seed: string): SlotView[] // occupied order, ruins, models
+SlotPlanner                       plan(city: City, seed: string): SlotView[] // occupied order, ruins, variant keys (§8)
 CityViewFactory                   create(city: City): CityView
 SeededRandom                      next(): number                           // mulberry32
 Simulator                         run(profile: SimulationProfile, days, seed): SimDay[]
@@ -475,12 +514,20 @@ services/
   HttpWsCityClient                real server implementation (fetch + reconnecting WebSocket)
   MockCityClient                  in-browser implementation using @busola/engine (no server needed)
 state/useCity.ts                  hook: CityView + last event + demo progress, from the injected CityClient
-scene/
-  CityScene                       canvas, camera, lights, controls
-  HexIsland                       tiles + water ring
+domain/sceneStateFrom.ts          CityView + recent events → SceneState (pure, tested; owned by web-app)
+app/androidBridge.ts              window.updateCity overrides + AndroidBridge.onToolClick (owned by web-app)
+scene/                            (owned by web-scene)
+  sceneState.ts                   SceneState type + defaults (clean, happy city)
+  CityScene                       <CityScene view={CityView} scene={SceneState} onToolClick?>: canvas, ortho camera, MapControls, lights
+  layout/                         hex math, seeded placement, unlocked rings, decor ring, road graph (pure, tested)
+  geometry/                       procedural builders: houses (per variant key), rubble, scaffolding, trees, cars, props; shared materials + palette
+  Terrain                         organic island + water, grows with rings
   BuildingSlot                    renders one SlotView, owns its transition state machine
-  transitions/                    collapse, scaffoldThenBuild (pure timing functions + small components)
-  assets/modelRegistry.ts         model key → file path; preload list
+  transitions/                    collapse, scaffoldThenGrow (pure timing functions + small components)
+  atmosphere/                     smog (fog, sky, desaturation, clouds), mood light
+  traffic/                        InstancedMesh cars on the road graph
+  tools/                          Posta, Paza (lighthouse), Santier (crane)
+  debug/DebugPanel                leva panel (hidden with ?demo=0)
 ui/
   Hud, NextBuildingCounter, EventToast, DemoPanel
 pages/
@@ -580,7 +627,7 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 6. **Transparent about data.** Plain-language privacy note in onboarding and Settings.
 
 ### Visual style
-- Cozy, low-poly, toy-like city (KayKit), soft daylight, rounded UI matching it.
+- Cozy, low-poly, toy-like procedural city (§8), soft daylight, rounded UI matching it.
 - **Palette** (light theme first; dark theme supported on Android via Material 3 dynamic-off tokens):
   - Primary (compass / actions): teal `#1D9E75`, on-primary white
   - Background: warm off-white `#FAF8F3`; surfaces white; text `#2C2C2C` / secondary `#5E5E5E`

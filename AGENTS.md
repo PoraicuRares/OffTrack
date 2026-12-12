@@ -62,7 +62,7 @@ a set of paths. Staying inside your paths is what lets everyone merge without co
 | `lead` | `tasks/00-lead.md` | root configs, `package.json`s (deps), `pnpm-lock.yaml`, `.github/`, `ARCHITECTURE.md`, `AGENTS.md`, `CLAUDE.md`, `tasks/README.md`, `docs/`, `README.md` | 1, 6, integration |
 | `engine` | `tasks/01-engine.md` | `packages/engine/**` (except frozen contracts, see 3.2) | 2 |
 | `server` | `tasks/02-server.md` | `apps/server/**` | 4 |
-| `web-scene` | `tasks/03-web-scene.md` | `apps/web/src/scene/**`, `apps/web/public/models/**` | 3 (3D part) |
+| `web-scene` | `tasks/03-web-scene.md` | `apps/web/src/scene/**` | 3 (3D part) |
 | `web-app` | `tasks/04-web-app.md` | `apps/web/**` except the `web-scene` paths | 3 (data, HUD, pages) |
 | `android-core` | `tasks/05-android-core.md` | `apps/android/` Gradle files, `…/busola/domain/**`, `…/busola/data/**`, their tests | 5 (domain, data) |
 | `android-platform` | `tasks/06-android-platform.md` | `…/busola/platform/**`, `…/busola/presentation/**`, `…/busola/di/**`, `AndroidManifest.xml`, `res/**`, `apps/android/docs/**` | 5 (services, UI) |

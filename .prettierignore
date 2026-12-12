@@ -1,6 +1,5 @@
 pnpm-lock.yaml
 dist
 apps/android
-apps/web/public/models
 data
 *.md

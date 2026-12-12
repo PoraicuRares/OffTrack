@@ -1,22 +1,39 @@
-# Lane 03 — web-scene (`apps/web/src/scene`, `apps/web/public/models`)
+# Lane 03 — web-scene (`apps/web/src/scene`)
 
-**Owns:** `apps/web/src/scene/**`, `apps/web/public/models/**`.
-**Spec:** ARCHITECTURE §8 (Assets, Scene), §14 (web/scene), §16 (Visual style, Web city, reduced motion).
-**Depends on:** nothing — use fixture `CityView`s in `src/scene/fixtures.ts` (delete when web-app wires real data).
-**Provides to `web-app`:** `export function CityScene(props: { view: CityView })` from `src/scene/CityScene.tsx`.
-It must animate transitions by itself when `view` changes (compare with the previous view, keyed by slot index).
-No fetch, no context, no HUD in this lane.
+**Owns:** `apps/web/src/scene/**`.
+**Spec:** ARCHITECTURE §8 (Look, Grid and terrain, Camera, Scene input, How the scene reacts, Debug panel,
+Performance), §14 (web/scene), §16 (Visual style, reduced motion). Visual brief: `docs/CITY-3D-BRIEF.md`.
+**Hard rules:** everything procedural (no glTF/glb, no files in `public/models`); no fetch, no context, no HUD,
+no city math (ruins/buildings come from `CityView`, atmosphere from `SceneState`).
+**Depends on:** nothing — use fixtures in `src/scene/fixtures.ts` (`CityView`s: clean, half ruined, full ruins,
+19 buildings) and the leva panel. Delete the fixtures once `web-app` wires real data.
+**Provides to `web-app`:**
+```ts
+// src/scene/sceneState.ts
+export type SceneState = { smog: number; traffic: number; mood: "happy" | "neutral" | "tired" | "sad";
+  tools: { posta: boolean; paza: boolean; santier: boolean } };
+export const DEFAULT_SCENE_STATE: SceneState; // clean, happy city
+// src/scene/CityScene.tsx
+export function CityScene(props: { view: CityView; scene: SceneState; onToolClick?: (name: keyof SceneState["tools"]) => void }): JSX.Element;
+```
+Freeze these signatures in M1 (first PR) so `web-app` can code against them.
 
-## M1 — Static city
-- [ ] Copy KayKit glTF + `.bin` + `hexagons_medieval.png` (list in §8) into `public/models/kaykit/` + `LICENSE.txt` (CC0, source URL)
-- [ ] `assets/modelRegistry.ts` (model key → path, preload list)
-- [ ] `HexIsland`: 19 grass tiles + water ring + a few trees; `CityScene`: camera, lights, limited `OrbitControls`
-- [ ] `BuildingSlot`: intact / ruin / empty ("+" ring) from `SlotView.state`
+## M1 — Static city (first PR: signatures + something on screen)
+- [ ] `sceneState.ts`, `CityScene` with ortho isometric camera, `MapControls` (no rotation, zoom/pan limits), sun + hemisphere light
+- [ ] `layout/`: axial hex → world, seeded offset/rotation, unlocked rings from `buildings_total`, decor ring, road graph — unit tests
+- [ ] `geometry/`: shared palette + materials (`flatShading`), house per variant key (`house_coral`, `house_blue`,
+      `house_yellow`, `house_tall`, `market`, `windmill`, `tower`), rubble, scaffolding, trees, lamps, benches, flowers
+- [ ] `Terrain`: organic grass island + turquoise water; `BuildingSlot`: intact / ruin / empty
+- [ ] `debug/DebugPanel` (leva): sliders + mood + tools + buildings (drives a local fixture `CityView`); hidden with `?demo=0`
 
-## M2 — Transitions
-- [ ] `transitions/`: collapse (sink/shake 0.6 s + dust), scaffoldThenBuild (1.5 s scaffolding → spring pop-in)
-- [ ] `prefers-reduced-motion`: skip shake/dust, keep fades
-- [ ] Pure timing functions have unit tests
+## M2 — Reactions
+- [ ] `transitions/`: collapse (sink/shake 0.6 s + dust → rubble), scaffoldThenGrow (1.5 s scaffolding → scale 0→1 bounce); island grows smoothly on ring unlock
+- [ ] `atmosphere/`: smog (fog, sky blue→grey→dark, desaturation, clouds; trees grey + lamps off at high values), mood warmth
+- [ ] `traffic/`: `InstancedMesh` cars on the road graph, slower + bunching with traffic
+- [ ] `tools/`: Posta (cars enter, traffic thins), Paza lighthouse (beam pushes clouds), Santier crane; click → `onToolClick`
+- [ ] leva buttons **O zi bună**, **O săptămână de scroll**, **O lună de doomscroll** animate values gradually
+- [ ] `prefers-reduced-motion`: skip shake/dust/bounce, keep fades; pure timing functions unit-tested
 
 ## M3 — Performance pass
-- [ ] Runs smoothly in a 390 px Android WebView (cloned instances, `useGLTF.preload`, no post-processing)
+- [ ] `<Canvas dpr={[1, 2]}>`, instancing for trees/cars/flowers, geometries/materials created once, one shadow light, moderate shadow map
+- [ ] Smooth on a mid-range Android phone in a 390 px WebView (check with the real device)

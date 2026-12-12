@@ -39,7 +39,7 @@ export interface SlotView {
   q: number;
   r: number; // axial hex coordinates
   state: SlotState;
-  model: string; // building model key for intact state, e.g. "building_home_A_blue"
+  model: string; // procedural variant key for intact state (§8), e.g. "house_coral"
 }
 
 /** What the web renders. Derived from CityState, never stored. */

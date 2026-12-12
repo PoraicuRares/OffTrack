@@ -14,7 +14,7 @@
 
 ## M2 — Days, layout, view (unblocks `server` + `web-app`)
 - [ ] `DayBoundary` (Europe/Bucharest, day starts 05:00) + `City.rollover` — specs 10, 11
-- [ ] `SeededRandom` (mulberry32), `HexLayout`, `SlotPlanner`, `CityViewFactory` — spec 12
+- [ ] `SeededRandom` (mulberry32), `HexLayout`, `SlotPlanner` (variant keys from §8 "Look"), `CityViewFactory` — spec 12
 - [ ] Scenario test: "2 h aimless day 1 → 60 pts (6 ruins of 6), next morning 30 pts (3 ruins)"
 - [ ] Export all of the above from `src/index.ts`
 

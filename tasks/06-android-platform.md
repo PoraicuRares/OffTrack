@@ -21,5 +21,6 @@
 ## M3 — App screens
 - [ ] Onboarding (3 steps, permission checklist with live status), Orașul (WebView `{serverUrl}/?user=`),
       Azi (timeline), Setări (grouped, Debug collapsed)
+- [ ] WebView: `addJavascriptInterface(…, "AndroidBridge")` with `onToolClick(name)` (§8 Bridge); `window.updateCity` stays optional
 - [ ] §16 UX acceptance checks on a real phone (font scale 200 %, dark theme, 360 dp width)
 - [ ] Demo flows 2 and 3 (§10) end to end with the laptop server
