@@ -47,16 +47,16 @@ class Overlays(private val service: AccessibilityService) {
     }
 
     /** The calm screen that covers Reels until the user leaves Instagram. */
-    fun showCalm(onMessages: () -> Unit, onLeaveInstagram: () -> Unit) {
+    fun showCalm(onMessages: () -> Unit, onLeaveInstagram: () -> Unit, appName: String = "Instagram") {
         if (blocker != null) return
         val view = column(topRounded = false).apply {
             gravity = Gravity.CENTER
             addView(label("Paza e activă", 24f, INK, bold = true, center = true))
             addView(
-                label("Reels sunt închise până ieși din Instagram.", 16f, INK_SOFT, topMargin = 8, center = true)
+                label("Reels sunt închise până ieși din $appName.", 16f, INK_SOFT, topMargin = 8, center = true)
             )
             addView(button("Du-mă la mesaje", Style.FILLED, onMessages), buttonParams(24))
-            addView(button("Ies din Instagram", Style.TEXT, onLeaveInstagram), buttonParams(8))
+            addView(button("Ies din $appName", Style.TEXT, onLeaveInstagram), buttonParams(8))
         }
         blocker = add(view, fullScreen = true)
     }
