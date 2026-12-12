@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CityView } from "@busola/engine";
+import { useDev } from "../dev/devStore";
+import { parseFriend, type FriendCity } from "./friendCity";
+import { addFriend, friendRows, friendsEnabled, removeFriend, saveMyCity } from "./supabase";
+import { TEST_FRIENDS } from "./testFriends";
+
+const NAME_KEY = "busola.name";
+const SYNC_MS = 60_000;
+
+const readName = () => {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+export type Friends = {
+  enabled: boolean;
+  status: "off" | "loading" | "ok" | "error";
+  name: string;
+  code: string | null;
+  friends: FriendCity[];
+  setName: (name: string) => void;
+  add: (code: string) => Promise<string>;
+  remove: (id: string) => Promise<void>;
+};
+
+/**
+ * Multiplayer: our city's numbers go to the server (at most once a minute, only after we picked a name),
+ * our friends' cities come back every minute. The city itself is always computed here; offline it just waits.
+ */
+export function useFriends(view: CityView, seed: string, streak: number): Friends {
+  const dev = useDev();
+  const [name, setNameState] = useState(readName);
+  const [code, setCode] = useState<string | null>(null);
+  const [rows, setRows] = useState<FriendCity[]>([]);
+  const [status, setStatus] = useState<Friends["status"]>(friendsEnabled ? "loading" : "off");
+
+  const refresh = useCallback(async () => {
+    if (!friendsEnabled) return;
+    try {
+      setRows((await friendRows()).flatMap((r) => parseFriend(r) ?? []));
+      setStatus("ok");
+    } catch {
+      setStatus("error");
+    }
+  }, []);
+
+  // Our numbers, sent when they change but not more than once a minute.
+  const mine = JSON.stringify({ name, seed, points: view.points, buildings_total: view.buildings_total, decisions_progress: view.decisions_progress, streak });
+  const lastSent = useRef({ at: 0, body: "" });
+  useEffect(() => {
+    if (!friendsEnabled || !name) return;
+    const send = async () => {
+      if (lastSent.current.body === mine) return;
+      lastSent.current = { at: Date.now(), body: mine };
+      try {
+        setCode((await saveMyCity(JSON.parse(mine))).friend_code);
+        setStatus("ok");
+      } catch {
+        lastSent.current.body = ""; // try again next time
+        setStatus("error");
+      }
+    };
+    const wait = Math.max(0, lastSent.current.at + SYNC_MS - Date.now());
+    const id = setTimeout(send, wait);
+    return () => clearTimeout(id);
+  }, [mine, name]);
+
+  useEffect(() => {
+    void refresh();
+    const id = setInterval(refresh, SYNC_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [refresh]);
+
+  const setName = useCallback((value: string) => {
+    const clean = value.trim().slice(0, 24);
+    try {
+      localStorage.setItem(NAME_KEY, clean);
+    } catch {
+      // kept for this visit only
+    }
+    setNameState(clean);
+  }, []);
+
+  const add = useCallback(
+    async (friendCode: string) => {
+      if (!/^[A-Z0-9]{6}$/i.test(friendCode.trim())) return "Codul are 6 litere sau cifre.";
+      if (code && friendCode.trim().toUpperCase() === code) return "Ăsta e codul tău 🙂";
+      try {
+        const added = await addFriend(friendCode);
+        await refresh();
+        return added ? `L-ai adăugat pe ${added}!` : "Nu există niciun oraș cu codul ăsta.";
+      } catch {
+        return "Nu merge internetul acum. Încearcă din nou.";
+      }
+    },
+    [code, refresh],
+  );
+
+  const remove = useCallback(
+    async (id: string) => {
+      await removeFriend(id).catch(() => undefined);
+      await refresh();
+    },
+    [refresh],
+  );
+
+  return { enabled: friendsEnabled, status, name, code, friends: [...rows, ...(dev.testFriends ? TEST_FRIENDS : [])], setName, add, remove };
+}

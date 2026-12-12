@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Building2, CalendarDays, Compass, Wrench } from "lucide-react";
+import { ArrowLeft, Building2, CalendarDays, Compass, Globe, Users, Wrench } from "lucide-react";
 import type { SlotView } from "@busola/engine";
 import { useSceneOverrides } from "../app/androidBridge";
 import { userFrom } from "../app/route";
@@ -10,6 +10,12 @@ import { pickLine } from "../domain/townMessages";
 import { useGuard } from "../hooks/useGuard";
 import { usePermissions, type Permissions } from "../hooks/usePermissions";
 import { useBusola } from "../state/useBusola";
+import { friendView } from "../friends/friendCity";
+import { FriendsTab } from "../friends/FriendsTab";
+import { useFriends } from "../friends/useFriends";
+import { HealthRing } from "../ui/HealthRing";
+import { card, soft } from "../ui/theme";
+import { buildingsText } from "../domain/viewModels";
 import { StartScreen } from "../ui/StartScreen";
 import { BuildingStory } from "../ui/BuildingStory";
 import { CityHud } from "../ui/CityHud";
@@ -18,7 +24,7 @@ import { GuideTab } from "../ui/GuideTab";
 import { TabBar, type TabItem } from "../ui/TabBar";
 import { TodayTab } from "../ui/TodayTab";
 
-type Tab = "city" | "today" | "guide" | "dev";
+type Tab = "city" | "today" | "friends" | "guide" | "dev";
 
 /** Testing only: set to false (and delete `dev/`) before the launch. */
 const SHOW_DEV = true;
@@ -26,6 +32,7 @@ const SHOW_DEV = true;
 const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
   { key: "today", label: "Azi", icon: CalendarDays },
+  { key: "friends", label: "Prieteni", icon: Users },
   { key: "guide", label: "Busola", icon: Compass },
   ...(SHOW_DEV ? [{ key: "dev" as const, label: "Dev", icon: Wrench }] : []),
 ];
@@ -34,7 +41,8 @@ const TABS: TabItem<Tab>[] = [
 export function MainPage() {
   const [tab, setTab] = useState<Tab>("city");
   const guard = useGuard(() => setTab("guide"));
-  const busola = useBusola(userFrom(location.search));
+  const userId = userFrom(location.search);
+  const busola = useBusola(userId);
   const dev = useDev();
   const overrides = useSceneOverrides();
   const [selected, setSelected] = useState<number | null>(null);
@@ -60,7 +68,8 @@ export function MainPage() {
     ruins: view.ruins,
   };
   const recent = useRef<string[]>([]);
-  const say = useCallback(() => (tab === "city" || tab === "dev" ? pickLine(mood.current, recent.current) : null), [tab]);
+  const focusRef = useRef<string | null>(null); // nobody talks while we look at friends
+  const say = useCallback(() => ((tab === "city" && !focusRef.current) || tab === "dev" ? pickLine(mood.current, recent.current) : null), [tab]);
   const [talkNow, setTalkNow] = useState(0);
   useEffect(() => {
     const onTalk = () => setTalkNow((n) => n + 1);
@@ -77,18 +86,61 @@ export function MainPage() {
     return () => window.removeEventListener("busola-start", onStart);
   }, []);
   const start = preview ?? (permissions && !startDone && !permissions.accessibility ? permissions : null);
+  // Multiplayer: friends' islands around ours; `focus` is what the camera frames.
+  const friends = useFriends(busola.view, userId, busola.today.streak);
+  const islands = useMemo(() => friends.friends.map((f) => ({ id: f.id, name: f.name, streak: f.streak, view: friendView(f) })), [friends.friends]);
+  const [focus, setFocus] = useState<string | null>(null);
+  const focused = islands.find((f) => f.id === focus);
+  focusRef.current = focus;
   const slot: SlotView | undefined = selected === null ? undefined : view.slots[selected];
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#FAF8F3] font-sans text-[#2C2C2C] select-none">
       <div className="absolute inset-0" aria-hidden={tab !== "city"}>
-        <CityScene view={view} scene={scene} construction={construction} say={say} talkNow={talkNow} onSelect={(s) => setSelected(s.index)} />
+        <CityScene
+          view={view}
+          scene={scene}
+          construction={construction}
+          say={say}
+          talkNow={talkNow}
+          onSelect={(s) => (setSelected(s.index), setFocus(null))}
+          friends={islands}
+          focus={focus}
+          onFriend={setFocus}
+          onInvite={() => setTab("friends")}
+        />
       </div>
 
       {tab === "city" && (
         <>
-          <CityHud busola={busola} speed={currentSpeed(dev)} night={nightAt(now) >= 1} showNext={!slot || slot.state === "empty"} />
+          <CityHud busola={busola} speed={currentSpeed(dev)} night={nightAt(now) >= 1} showNext={!focused && (!slot || slot.state === "empty")} />
           <EventToast event={busola.event} />
+          {islands.length > 0 && !focused && (
+            <button
+              type="button"
+              onClick={() => setFocus(focus === "world" ? null : "world")}
+              aria-label={focus === "world" ? "Înapoi la orașul meu" : "Vezi insulele prietenilor"}
+              className={`${card} absolute bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] left-4 z-10 flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold active:scale-95`}
+            >
+              {focus === "world" ? <ArrowLeft size={16} aria-hidden /> : <Globe size={16} aria-hidden className="text-[#0F6E56]" />}
+              {focus === "world" ? "Acasă" : "Prieteni"}
+            </button>
+          )}
+          {focused && (
+            <section aria-label={`Orașul lui ${focused.name}`} className={`${card} absolute inset-x-3 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-20 mx-auto flex max-w-md items-center gap-3 p-3`}>
+              <HealthRing health={focused.view.health} size={52} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-bold">Orașul lui {focused.name}</p>
+                <p className={`text-[13px] ${soft}`}>
+                  {buildingsText(focused.view)}
+                  {focused.streak > 0 && ` · ${focused.streak} ${focused.streak === 1 ? "zi bună" : "zile bune"} la rând`}
+                </p>
+              </div>
+              <button type="button" onClick={() => setFocus(null)} className="flex items-center gap-1 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56]">
+                <ArrowLeft size={16} aria-hidden /> Acasă
+              </button>
+            </section>
+          )}
           {slot && slot.state !== "empty" && (
             <BuildingStory slot={slot} story={busola.stories.get(slot.index)} now={now} onClose={() => setSelected(null)} />
           )}
@@ -99,6 +151,7 @@ export function MainPage() {
         <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
           <div className="mx-auto max-w-md">
             {tab === "today" && <TodayTab busola={busola} />}
+            {tab === "friends" && <FriendsTab friends={friends} onShow={(id) => (setFocus(id), setTab("city"))} />}
             {tab === "guide" && <GuideTab busola={busola} speed={currentSpeed(dev)} guard={guard} />}
             {tab === "dev" && <DevTab busola={busola} />}
           </div>
