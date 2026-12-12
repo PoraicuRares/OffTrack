@@ -1,0 +1,4 @@
+<resources>
+    <string name="tiktok_service_name">Reels Interceptor (TikTok)</string>
+    <string name="tiktok_service_description">Detects time spent in TikTok and asks if you are done.</string>
+</resources>
