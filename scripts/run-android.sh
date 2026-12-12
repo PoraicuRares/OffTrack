@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APK="$SCRIPTS_DIR/../apps/android/app/build/outputs/apk/debug/app-debug.apk"
-PACKAGE="com.example.testaccessibilitycurrentscreen"
+PACKAGE="com.watermelonwere.offtrack"
 
 "$SCRIPTS_DIR/build-android.sh"
 
