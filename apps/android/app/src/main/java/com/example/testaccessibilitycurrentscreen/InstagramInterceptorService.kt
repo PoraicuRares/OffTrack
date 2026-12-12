@@ -290,7 +290,7 @@ class InstagramInterceptorService : AccessibilityService() {
 
         private const val DECISION_LEAVE = "leave"
         private const val DECISION_CALM = "calm"
-        private const val INTERVENTION_AFTER_MS = 75_000L // ARCHITECTURE §7: drift after 75 s on Reels
+        private const val INTERVENTION_AFTER_MS = 20_000L // demo: ask after 20 s on Reels (ARCHITECTURE §7 says 75 s)
         private const val SNOOZE_MS = 10 * 60_000L
         private const val LEAVE_GRACE_MS = 2_000L
 
