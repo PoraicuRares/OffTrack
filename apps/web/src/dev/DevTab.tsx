@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { toggleDemo } from "./demo";
 import { TZ } from "@busola/engine";
 import { cityDayStart } from "../domain/cityDay";
 import type { Busola } from "../state/useBusola";
@@ -18,6 +19,7 @@ const jumpTo = (target: number, now: number) => setDev((s) => ({ ...s, clockOffs
  */
 export function DevTab({ busola }: { busola: Busola }) {
   const dev = useDev();
+  const [demo, setDemo] = useState<string | null>(null);
   const { now, view } = busola;
   // You scroll for `minutes` from now on: the clock moves on with you, so the visit comes after earlier taps.
   const addReels = (minutes: number) =>
@@ -38,6 +40,9 @@ export function DevTab({ busola }: { busola: Busola }) {
         <p className={`text-[14px] ${soft}`}>Doar pentru testare. Datele de aici se adaugă peste cele de pe telefon.</p>
       </header>
 
+      <Group title={demo ? `Demo: ${demo}` : "Demo pentru juriu: o săptămână în ~35 s (șterge datele de test)"}>
+        <Btn onClick={() => toggleDemo(setDemo)}>{demo ? "Oprește demo" : "▶ Pornește demo"}</Btn>
+      </Group>
       <Group title="Derulezi pe Reels (ceasul merge înainte)">
         <Btn tone="warn" onClick={() => addReels(1)}>+1 min</Btn>
         <Btn tone="warn" onClick={() => addReels(5)}>+5 min</Btn>

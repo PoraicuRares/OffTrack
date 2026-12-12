@@ -103,9 +103,14 @@ export function replay(userId: string, sessions: SessionSummary[], nowMs: number
   return morning(city, nowMs);
 }
 
+/** Buildings repaired at 05:00 after a good day (under [GOOD_DAY_SEC] of Reels, or a day with none)… */
+export const REPAIR_AFTER_GOOD_DAY = 2;
+/** …and after a heavier day. A city in ruins takes days to recover, not one night. */
+export const REPAIR_AFTER_BAD_DAY = 1;
+
 /**
- * The 05:00 repair: after a good day (under [GOOD_DAY_SEC] of Reels, or a day with none) every point is gone and
- * the city stands whole again; after a heavier day the points halve (the engine's own rollover).
+ * The 05:00 repair: every morning a few buildings stand up again (2 after a good day, 1 after a heavy one;
+ * days with no data at all count as good). Repair takes whole buildings' worth of points off.
  */
 function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
   const days = new DayBoundary(config);
@@ -117,10 +122,12 @@ function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
   return (city: City, at: number): City => {
     const state = city.toState();
     const last = state.last_rollover_day;
-    if (!last || last >= days.dayKey(at, config.tz)) return city.rollover(at, config.tz);
-    const good = days.boundariesCrossed(last, at, config.tz) > 1 || (reelsSec.get(last) ?? 0) < GOOD_DAY_SEC;
-    const next = city.rollover(at, config.tz);
-    return good ? City.fromState({ ...next.toState(), points: 0 }, config) : next;
+    const next = city.rollover(at, config.tz); // only for its day bookkeeping; the points are ours
+    if (!last || last >= days.dayKey(at, config.tz)) return next;
+    const crossed = days.boundariesCrossed(last, at, config.tz);
+    const lastDay = (reelsSec.get(last) ?? 0) < GOOD_DAY_SEC ? REPAIR_AFTER_GOOD_DAY : REPAIR_AFTER_BAD_DAY;
+    const repaired = lastDay + (crossed - 1) * REPAIR_AFTER_GOOD_DAY;
+    return City.fromState({ ...next.toState(), points: Math.max(0, state.points - repaired * config.pointsPerRuin) }, config);
   };
 }
 

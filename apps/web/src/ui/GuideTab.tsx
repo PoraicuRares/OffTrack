@@ -54,7 +54,7 @@ export function GuideTab({ busola, speed, guard }: { busola: Busola; speed: numb
         Pe lângă decizie, șterge {LEAVE_BONUS * MIN_PER_POINT_DAY} minute de Reels din socoteală (o treime de clădire).
       </Rule>
       <Rule icon={<Sunrise size={20} />} tone="good" title="La 05:00 orașul se repară">
-        După o zi bună (sub 15 minute de Reels) te trezești cu orașul întreg. După o zi grea se repară doar jumătate din stricăciuni.
+        În fiecare dimineață se ridică din ruine 2 clădiri după o zi bună (sub 15 minute de Reels) și doar 1 după o zi grea. Un oraș distrus își revine în câteva zile.
       </Rule>
       <Rule icon={<CloudFog size={20} />} tone="warn" title="Smog și flori">
         Cu cât e mai stricat orașul, cu atât e mai mult smog. Orașul sănătos și mare are flori, felinare, bănci și oameni pe străzi.
