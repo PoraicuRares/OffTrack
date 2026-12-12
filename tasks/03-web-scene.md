@@ -19,12 +19,14 @@ export function CityScene(props: { view: CityView; scene: SceneState; onToolClic
 Freeze these signatures in M1 (first PR) so `web-app` can code against them.
 
 ## M1 — Static city (first PR: signatures + something on screen)
-- [ ] `sceneState.ts`, `CityScene` with ortho isometric camera, `MapControls` (no rotation, zoom/pan limits), sun + hemisphere light
-- [ ] `layout/`: axial hex → world, seeded offset/rotation, unlocked rings from `buildings_total`, decor ring, road graph — unit tests
-- [ ] `geometry/`: shared palette + materials (`flatShading`), house per variant key (`house_coral`, `house_blue`,
+- [x] `sceneState.ts`, `CityScene` with ortho isometric camera, `MapControls` (no rotation, zoom/pan limits), sun + hemisphere light
+- [x] `layout/`: axial hex → world, seeded offset/rotation, unlocked rings from `buildings_total`, decor ring, road graph — unit tests
+- [x] `geometry/`: shared palette + materials (`flatShading`), house per variant key (`house_coral`, `house_blue`,
       `house_yellow`, `house_tall`, `market`, `windmill`, `tower`), rubble, scaffolding, trees, lamps, benches, flowers
-- [ ] `Terrain`: organic grass island + turquoise water; `BuildingSlot`: intact / ruin / empty
-- [ ] `debug/DebugPanel` (leva): sliders + mood + tools + buildings (drives a local fixture `CityView`); hidden with `?demo=0`
+- [x] `Terrain`: organic grass island + turquoise water; `BuildingSlot`: intact / ruin / empty
+- [x] `debug/DebugPanel` (leva): sliders + mood + tools + buildings (drives a local fixture `CityView`); hidden with `?demo=0`
+- Done by `lead` in `lead/city-m1` (also mounts `SceneSandbox` in `main.tsx` until `web-app` replaces it). Sandbox URL params: `?buildings=19&ruins=6&smog=50&traffic=…&demo=0`.
+- Island size = outermost *occupied* ring (not `buildings_total`), because the engine shuffles occupied slots over all 19. Smog so far = sky + fog only; the rest is M2.
 
 ## M2 — Reactions
 - [ ] `transitions/`: collapse (sink/shake 0.6 s + dust → rubble), scaffoldThenGrow (1.5 s scaffolding → scale 0→1 bounce); island grows smoothly on ring unlock
