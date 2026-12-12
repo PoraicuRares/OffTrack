@@ -34,6 +34,8 @@ class InstagramInterceptorService : AccessibilityService() {
     private var activeStart: Long? = null
     /** Uptime at which the first card of the visit is due; null once it came up. */
     private var askAt: Long? = null
+    /** "Mai stau 10 min" holds until then (uptime), even when the user leaves Reels and comes back. */
+    private var snoozedUntil = 0L
     private var lastNotifiedAt = 0L
     private var ignoreReelsUntil = 0L
     private val entry = ReelsEntryClassifier()
@@ -299,7 +301,7 @@ class InstagramInterceptorService : AccessibilityService() {
         if (System.currentTimeMillis() < ignoreReelsUntil) return
         val onFeed = entry.screen == Screen.FEED
         val delay = if (onFeed) FEED_INTERVENTION_AFTER_MS else INTERVENTION_AFTER_MS
-        val due = SystemClock.uptimeMillis() + delay
+        val due = maxOf(SystemClock.uptimeMillis() + delay, snoozedUntil)
         if (activeStart != null) {
             // From the feed into Reels: ask sooner.
             if (askAt?.let { due < it } == true) askLater(due)
@@ -391,7 +393,8 @@ class InstagramInterceptorService : AccessibilityService() {
     /** "Mai stau 10 min": ask once more later if the visit goes on. */
     private fun answerSnooze() {
         overlays.hideIntervention()
-        handler.postDelayed(askUser, SNOOZE_MS)
+        snoozedUntil = SystemClock.uptimeMillis() + SNOOZE_MS
+        askLater(snoozedUntil)
     }
 
     /** "Du-mă la mesaje": press Instagram's messages tab (the blocker goes away on the messages screens). */
