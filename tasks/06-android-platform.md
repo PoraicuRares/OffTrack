@@ -77,3 +77,5 @@
 - Differs from ARCHITECTURE §7 (for `lead`): after messages, all non-DM screens count.
 - Tried on a Pixel 7 emulator (Instagram 458): warning, 10 s card, calm cover on Reels and on a DM swipe.
   Seen once: the service stopped for about a minute on an emulator with no free swap; not explained.
+- Fixed notification DM → top-left Back → Home staying `unknown` / `RecyclerView`: visible `main_feed_action_bar` is now
+  a Feed fallback when no tab is recognised. Verified on the Galaxy S721B: warning and counting start without scrolling.

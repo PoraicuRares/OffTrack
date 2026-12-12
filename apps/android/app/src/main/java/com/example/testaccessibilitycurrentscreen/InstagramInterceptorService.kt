@@ -231,6 +231,8 @@ class InstagramInterceptorService : AccessibilityService() {
         if (tab != null) return Detected(TAB_SCREENS.getValue(tab), tab)
         // The viewer is gone, so the user went back to the conversation.
         if (inViewer) return Detected(Screen.DM_THREAD, null)
+        // After a notification, Home can expose only the feed header while the selected tab is unavailable.
+        if (visibleNodes(root, FEED_ACTION_BAR_ID).isNotEmpty()) return Detected(Screen.FEED, FEED_ACTION_BAR_ID)
         return null
     }
 
@@ -433,6 +435,7 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val REEL_VIEWER_ID = "$INSTAGRAM_PACKAGE:id/clips_viewer_view_pager"
         private const val REEL_AUTHOR_ID = "$INSTAGRAM_PACKAGE:id/clips_author_username"
         private const val DM_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/row_thread_composer_edittext"
+        private const val FEED_ACTION_BAR_ID = "$INSTAGRAM_PACKAGE:id/main_feed_action_bar"
 
         // Seen on Instagram 458: ig_direct, ig_direct_requests, ig_direct_video_chat.
         private const val DM_CHANNEL_PREFIX = "ig_direct"

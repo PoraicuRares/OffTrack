@@ -5,7 +5,7 @@ Recorded with `adb shell uiautomator dump` on a Galaxy S721B, Instagram **458.0.
 
 | Screen | Activity | Recognised by |
 |---|---|---|
-| Feed (bottom tabs) | `.activity.MainTabActivity` | `feed_tab` selected (`tab_icon` child has `selected`) |
+| Feed (bottom tabs) | `.activity.MainTabActivity` | `feed_tab` selected (`tab_icon` child has `selected`), or visible `main_feed_action_bar` when no tab is recognised |
 | DM list | `.activity.MainTabActivity` | `direct_tab` selected, `direct_inbox_action_bar` |
 | DM conversation | `com.instagram.modal.ModalActivity` | `row_thread_composer_edittext`, `direct_thread_header` |
 | Reels tab (dedicated) | `.activity.MainTabActivity` | `clips_tab` selected + `clips_viewer_view_pager` |
@@ -18,6 +18,8 @@ Notes:
 - The pager id is the only signal shared by all three reel screens, so the Service classifies by it, not by the
   activity name. A DM reel is told apart by the previous screen (`DM_THREAD`) or by a selected `direct_tab`.
 - Reels opened from a profile or from search show the same viewer and count like the feed ones.
+- Notification → DM → top-left Back can show Home with `main_feed_action_bar` visible but no selected tab. The fallback
+  recognises Feed immediately; verified on the Galaxy S721B with Instagram 458: warning and counting start without scrolling.
 
 ## Entry rules (`ReelsEntryClassifier`, pure Kotlin, `ReelsEntryClassifierTest`)
 
@@ -59,7 +61,7 @@ the full `com.instagram.android:id/...` (the banner shows only the last part).
 
 | Banner name | Proven by |
 |---|---|
-| `feed` | `feed_tab` selected |
+| `feed` | `feed_tab` selected, or `main_feed_action_bar` after returning from a notification DM |
 | `dm_list` | `direct_tab` selected |
 | `search` | `search_tab` selected |
 | `profile` | `profile_tab` selected |
