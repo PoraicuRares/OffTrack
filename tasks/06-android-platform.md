@@ -34,3 +34,7 @@
 - `TikTokInterceptorService.kt` is a second accessibility service with the same card, calm mode, 75 s / 10 min rules and the same stores as Instagram; the Instagram service is untouched. `Overlays.showCalm` got an optional app name.
 - Turn it on separately: Setări → Accesibilitate → "Reels Interceptor (TikTok)".
 - Shortcut: any TikTok screen counts as a short-video session (view ids are obfuscated). TikTok time is stored with the Reels sessions, so the city counts it together with Instagram. Not tried on a phone.
+
+## Notes (Facebook Reels, YouTube Shorts, branch `android-platform/fb-yt-shorts`)
+- `ShortVideoService.kt`: one base class and two services (`FacebookReelsService`, `YouTubeShortsService`) with the same card, calm mode, rules, notification and stores as Instagram/TikTok. Turn each on in Accessibility ("Reels Interceptor (Facebook)" / "(YouTube)").
+- These apps are general, so a visit starts only when the Reels/Shorts screen is recognised by view ids (heuristic, **not verified on a device**) and ends 1.5 s after it is gone. `adb logcat -s FacebookReels YouTubeShorts` prints the id that matched, to fix the lists.
