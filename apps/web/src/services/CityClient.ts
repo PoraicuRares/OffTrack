@@ -1,0 +1,15 @@
+import type { CityView, WsMessage } from "@busola/engine";
+
+export type DemoProfile = "doomscroll" | "recovery";
+export type DemoDecision = "drift20" | "leave" | "calm";
+export type Unsubscribe = () => void;
+
+/** Everything the UI needs from "the city source": a real server or an in-browser fake. */
+export interface CityClient {
+  getCity(userId: string): Promise<CityView>;
+  /** Pushes `city`, `event` and `demo_progress` messages (the current city first). */
+  subscribe(userId: string, onMessage: (message: WsMessage) => void): Unsubscribe;
+  simulate(userId: string, profile: DemoProfile, days: number, durationSec: number): Promise<void>;
+  decision(userId: string, kind: DemoDecision): Promise<CityView>;
+  reset(userId: string): Promise<CityView>;
+}
