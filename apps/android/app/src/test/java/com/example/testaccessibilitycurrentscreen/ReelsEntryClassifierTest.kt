@@ -171,7 +171,7 @@ class ReelsEntryClassifierTest {
     fun anotherAppForgetsTheMessages() {
         see(Screen.DM_THREAD)
         assertEquals(Verdict.NOT_COUNTED, see(Screen.OTHER_APP))
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.FEED))
+        assertEquals(Verdict.COUNT, see(Screen.FEED))
         assertEquals(Verdict.COUNT, see(Screen.REELS_TAB))
     }
 
@@ -180,15 +180,15 @@ class ReelsEntryClassifierTest {
         see(Screen.DM_THREAD)
         see(Screen.FEED)
         classifier.stopCounting()
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.FEED))
+        assertEquals(Verdict.NOT_COUNTED, see(Screen.PROFILE))
     }
 
     @Test
-    fun normalEntryCountsReelsOnly() {
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.FEED))
+    fun normalEntryCountsTheFeedAndReelsOnly() {
+        assertEquals(Verdict.COUNT, see(Screen.FEED))
         assertEquals(Verdict.COUNT, see(Screen.REELS_TAB))
         assertEquals(Verdict.NOT_COUNTED, see(Screen.OTHER_TAB))
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.FEED))
+        assertEquals(Verdict.NOT_COUNTED, see(Screen.PROFILE))
     }
 
     @Test
