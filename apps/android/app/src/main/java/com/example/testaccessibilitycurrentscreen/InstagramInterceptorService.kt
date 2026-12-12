@@ -24,13 +24,16 @@ import androidx.core.content.ContextCompat
  * Records how long the user stays in Instagram Reels. One continuous visit is one interval: the volume panel,
  * the notification shade, the keyboard and our own card open over it without splitting it ([VisitWindowRules]);
  * another app, leaving Reels, or a locked phone ends it.
- * After [INTERVENTION_AFTER_MS] in one visit it asks "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm"
- * opens the app to pick how long the guard ([GuardStore]) runs. What counts, and the warning on the way out of messages, is decided by
+ * After [INTERVENTION_AFTER_MS] in one visit ([FEED_INTERVENTION_AFTER_MS] while it is only the feed) it asks
+ * "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm" opens the app to pick how long the guard
+ * ([GuardStore]) runs. What counts, and the warning on the way out of messages, is decided by
  * [ReelsEntryClassifier].
  */
 class InstagramInterceptorService : AccessibilityService() {
 
     private var activeStart: Long? = null
+    /** Uptime at which the first card of the visit is due; null once it came up. */
+    private var askAt: Long? = null
     private var lastNotifiedAt = 0L
     private var ignoreReelsUntil = 0L
     private val entry = ReelsEntryClassifier()
@@ -53,6 +56,7 @@ class InstagramInterceptorService : AccessibilityService() {
     private val recheckUnknown = Runnable { onInstagramScreen() }
 
     private val askUser = Runnable {
+        askAt = null
         if (activeStart == null || guard.until(System.currentTimeMillis()) > 0 || overlays.interventionShowing) {
             return@Runnable
         }
@@ -292,12 +296,25 @@ class InstagramInterceptorService : AccessibilityService() {
 
     private fun enterReels(reason: String) {
         if (System.currentTimeMillis() < ignoreReelsUntil) return
-        if (activeStart != null) return
+        val onFeed = entry.screen == Screen.FEED
+        val delay = if (onFeed) FEED_INTERVENTION_AFTER_MS else INTERVENTION_AFTER_MS
+        val due = SystemClock.uptimeMillis() + delay
+        if (activeStart != null) {
+            // From the feed into Reels: ask sooner.
+            if (askAt?.let { due < it } == true) askLater(due)
+            return
+        }
         val now = System.currentTimeMillis()
         activeStart = now
         ReelsEventStore.start(this, now)
-        handler.postDelayed(askUser, INTERVENTION_AFTER_MS)
-        notifyReelsDetected(reason)
+        askLater(due)
+        if (!onFeed) notifyReelsDetected(reason)
+    }
+
+    private fun askLater(due: Long) {
+        handler.removeCallbacks(askUser)
+        askAt = due
+        handler.postAtTime(askUser, due)
     }
 
     private fun exitReels() {
@@ -339,6 +356,7 @@ class InstagramInterceptorService : AccessibilityService() {
     private fun closeSession() {
         if (activeStart == null) return
         activeStart = null
+        askAt = null
         ReelsEventStore.closeOpen(this, System.currentTimeMillis())
         Log.d(TAG, "Reels session closed")
     }
@@ -476,6 +494,7 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val DECISION_LEAVE = "leave"
         private const val GUARD_TICK_MS = 10_000L
         private const val INTERVENTION_AFTER_MS = 10_000L // demo: ask after 10 s on Reels (ARCHITECTURE §7 says 75 s)
+        private const val FEED_INTERVENTION_AFTER_MS = 30_000L // demo: the feed gets longer than Reels
         private const val SNOOZE_MS = 10 * 60_000L
         private const val LEAVE_AFTER_MS = 1_500L
         private const val LEAVE_GRACE_MS = 2_000L

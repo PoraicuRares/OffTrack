@@ -23,7 +23,8 @@ Notes:
 
 ## Entry rules (`ReelsEntryClassifier`, pure Kotlin, `ReelsEntryClassifierTest`)
 
-1. **Normal entry** (Reels tab, or a reel opened from the feed): counting starts at once; after 10 s (demo value)
+1. **Normal entry** (feed, Reels tab, or a reel opened from the feed): counting starts at once; after 10 s on Reels,
+   30 s while it is only the feed (demo values)
    "Ai terminat?" comes up once: **Gata, ies** / **Mod calm · Alege timpul** / **Mai stau 10 min**.
 2. **Coming from messages**: DM list, DM thread and a DM reel are not counted and show nothing. The first
    screen outside messages shows a 3 s warning and counting starts there, **feed, search and profile
@@ -50,7 +51,7 @@ posted, since taps are not reported), that is treated as coming from messages to
   so overlays were drawn late or never. Events are now merged into one check per burst (`CHECK_DELAY_MS`).
 
 `adb logcat -s InstagramInterceptor` prints one line per change
-(`previous -> new cameFromDm= calmOn= verdict=`) and when the warning and the calm cover are shown and hidden.
+(`previous -> new cameFromDm= guardOn= verdict=`) and when the warning and the guard blocker are shown and hidden.
 
 ## Debug banner: screen names and the id behind them
 
@@ -93,7 +94,7 @@ by anything that only draws on top of Instagram:
 | Window change from a background app (One UI's launcher sends these while Instagram is in front) | ignored |
 | Another app's window is active for > 1.5 s (`LEAVE_AFTER_MS`) | ends |
 | Home / leaving Instagram | ends |
-| Reels → feed, DM, profile, other Instagram tab | ends (after messages: only DM ends it, see Entry rules) |
+| Reels or feed → DM, search, profile, other Instagram tab | ends (after messages: only DM ends it, see Entry rules) |
 | Service restarted with a visit still open | that visit is closed with zero length |
 | Screen off / locked (`ACTION_SCREEN_OFF`) | ends |
 

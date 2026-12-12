@@ -9,7 +9,7 @@ enum class Verdict { NOT_COUNTED, COUNT, WARN_THEN_COUNT, COVER }
 
 /**
  * The entry rules, pure Kotlin:
- * - Reels tab and reels outside messages count at once.
+ * - The feed, the Reels tab and reels outside messages count at once.
  * - Messages are not counted, except a DM reel from the second one on (ARCHITECTURE §7).
  * - Stepping out of messages warns once, then everything counts until messages or another app.
  * - While the guard ("Paza") runs, everything but the DM list and DM threads is covered, DM reels too. Never warns.
@@ -73,7 +73,7 @@ class ReelsEntryClassifier {
                     Verdict.COVER
                 }
             leftDm -> Verdict.WARN_THEN_COUNT
-            reels || swiped || countingAfterDm -> Verdict.COUNT
+            reels || swiped || countingAfterDm || screen == Screen.FEED -> Verdict.COUNT
             else -> Verdict.NOT_COUNTED
         }
     }
