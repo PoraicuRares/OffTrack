@@ -1,0 +1,77 @@
+import { useMemo, useState } from "react";
+import { Building2, CalendarDays, Compass, Wrench } from "lucide-react";
+import type { SlotView } from "@busola/engine";
+import { useSceneOverrides } from "../app/androidBridge";
+import { userFrom } from "../app/route";
+import { DevTab } from "../dev/DevTab";
+import { currentSpeed, useDev } from "../dev/devStore";
+import { CityScene, sceneStateFrom } from "../scene";
+import { useBusola } from "../state/useBusola";
+import { BuildingStory } from "../ui/BuildingStory";
+import { CityHud } from "../ui/CityHud";
+import { EventToast } from "../ui/EventToast";
+import { GuideTab } from "../ui/GuideTab";
+import { TabBar, type TabItem } from "../ui/TabBar";
+import { TodayTab } from "../ui/TodayTab";
+
+type Tab = "city" | "today" | "guide" | "dev";
+
+/** Testing only: set to false (and delete `dev/`) before the launch. */
+const SHOW_DEV = true;
+
+const TABS: TabItem<Tab>[] = [
+  { key: "city", label: "Oraș", icon: Building2 },
+  { key: "today", label: "Azi", icon: CalendarDays },
+  { key: "guide", label: "Busola", icon: Compass },
+  ...(SHOW_DEV ? [{ key: "dev" as const, label: "Dev", icon: Wrench }] : []),
+];
+
+/** The app: the city always underneath, the other tabs as sheets over it. */
+export function MainPage() {
+  const busola = useBusola(userFrom(location.search));
+  const dev = useDev();
+  const overrides = useSceneOverrides();
+  const [tab, setTab] = useState<Tab>("city");
+  const [selected, setSelected] = useState<number | null>(null);
+  const { view, now, nextSlot } = busola;
+
+  const scene = useMemo(() => {
+    const derived = { ...sceneStateFrom(view, now), ...overrides };
+    return dev.sky === "auto" ? derived : { ...derived, night: dev.sky === "night" ? 1 : 0 };
+  }, [view, now, overrides, dev.sky]);
+  const construction = useMemo(
+    () => (nextSlot === null ? null : { index: nextSlot, progress: view.decisions_progress }),
+    [nextSlot, view.decisions_progress],
+  );
+  const slot: SlotView | undefined = selected === null ? undefined : view.slots[selected];
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-[#FAF8F3] font-sans text-[#2C2C2C] select-none">
+      <div className="absolute inset-0" aria-hidden={tab !== "city"}>
+        <CityScene view={view} scene={scene} construction={construction} onSelect={(s) => setSelected(s.index)} />
+      </div>
+
+      {tab === "city" && (
+        <>
+          <CityHud busola={busola} speed={currentSpeed(dev)} night={scene.night > 0.5} showNext={!slot || slot.state === "empty"} />
+          <EventToast event={busola.event} />
+          {slot && slot.state !== "empty" && (
+            <BuildingStory slot={slot} story={busola.stories.get(slot.index)} now={now} onClose={() => setSelected(null)} />
+          )}
+        </>
+      )}
+
+      {tab !== "city" && (
+        <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
+          <div className="mx-auto max-w-md">
+            {tab === "today" && <TodayTab busola={busola} />}
+            {tab === "guide" && <GuideTab busola={busola} speed={currentSpeed(dev)} />}
+            {tab === "dev" && <DevTab busola={busola} />}
+          </div>
+        </main>
+      )}
+
+      <TabBar tabs={TABS} active={tab} onChange={(t) => (setTab(t), setSelected(null))} />
+    </div>
+  );
+}

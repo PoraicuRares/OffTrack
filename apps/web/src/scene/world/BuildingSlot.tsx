@@ -33,7 +33,15 @@ function useChange(look: Look) {
 }
 
 /** One built slot: the building (or its ruin), facing its street, with its change animated. */
-export function BuildingSlot({ slot, reduced }: { slot: SlotView; reduced: boolean }): ReactElement | null {
+export function BuildingSlot({
+  slot,
+  reduced,
+  onSelect,
+}: {
+  slot: SlotView;
+  reduced: boolean;
+  onSelect?: (slot: SlotView) => void;
+}): ReactElement | null {
   const { seed, q, r, state, level, damage } = slot;
   const { play, done } = useChange({ state, level, damage });
   const look = play?.change === "collapse" ? play.from : { level, damage };
@@ -95,7 +103,17 @@ export function BuildingSlot({ slot, reduced }: { slot: SlotView; reduced: boole
 
   if (!merged) return null;
   return (
-    <group position={[place.x, 0.02, place.z]} rotation={[0, place.ry, 0]}>
+    <group
+      position={[place.x, 0.02, place.z]}
+      rotation={[0, place.ry, 0]}
+      onClick={
+        onSelect &&
+        ((e) => {
+          e.stopPropagation();
+          onSelect(slot);
+        })
+      }
+    >
       <group ref={body}>
         <mesh geometry={merged.geometry} material={CITY_MATERIALS} castShadow receiveShadow />
         {merged.anims.map((a, i) => (

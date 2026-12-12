@@ -48,7 +48,7 @@ Așa că nu măsurăm timpul, ci **intenția**.
 - Cod curat: arhitectură pe straturi, SOLID, teste pentru fiecare regulă, teste automate.
 
 ## 6. Demo (3 momente)
-1. „Derulează o lună de doomscroll”: în 15 secunde clădirile cad una câte una. „Recuperare”: apar schele, orașul se reface mai repede decât a căzut.
+1. Orașul tău: derularea din reflex crapă și dărâmă clădiri, cu smog; trei decizii bune ridică o schelă și o clădire nouă; noaptea costă dublu, iar la 05:00 orașul se repară.
 2. Telefon real: intrăm din mesaj → DM (nimic) → Reels → „Ai terminat?” → „Gata, ies” → pe proiector contorul crește spre o clădire nouă.
 3. Mod calm: Reels acoperite, „Du-mă la mesaje”.
 

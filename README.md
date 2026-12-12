@@ -20,6 +20,6 @@ npm run typecheck && npm test && npm run build
 | `apps/android` | Kotlin app (Accessibility + overlays) |
 
 ## Rulare pe scenă
-Nu există server: orașul rulează în aplicație (și în browser, pe laptop). Pentru proiector deschizi
-`http://localhost:5173/demo` după `npm run dev`; pentru telefon, `scripts/run-android.sh`.
+Nu există server: orașul rulează în aplicație (și în browser, pe laptop). Pe laptop: `npm run dev` în `apps/web`,
+apoi `http://localhost:5173` și tab-ul **Dev** (viteză ×10, Reels, decizii, ceas). Pe telefon: `scripts/run-android.sh`.
 Script complet și plan B: [`docs/DEMO.md`](docs/DEMO.md). Lucru în paralel (agenți): [`AGENTS.md`](AGENTS.md) §3 și [`tasks/`](tasks/README.md).

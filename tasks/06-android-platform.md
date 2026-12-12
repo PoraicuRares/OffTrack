@@ -32,11 +32,6 @@
 - Simplification: no entry-source / intent detection yet, so "drift" is simply **75 s in one Reels visit**. "Mai stau 10 min" asks once more after 10 minutes if the visit goes on.
 - To check on a phone: the card appears after 75 s; **Gata, ies** goes home and adds a decision; **Mod calm** covers Reels, **Du-mă la mesaje** opens the DM tab (the `direct_tab` id may differ between Instagram versions); leaving Instagram turns calm off; the city in the app shows the decisions after reopening it.
 
-## Notes (TikTok, branch `android-platform/tiktok`)
-- `TikTokInterceptorService.kt` is a second accessibility service with the same card, calm mode, 75 s / 10 min rules and the same stores as Instagram; the Instagram service is untouched. `Overlays.showCalm` got an optional app name.
-- Turn it on separately: Setări → Accesibilitate → "Reels Interceptor (TikTok)".
-- Shortcut: any TikTok screen counts as a short-video session (view ids are obfuscated). TikTok time is stored with the Reels sessions, so the city counts it together with Instagram. Not tried on a phone.
-
 ## Notes (reels from the feed and from DMs, branch `android-platform/reel-viewer`)
 - `Screen.REELS_VIEWER`: any `clips_viewer_view_pager` that is not a DM reel counts at once, like the Reels tab.
   Before, only the dedicated tab counted, so a reel tapped on the feed scrolled untracked.
@@ -56,9 +51,4 @@
   ends it). New log line `window left: <package>` for `adb logcat -s InstagramInterceptor`.
 - Tested on a Galaxy S721B, Instagram 458: volume keys, notification shade, lock and Home all behave; a 35 s scroll
   is one entry (48.2 s incl. the app being open). Details in `apps/android/docs/instagram-screens.md`.
-- Not changed: `TikTokInterceptorService` still has the old rule (its own copy); `ShortVideoService` already had a
-  1.5 s grace. Old fragmented sessions stay in the store.
-
-## Notes (Facebook Reels, YouTube Shorts, branch `android-platform/fb-yt-shorts`)
-- `ShortVideoService.kt`: one base class and two services (`FacebookReelsService`, `YouTubeShortsService`) with the same card, calm mode, rules, notification and stores as Instagram/TikTok. Turn each on in Accessibility ("Reels Interceptor (Facebook)" / "(YouTube)").
-- These apps are general, so a visit starts only when the Reels/Shorts screen is recognised by view ids (heuristic, **not verified on a device**) and ends 1.5 s after it is gone. `adb logcat -s FacebookReels YouTubeShorts` prints the id that matched, to fix the lists.
+- Old fragmented sessions stay in the store. (The TikTok / Facebook / YouTube services were removed: Instagram only.)

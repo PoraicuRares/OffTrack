@@ -1,9 +1,11 @@
-import { City, CityConfig, TZ, type SessionSummary } from "@busola/engine";
+import { City, CityConfig, CityViewFactory, TZ, type SessionSummary, type SlotState } from "@busola/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
-import { MIN_SESSION_SEC } from "../score/score";
 
 /** A decision made on the phone ("Ai terminat?" / "Mod calm"); `at` is epoch ms. */
 export type Decision = { at: number; kind: "leave" | "calm" };
+
+/** Visits shorter than this are a glance, not Reels time. */
+export const MIN_SESSION_SEC = 10;
 
 /** A forgotten, never-closed session must not count for days. */
 export const MAX_SESSION_SEC = 4 * 3600;
@@ -45,9 +47,9 @@ const base = (userId: string, id: string, at: number): SessionSummary => ({
 
 /**
  * One Reels visit as a session. Until the phone tells entry source and intent, all Reels time counts as
- * aimless (the same simplification as the score). Too short a visit is null.
+ * aimless. Too short a visit is null. `speed` > 1 is the demo mode: every second weighs that much more.
  */
-export function reelsSummary(userId: string, session: ReelsSession, nowMs: number): SessionSummary | null {
+export function reelsSummary(userId: string, session: ReelsSession, nowMs: number, speed = 1): SessionSummary | null {
   const end = session.end ?? nowMs;
   const seconds = Math.min((end - session.start) / 1000, MAX_SESSION_SEC);
   if (!Number.isFinite(seconds) || seconds < MIN_SESSION_SEC) return null;
@@ -56,8 +58,8 @@ export function reelsSummary(userId: string, session: ReelsSession, nowMs: numbe
     ...base(userId, `reels-${session.start}`, session.start),
     updated_at: stop,
     ended: session.end !== null,
-    aimless_sec: seconds,
-    night_aimless_sec: nightSeconds(session.start, stop),
+    aimless_sec: seconds * speed,
+    night_aimless_sec: nightSeconds(session.start, stop) * speed,
     drifted: true,
   };
 }
@@ -79,4 +81,69 @@ export function replay(userId: string, sessions: SessionSummary[], nowMs: number
     City.create(userId, config),
   );
   return city.rollover(nowMs, config.tz);
+}
+
+/** What last happened to a building, for its story card. */
+export type SlotStory =
+  | { kind: "built"; at: number; by: "leave" | "calm" }
+  | { kind: "fell"; at: number; reelsSec: number; night: boolean }
+  | { kind: "rebuilt"; at: number; by: "morning" | "decision" };
+
+type Change = { index: number; from: SlotState; to: SlotState };
+
+/**
+ * [replay], remembering for every slot the last time it was built, fell or was rebuilt and why.
+ * A slot with no story is one of the first buildings of the city.
+ */
+export function cityHistory(
+  userId: string,
+  sessions: SessionSummary[],
+  nowMs: number,
+  config = new CityConfig(),
+): { city: City; stories: Map<number, SlotStory> } {
+  const views = new CityViewFactory(config);
+  const stories = new Map<number, SlotStory>();
+  let city = City.create(userId, config);
+  let states: SlotState[] = views.create(city).slots.map((s) => s.state);
+  const step = (next: City, tell: (changes: Change[]) => void) => {
+    const after = views.create(next).slots.map((s) => s.state);
+    tell(after.flatMap((to, index) => (states[index] === to ? [] : [{ index, from: states[index]!, to }])));
+    [city, states] = [next, after];
+  };
+  const morning = (at: number) => (changes: Change[]) => {
+    for (const c of changes) if (c.from === "ruin" && c.to === "intact") stories.set(c.index, { kind: "rebuilt", at, by: "morning" });
+  };
+
+  for (const s of [...sessions].sort((a, b) => a.started_at - b.started_at)) {
+    step(city.rollover(s.started_at, config.tz), morning(s.started_at));
+    step(city.applySession(s), (changes) => {
+      // The newest buildings are the ruins: a new house next to a ruin takes the ruin's place in the order,
+      // so the ruin (and its story) moves to the new slot and the old ruin stands again.
+      const repaired = changes.filter((c) => c.from === "ruin" && c.to === "intact");
+      const moved = repaired.map((c) => stories.get(c.index));
+      for (const c of changes) {
+        if (c.from === "empty" && c.to === "ruin" && moved.length) {
+          const story = moved.shift();
+          if (story) stories.set(c.index, story);
+        } else if (c.from === "empty" && (s.response === "leave" || s.response === "calm")) {
+          stories.set(c.index, { kind: "built", at: s.started_at, by: s.response });
+        } else if (c.to === "ruin") {
+          stories.set(c.index, { kind: "fell", at: s.updated_at, reelsSec: s.aimless_sec, night: s.night_aimless_sec > 0 });
+        }
+      }
+      for (const c of repaired) stories.set(c.index, { kind: "rebuilt", at: s.started_at, by: "decision" });
+    });
+  }
+  step(city.rollover(nowMs, config.tz), morning(nowMs));
+  return { city, stories };
+}
+
+/** The slot the next building will take (where its scaffolding stands), or null when the city is full. */
+export function nextBuildSlot(city: City, config = new CityConfig()): number | null {
+  const state = city.toState();
+  if (state.buildings_total >= config.maxSlots) return null;
+  const views = new CityViewFactory(config);
+  const now = views.create(city).slots;
+  const grown = views.create(City.fromState({ ...state, buildings_total: state.buildings_total + 1 }, config)).slots;
+  return grown.find((s, i) => s.state !== "empty" && now[i]!.state === "empty")?.index ?? null;
 }

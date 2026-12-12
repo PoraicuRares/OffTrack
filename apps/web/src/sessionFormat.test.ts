@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { formatDuration } from "./sessionFormat";
+import { formatSession } from "./sessionFormat";
 
-test("formats session durations", () => {
-  expect(formatDuration(-500)).toBe("0s");
-  expect(formatDuration(0)).toBe("0s");
-  expect(formatDuration(65_000)).toBe("1m 5s");
-  expect(formatDuration(3_600_000)).toBe("1h 0m");
+const at = (h: number, min = 0) => Date.UTC(2026, 11, 12, h - 2, min); // Bucharest winter time
+
+test("formats a Reels visit in Romanian", () => {
+  expect(formatSession({ start: at(14, 2), end: at(14, 20) }, at(15))).toBe("azi la 14:02 · 18 min");
+  expect(formatSession({ start: at(14, 50), end: null }, at(15))).toBe("azi la 14:50 · acum");
 });

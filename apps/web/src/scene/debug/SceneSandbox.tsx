@@ -48,7 +48,7 @@ export function SceneSandbox(): ReactElement {
     beauty: { value: num("beauty", derived.beauty), min: 0, max: 100, step: 1 },
     mood: { value: (params.get("mood") ?? derived.mood) as Mood, options: [...MOODS] },
   });
-  const scene: SceneState = look.auto ? derived : { smog: look.smog, beauty: look.beauty, mood: look.mood };
+  const scene: SceneState = look.auto ? derived : { smog: look.smog, beauty: look.beauty, mood: look.mood, night: 0 };
   return (
     <div style={{ position: "fixed", inset: 0 }}>
       <Leva hidden={params.get("demo") === "0"} collapsed={window.innerWidth < 600} />
