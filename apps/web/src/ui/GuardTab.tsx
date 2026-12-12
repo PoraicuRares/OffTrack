@@ -1,10 +1,10 @@
-import { HelpCircle, Shield, Smartphone } from "lucide-react";
+import { Shield, Smartphone } from "lucide-react";
 import type { Guard } from "../hooks/useGuard";
 import { GuardCard } from "./GuardCard";
 import { card, panelTitle, soft } from "./theme";
 
-/** "Paza": the guard alone, whether the phone is connected, and the way to the rules. */
-export function GuardTab({ guard, onPhone, onRules }: { guard: Guard; onPhone: boolean; onRules: () => void }) {
+/** "Paza": the guard alone and whether the phone is connected. */
+export function GuardTab({ guard, onPhone }: { guard: Guard; onPhone: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <header>
@@ -24,15 +24,7 @@ export function GuardTab({ guard, onPhone, onRules }: { guard: Guard; onPhone: b
         <p className="text-[14px] font-semibold text-[#2C2C2C]">{onPhone ? "Telefonul e conectat" : "Deschis în browser: fără date de pe telefon"}</p>
       </section>
 
-      <RulesButton onClick={onRules} />
     </div>
   );
 }
 
-/** One way to the rules from any sheet. */
-export const RulesButton = ({ onClick }: { onClick: () => void }) => (
-  <button type="button" onClick={onClick} className={`${card} flex min-h-12 items-center gap-3 p-4 text-left`}>
-    <HelpCircle size={22} aria-hidden className="text-[#1D9E75]" />
-    <span className="text-[15px] font-bold text-[#2C2C2C]">Cum funcționează orașul?</span>
-  </button>
-);

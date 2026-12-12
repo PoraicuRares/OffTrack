@@ -162,7 +162,7 @@ export function MainPage() {
           <div className="mx-auto max-w-md">
             {tab === "today" && <TodayTab busola={busola} onRules={() => setRules(true)} />}
             {tab === "friends" && <FriendsTab friends={friends} onShow={(id) => (setFocus(id), setTab("city"))} />}
-            {tab === "guard" && <GuardTab guard={guard} onPhone={busola.onPhone} onRules={() => setRules(true)} />}
+            {tab === "guard" && <GuardTab guard={guard} onPhone={busola.onPhone} />}
             {tab === "dev" && <DevTab busola={busola} guard={guard} />}
           </div>
         </main>
