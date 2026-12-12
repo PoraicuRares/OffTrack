@@ -1,0 +1,644 @@
+# Busola — MVP Architecture (build spec for AI agents)
+
+> Hermes Hackathon 2026 · theme "Digital wellbeing".
+> Pitch: **"Orașul tău se strică doar când telefonul te fură de la ce voiai să faci."**
+> UI language: **Romanian**. Code, comments, commit messages: English.
+
+This document is the single source of truth. Build exactly this. Anything not described here is out of scope
+for the MVP. If something is ambiguous, choose the simplest option that keeps the demo working and leave a
+`// TODO(post-mvp):` comment.
+
+---
+
+## 1. Product in one minute
+
+**Busola** (Android) notices *how* you opened **Instagram** (from a message notification, from a link, or
+from reflex) and *where* you end up (DMs vs Reels/Explore). If you drift away from what you came for, it asks
+once: **"Ai terminat?"** with 3 buttons: **Gata, ies** / **Mai stau 10 min** / **Mod calm**.
+**Mod calm** covers Reels and Explore until you leave the app.
+
+**Scope: Instagram only** (Android app `com.instagram.android`). Other apps are roadmap.
+
+**Orașul** (web, 3D, also shown inside the app) is a small low-poly hex city:
+- drifting (aimless time) earns **points**; every 10 points knocks one building into **ruins**;
+- every morning points are **halved** and ruined buildings get **rebuilt** (scaffolding → building);
+- every **3 good decisions** ("Gata, ies" or "Mod calm") build a **new building** on an empty hex.
+
+Normal, on-purpose use never changes the city. Only drifting does.
+
+---
+
+## 2. System overview
+
+```
+┌──────────── Android phone (Kotlin) ────────────┐        ┌──────── Laptop / cloud ────────┐
+│ NotificationListener → entry source             │        │ apps/server (Express + ws, TS) │
+│ AccessibilityService → current app + screen     │  HTTP  │  ├─ REST /api/*                │
+│ SessionTracker (pure Kotlin) → drift, aimless   │ ─────▶ │  ├─ WebSocket /ws              │
+│ Overlay "Ai terminat?" + Calm blocker           │        │  ├─ uses packages/engine       │
+│ ApiClient → POST /api/sessions (summaries only) │        │  ├─ JSON file storage          │
+│ MainActivity: WebView(city) · Azi · Setări      │ ◀───── │  └─ serves apps/web build at / │
+└─────────────────────────────────────────────────┘  HTML  └───────────────┬────────────────┘
+                                                                           │ WS city updates
+                                              ┌────────────────────────────▼───────────────┐
+                                              │ apps/web (Vite + React + React Three Fiber)│
+                                              │ / = the city · /demo = stage control panel │
+                                              └────────────────────────────────────────────┘
+```
+
+**Privacy by design (say it in the pitch, keep it true in code):** raw screen events never leave the phone.
+The phone sends only one summary per session (app, entry source, seconds on purpose / aimless, button pressed).
+Notification text is never read beyond what is needed locally and never sent.
+
+---
+
+## 3. Repository layout (pnpm workspaces)
+
+```
+busola/
+├─ package.json              # workspaces: apps/server, apps/web, packages/engine
+├─ pnpm-workspace.yaml
+├─ ARCHITECTURE.md           # this file
+├─ AGENTS.md / CLAUDE.md     # rules for AI agents + multi-agent workflow
+├─ tasks/                    # one task file per parallel agent lane (see AGENTS.md §3)
+├─ docs/PITCH.md             # product pitch (Romanian)
+├─ packages/engine/          # PURE TypeScript: types, city rules, simulator. No I/O, no Express, no React.
+│  ├─ src/types.ts
+│  ├─ src/constants.ts
+│  ├─ src/city.ts
+│  ├─ src/slots.ts
+│  ├─ src/simulator.ts
+│  ├─ src/index.ts
+│  └─ test/*.test.ts         # vitest
+├─ apps/server/              # Express + ws + zod, JSON storage
+│  ├─ src/index.ts
+│  ├─ src/routes.ts
+│  ├─ src/ws.ts
+│  ├─ src/store.ts
+│  ├─ src/demo.ts
+│  ├─ src/schemas.ts         # zod schemas mirroring engine types
+│  └─ test/*.test.ts         # vitest + supertest
+├─ apps/web/                 # Vite + React + TS + @react-three/fiber + drei
+│  ├─ public/models/kaykit/  # copied glTF assets (see §8)
+│  └─ src/...
+├─ apps/android/             # Android Studio project, package ro.hermes.busola
+├─ data/                     # runtime db.json (git-ignored)
+└─ .github/workflows/ci.yml  # pnpm i → typecheck → test → build (engine, server, web)
+```
+
+Root scripts:
+```
+pnpm dev        # server on :3000 (+ web dev server on :5173 with proxy to :3000)
+pnpm build      # web → apps/web/dist (server serves it). Engine is consumed as TS source; server runs via tsx
+pnpm test       # vitest in engine + server
+pnpm lint       # eslint + prettier --check
+pnpm typecheck
+```
+
+---
+
+## 4. Shared contracts (`packages/engine/src/types.ts`)
+
+Field names are identical in TypeScript, zod schemas and the Kotlin JSON. **snake_case** on the wire.
+
+```ts
+export type AppId = "instagram";            // MVP: Instagram only
+export type EntrySource = "notification" | "link" | "launcher";
+export type Intent = "message" | "link" | "none";
+export type Response = "leave" | "snooze10" | "calm" | null;
+
+/** Sent by the phone. Upserted by session_id: the phone re-sends the running totals
+ *  every 30 s while the session is drifted, and once more at the end. */
+export interface SessionSummary {
+  session_id: string;          // uuid generated on the phone
+  user_id: string;
+  app: AppId;
+  started_at: number;          // unix ms
+  updated_at: number;          // unix ms
+  ended: boolean;
+  entry_source: EntrySource;
+  intent: Intent;
+  on_purpose_sec: number;
+  aimless_sec: number;         // total aimless seconds (day + night)
+  night_aimless_sec: number;   // part of aimless_sec that happened 23:00–05:00 local
+  drifted: boolean;
+  response: Response;          // button pressed on "Ai terminat?" (null if none / not shown)
+}
+
+export interface CityState {
+  user_id: string;
+  points: number;              // 0 .. buildings_total * POINTS_PER_RUIN
+  buildings_total: number;     // START_BUILDINGS .. MAX_SLOTS, never decreases
+  decisions_progress: number;  // 0 .. DECISIONS_PER_BUILDING - 1
+  last_rollover_day: string;   // "YYYY-MM-DD" (Europe/Bucharest, day starts at 05:00)
+  applied: Record<string, { points: number; decision_counted: boolean }>; // per session_id, for idempotent upserts
+}
+
+export type SlotState = "empty" | "intact" | "ruin";
+
+export interface SlotView {
+  index: number;               // 0 .. MAX_SLOTS - 1
+  q: number; r: number;        // axial hex coordinates
+  state: SlotState;
+  model: string;               // building model key for intact state, e.g. "building_home_A_blue"
+}
+
+/** What the web renders. Derived from CityState, never stored. */
+export interface CityView {
+  user_id: string;
+  points: number;
+  buildings_total: number;
+  ruins: number;
+  decisions_progress: number;  // show as "Clădirea următoare: {n}/3 decizii"
+  health: number;              // 0..100 = round(100 * (1 - ruins / buildings_total))
+  slots: SlotView[];
+}
+
+export type WsMessage =
+  | { type: "city"; data: CityView }
+  | { type: "event"; data: { kind: "ruin" | "rebuilt" | "built" | "drift" | "leave" | "calm"; text: string } }
+  | { type: "demo_progress"; data: { day: number; days: number; profile: string } };
+```
+
+---
+
+## 5. City rules (`packages/engine/src/constants.ts` + `city.ts`)
+
+```ts
+export const START_BUILDINGS = 6;
+export const MAX_SLOTS = 19;                 // center hex + 2 rings
+export const MIN_PER_POINT_DAY = 2;          // 2 aimless minutes = 1 point
+export const MIN_PER_POINT_NIGHT = 1;        // 23:00–05:00: 1 aimless minute = 1 point
+export const LEAVE_BONUS = 5;                // "Gata, ies" removes 5 points
+export const POINTS_PER_RUIN = 10;
+export const DECISIONS_PER_BUILDING = 3;
+export const DAY_START_HOUR = 5;             // rollover at 05:00 Europe/Bucharest
+export const TZ = "Europe/Bucharest";
+```
+
+Rules (fully unit-tested; implemented by the classes in §14, e.g. `City`, `PointsPolicy`, `SlotPlanner`):
+
+1. `newCity(user_id): CityState` → points 0, buildings_total 6, progress 0.
+2. `sessionPoints(s): number` = `floor(dayAimlessMin / 2) + floor(nightAimlessMin / 1)` where
+   `dayAimlessMin = (aimless_sec - night_aimless_sec) / 60`, `nightAimlessMin = night_aimless_sec / 60`.
+3. `applySession(city, s): CityState` — **idempotent upsert**:
+   - `delta = sessionPoints(s) - (city.applied[s.session_id]?.points ?? 0)`; `points += delta`.
+   - If `s.response === "leave"` and the decision was not yet counted: `points -= LEAVE_BONUS`.
+   - If `s.response` is `"leave"` or `"calm"` and not yet counted: `decisions_progress += 1`; when it reaches 3 →
+     `decisions_progress = 0`, `buildings_total = min(MAX_SLOTS, buildings_total + 1)`. Mark `decision_counted`.
+   - `"snooze10"` changes nothing. On-purpose time changes nothing.
+   - Clamp `points` to `[0, buildings_total * POINTS_PER_RUIN]`.
+   - Note: "Mod calm" stops aimless time on the phone (Reels are covered), so the server needs no extra logic.
+4. `rollover(city, now): CityState` — for every day boundary (05:00 local) crossed since `last_rollover_day`:
+   `points = floor(points / 2)`. Called lazily on every read/write and by the demo simulator.
+5. `ruins(city) = min(buildings_total, floor(points / POINTS_PER_RUIN))`.
+6. `toView(city): CityView` (in `slots.ts`):
+   - Slot coordinates: index 0 = (0,0), then ring 1 (6 hexes), then ring 2 (12 hexes), standard axial order.
+   - Occupied slots = first `buildings_total` indices in a **fixed shuffled order** seeded by `user_id`
+     (deterministic PRNG, e.g. mulberry32 of a string hash), so the city looks organic but stable.
+   - Ruined slots = the **most recently built** `ruins` occupied slots (so ruins appear at the edges first).
+   - Model per slot: deterministic pick from the model list in §8 using the same seed.
+
+Tests (vitest) must cover: idempotent re-send of the same summary, leave bonus counted once, 3 decisions → new
+building, points clamp, rollover halves once per day, `toView` deterministic for the same user, and the scenario
+"2 h aimless day 1 → 60 pts (6 ruins of 6), next morning 30 pts (3 ruins)".
+
+### Simulator (`simulator.ts`)
+`simulate(profile, days, seed): Array<{ day: number; sessions: SessionSummary[] }>` with profiles:
+- `doomscroll`: 8–12 sessions/day, 70 % from launcher, most drift, 60–150 aimless min/day, some at night,
+  responses mostly `snooze10`, rarely `leave`.
+- `recovery`: 6–8 sessions/day, mostly from notifications, rare drift, responses mostly `leave` / `calm`.
+Deterministic for a given seed.
+
+---
+
+## 6. Server (`apps/server`)
+
+Express + `ws` + zod. Thin adapter: **no city math here**, only calls into `@busola/engine`.
+
+| Method | Path | Body / query | Returns |
+|---|---|---|---|
+| GET | `/api/health` | – | `{ ok: true }` |
+| POST | `/api/users` | `{ display_name }` | `{ user_id }` (short id, e.g. 8 chars) |
+| GET | `/api/users/:id/city` | – | `CityView` |
+| GET | `/api/users/:id/sessions` | `?day=YYYY-MM-DD` | `SessionSummary[]` |
+| POST | `/api/sessions` | `SessionSummary` | `CityView` |
+| POST | `/api/demo/simulate` | `{ user_id, profile, days = 30, duration_sec = 15 }` | `{ started: true }` |
+| POST | `/api/demo/decision` | `{ user_id, kind: "drift20" \| "leave" \| "calm" }` | `CityView` |
+| POST | `/api/demo/reset` | `{ user_id }` | `CityView` |
+| WS | `/ws?user_id=…` | – | `WsMessage` stream |
+
+Behaviour:
+- `POST /api/sessions`: validate with zod → `rollover` → `applySession` → save → broadcast `city`
+  (+ an `event` when ruins/buildings changed, with a Romanian text, e.g. "O clădire s-a prăbușit" /
+  "Clădire nouă în oraș!" / "Orașul se reconstruiește").
+- `/api/demo/simulate`: background task replaying the simulator day by day over `duration_sec`, calling
+  `applySession` and `rollover` between days, broadcasting `city` + `demo_progress`. A new simulate or reset
+  cancels the running one. Demo runs on the given user (use a dedicated `demo` user on stage).
+- `/api/demo/decision`: stage buttons that work even if the phone fails. `drift20` = synthetic session with
+  20 aimless minutes; `leave` / `calm` = synthetic session with that response.
+- WS: broadcast throttled to max 4 messages/s per client; send current `city` on connect.
+- Storage: `data/db.json` `{ users, cities, sessions }`, loaded on start, written debounced (500 ms).
+- Seed on start: user `demo` ("Demo") if missing.
+- CORS open. Listen on `0.0.0.0:${PORT ?? 3000}`. Serve `apps/web/dist` at `/` with SPA fallback.
+
+---
+
+## 7. Android app (`apps/android`, Kotlin)
+
+Kotlin, minSdk 26, targetSdk 35, Jetpack Compose for the app screens, OkHttp + kotlinx.serialization.
+Package `ro.hermes.busola`. Target package: **`com.instagram.android` only**.
+
+### Components
+1. **`BusolaNotificationListener`** (NotificationListenerService)
+   - Keeps `lastClick = (packageName, timeMs)` when a target-app notification is removed with `REASON_CLICK`.
+   - Reads nothing else. Sends nothing.
+2. **`BusolaAccessibilityService`**
+   - Config: `typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled`, `canRetrieveWindowContent`,
+     `flagReportViewIds`, packageNames = null (all apps, needed to see foreground changes and the previous app), but only
+     `com.instagram.android` windows are classified (to see foreground changes).
+   - Tracks foreground package; calls `ScreenRules.detect(root, pkg)` → `"dm" | "feed" | "reels" | "explore" |
+     "search" | "profile" | "post" | "other"`; debounce 1 s; forwards to `SessionTracker`.
+3. **`ScreenRules.kt`** — the ONLY place with UI heuristics (selected bottom tab content-description, view ids,
+   visible texts). Must be easy to patch after an app update. Unknown → `"other"`.
+   Discover signatures with the in-app Debug screen and `adb shell uiautomator dump`.
+4. **`SessionTracker.kt`** — pure Kotlin, unit-tested, no Android imports:
+   - Session starts when a target app comes to foreground; ends when it is not foreground for 30 s.
+   - Entry source: `notification` if `lastClick` for this package < 3 s ago; `link` if the previous foreground
+     app was another non-launcher app; else `launcher`.
+   - Intent: notification → `message`; link → `link`; launcher → `none`.
+   - Allowed screens: `message` → {dm, other}; `link` → {post, profile, dm, other}; `none` → {feed, dm, profile,
+     search, post, other}.
+   - **Drift**: for `message`/`link`: > 75 s continuously on a non-allowed screen. For `none`: > 180 s
+     continuously on reels/explore. A reel opened from a DM is allowed until the user swipes to a second one.
+   - After drift, all time on non-allowed screens counts as `aimless_sec`; split night part (23:00–05:00).
+   - On drift: request the intervention overlay **once per session**.
+   - While Calm mode is on: aimless time stops counting (reels are covered).
+   - Emits `SessionSummary` snapshots: every 30 s while drifted, and at session end.
+5. **`InterventionOverlay`** (`TYPE_ACCESSIBILITY_OVERLAY`, bottom card):
+   title "Ai terminat?", body "Încă {n} min și o clădire din orașul tău se prăbușește." (n = minutes until the
+   next ruin given current points, from the last `CityView`), buttons **Gata, ies** (→ `response = leave`,
+   then `GLOBAL_ACTION_HOME`), **Mai stau 10 min** (`snooze10`, dismiss), **Mod calm** (`calm`, enable blocker).
+6. **`CalmBlocker`** (`TYPE_ACCESSIBILITY_OVERLAY`, full screen over Reels/Explore while calm is on):
+   text "Paza: Reels sunt închise până ieși din Instagram", button **Du-mă la mesaje** (click the DM/Home tab
+   node via `ACTION_CLICK`; fallback `GLOBAL_ACTION_BACK`). Calm turns off when the session ends.
+7. **`ApiClient`**: OkHttp, base URL from settings, `POST /api/sessions`, offline queue (retry every 10 s),
+   keeps the last `CityView` for the overlay text.
+8. **`MainActivity`** (Compose, bottom navigation):
+   - **Orașul**: WebView → `{serverUrl}/?user={user_id}` (JS + DOM storage on).
+   - **Azi**: today's sessions from `/api/users/:id/sessions` — e.g. "14:02 · Instagram · din mesaj · pe scop ✓",
+     "22:40 · Instagram · din reflex · 35 min fără scop" — plus "Clădirea următoare: 2/3 decizii".
+   - **Setări**: server URL, display name (creates user via `POST /api/users`), permission buttons
+     (Accessibility settings, Notification access, "Permite setările restricționate" hint), and a **Debug** card
+     showing live: foreground app, detected screen, intent, drifted, aimless seconds.
+   - First launch: one onboarding screen explaining in plain Romanian what is collected (app + screen type + time,
+     never content) and the 2 permissions.
+
+---
+
+## 8. Web (`apps/web`)
+
+Vite + React + TypeScript + `three` + `@react-three/fiber` + `@react-three/drei` (+ Tailwind for the HUD).
+Mobile-first (390 px portrait inside the WebView) and projector-friendly.
+
+### Assets — KayKit Medieval Hexagon Pack (CC0)
+Source: https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0 →
+`addons/kaykit_medieval_hexagon_pack/Assets/gltf/`. Copy into `apps/web/public/models/kaykit/` **with their
+`.bin` files and the shared texture `hexagons_medieval.png`** (glTF references them by relative path).
+Needed:
+- tiles: `tiles/base/hex_grass.gltf`, `tiles/base/hex_water.gltf`
+- intact buildings (pick per slot): `buildings/{blue,red,yellow,green}/building_home_A_*.gltf`,
+  `building_home_B_*`, `building_market_*`, `building_church_*`, `building_windmill_*`, `building_well_*`,
+  `building_tower_A_*`
+- states: `buildings/neutral/building_destroyed.gltf` (ruin), `buildings/neutral/building_scaffolding.gltf`
+- decoration: `decoration/nature/trees_A_small.gltf`, `trees_B_medium.gltf`, `cloud_small.gltf`
+Add `public/models/kaykit/LICENSE.txt` noting CC0 + source URL.
+
+### Scene
+- Hex island: 19 grass tiles (axial → world: pointy-top, size from the tile model bounds), ring of water tiles
+  around it, a few trees on empty edges.
+- Each slot renders by `SlotView.state`: `intact` → its building model; `ruin` → `building_destroyed`;
+  `empty` → a subtle "+" marker (thin ring mesh) on the grass.
+- **Transitions** (key by slot index, compare with previous view):
+  - intact → ruin: building sinks/shakes 0.6 s, swap to ruin with a small dust puff (scaled spheres fading).
+  - ruin → intact (rebuilt) and empty → intact (built): show `building_scaffolding` for 1.5 s, then pop-in the
+    building (scale 0 → 1, spring).
+- Camera: fixed isometric-ish angle (like a cozy city builder), `OrbitControls` with limited polar angle and
+  zoom, soft directional light + ambient, one shadow-casting light. Keep it light for a phone WebView
+  (use `useGLTF.preload`, clone instances, no post-processing).
+
+### Pages
+- `/` (`?user=` param, default `demo`): canvas full screen + HUD:
+  top: "Sănătatea orașului {health}" and "{buildings_total - ruins}/{buildings_total} clădiri";
+  bottom: "Clădirea următoare: {decisions_progress}/3 decizii"; toast for `event` messages.
+- `/demo`: stage control panel (big buttons, projector-friendly) next to/below the city:
+  **Derulează o lună de doomscroll** (`simulate doomscroll 30 days 15 s`), **Recuperare** (`simulate recovery
+  7 days 8 s`), **+20 min fără scop**, **Gata, ies**, **Mod calm**, **Reset**; shows `demo_progress`.
+- Data: WebSocket `/ws?user_id=…` (auto-reconnect) + initial `GET /api/users/:id/city`.
+- **Mock mode** (`VITE_MOCK=1` or server unreachable): a local fake using `@busola/engine` in the browser, so the
+  city can be built and demoed without the server.
+
+---
+
+## 9. Build order (each phase must end green and demoable)
+
+> Parallel mode: phase 1 is done on `main`. Phases 2–5 run in parallel lanes (`tasks/0*-*.md`), each lane
+> following its own phase order; dependencies between lanes are listed in each task file.
+
+1. **Scaffold**: pnpm workspaces, tsconfig base, vitest, CI workflow, root scripts. ✅ `pnpm typecheck && pnpm test`.
+2. **Engine**: types, constants, `city.ts`, `slots.ts`, `simulator.ts` + tests from §5. ✅ all tests pass.
+3. **Web city in mock mode**: scene, slots, transitions, HUD, `/demo` buttons wired to the mock.
+   ✅ "Derulează o lună" visibly ruins buildings; "Recuperare" rebuilds with scaffolding; 3× "Gata, ies" builds one.
+4. **Server**: routes, zod, store, WS, demo endpoints, serves web build. ✅ supertest: post session → city
+   changes; simulate emits ≥ 10 `city` messages; web connected to real server works.
+5. **Android**: Debug screen → NotificationListener → AccessibilityService + ScreenRules → SessionTracker
+   (+ JVM unit tests) → ApiClient → InterventionOverlay → CalmBlocker → MainActivity tabs.
+   ✅ Real phone: open Instagram from a DM notification, go to Reels > 75 s → "Ai terminat?" appears;
+   "Mod calm" covers Reels; the city on the laptop updates.
+6. **Polish**: README with screenshots and run instructions, demo script, 60-second backup video.
+
+## 10. Acceptance — the 3 demo flows
+1. **Simulated month**: on `/demo`, "Derulează o lună de doomscroll" → within 15 s buildings collapse one by one;
+   "Recuperare" → scaffolding appears and the city is rebuilt faster than it fell.
+2. **Real phone**: notification → DM (no change) → Reels → after 75 s "Ai terminat?" → "Gata, ies" → on the
+   projector the progress shows 1/3; staying aimless instead makes a building collapse live.
+3. **Calm mode**: "Mod calm" → Reels covered by the Paza screen → "Du-mă la mesaje" goes to DMs.
+
+## 11. Out of scope for the MVP (roadmap slide only)
+Other apps (YouTube Shorts, TikTok), friends / shared districts, Poșta (notification batching), Primarul (mayor messages), focus sessions, prediction,
+fog/night lighting, iOS, accounts/passwords, any LLM, reading content.
+
+## 12. Rules for agents
+- Do not change constants, types or rules without updating this file in the same commit.
+- No business logic in `apps/server` routes or in Android UI code: city rules live in `packages/engine`,
+  drift rules live in the Android `domain` layer.
+- Keep `main` demoable; run `pnpm typecheck && pnpm lint && pnpm test && pnpm build` before every merge.
+- Never commit real usage data (`data/` is git-ignored).
+- Working mode: **Ponytail (full)**, see `AGENTS.md`. The structure required here is never cut; Ponytail only stops extras.
+- Follow §13 (engineering standards) and §14 (module design). §15 (behaviour specs) are the tests to write first. Every screen and message must follow §16 (UI/UX).
+
+---
+
+## 13. Engineering standards (mandatory)
+
+### Principles
+- **SOLID.** One responsibility per class; depend on interfaces, not implementations (Dependency Inversion);
+  extend behaviour with new classes (Open/Closed), e.g. a new app = a new `ScreenClassifier`, not an `if` chain.
+- **Layered / ports-and-adapters.** Domain code (rules) has zero framework imports. Frameworks (Express, ws,
+  React, Android services) are thin adapters around the domain.
+- **Immutability in the domain.** Domain objects return new instances instead of mutating
+  (`city.applySession(s)` returns a new `City`). Makes rules trivially testable and idempotent.
+- **Composition over inheritance.** Inheritance only for implementing interfaces; no deep class hierarchies.
+- **Dependency injection by constructor.** Manual DI via a small composition root
+  (`apps/server/src/container.ts`, Android `AppContainer`). No DI frameworks (no Hilt, no InversifyJS).
+- **No magic numbers.** Every rule number lives in `constants.ts` / `BusolaConfig.kt`.
+- **Fail fast at the edges.** Validate all external input (HTTP body, WS params, JSON from disk) with zod on the
+  server and kotlinx.serialization on Android; domain code may assume valid input.
+- **Errors.** Domain throws typed errors (`DomainError` subclasses); the server maps them to HTTP codes in one
+  error-handling middleware. Never swallow errors silently; log with context.
+
+### Code style
+- TypeScript `strict: true`, no `any` (use `unknown` + narrowing). ESLint (typescript-eslint recommended) +
+  Prettier. Kotlin: official style, ktlint (Gradle plugin), detekt with default config.
+- Naming: classes `PascalCase` nouns (`CityService`), methods verbs (`applySession`), booleans `is/has`
+  (`isDrifted`). Files named after their main export. One public class per file.
+- Size limits: functions ≤ 30 lines, files ≤ 250 lines, max 3 levels of nesting. Split when exceeded.
+- Public classes and methods have a short doc comment (TSDoc / KDoc) stating *what* and *why*, not *how*.
+- No commented-out code, no dead code, no `console.log` outside the logger.
+
+### Testing
+- Test pyramid: many unit tests (domain), some integration tests (server routes with supertest,
+  Android `SessionTracker` with a fake clock), a few manual end-to-end demo checks (§10).
+- Every behaviour spec in §15 becomes a test with the same name. Write the test first.
+- Domain coverage ≥ 90 % lines (`packages/engine`, Android `domain`). Time is always injected
+  (`Clock` interface) — never call `Date.now()` / `System.currentTimeMillis()` inside domain code.
+
+### Git & CI
+- Conventional commits (`feat(engine): …`, `fix(web): …`). Small commits, one concern each.
+- CI (GitHub Actions) on every push/PR: install → lint → typecheck → test → build. Android: `./gradlew ktlintCheck detekt test assembleDebug`.
+- Architecture decisions that deviate from this file → a short ADR in `docs/adr/NNN-title.md`.
+
+---
+
+## 14. Module design (classes and interfaces)
+
+### packages/engine (domain, pure TS)
+```
+Clock (interface)                 now(): number
+CityConfig (value object)         all constants from §5, overridable in tests
+City (immutable aggregate)        static create(userId, config)
+                                  applySession(s: SessionSummary): City     // idempotent
+                                  rollover(now: number, tz: string): City
+                                  get ruins(): number
+                                  toState(): CityState / static fromState(state, config)
+PointsPolicy                      pointsFor(s: SessionSummary): number      // day/night minutes → points
+DecisionPolicy                    isGoodDecision(r: Response): boolean; leaveBonus(r): number
+DayBoundary                       dayKey(ts, tz, dayStartHour): string; boundariesCrossed(fromKey, toTs): number
+HexLayout                         slotCoords(maxSlots): {q,r}[]             // center + rings
+SlotPlanner                       plan(city: City, seed: string): SlotView[] // occupied order, ruins, models
+CityViewFactory                   create(city: City): CityView
+SeededRandom                      next(): number                           // mulberry32
+Simulator                         run(profile: SimulationProfile, days, seed): SimDay[]
+SimulationProfile (interface)     sessionsForDay(day, rng): SessionSummary[]
+  ├─ DoomscrollProfile
+  └─ RecoveryProfile
+```
+
+### apps/server (adapters around the domain)
+```
+http/                             Express routers = controllers only (parse → call service → respond)
+  usersController, cityController, sessionsController, demoController, errorMiddleware
+application/
+  CityService                     getCity(userId), recordSession(summary) → CityView (+ emits events)
+  UserService                     createUser(name), ensureDemoUser()
+  DemoService                     simulate(userId, profile, days, durationSec), decision(...), reset(...)
+                                  holds a cancellable DemoRun
+ports/ (interfaces)
+  CityRepository                  get(userId), save(state)
+  SessionRepository               upsert(summary), listByDay(userId, dayKey)
+  UserRepository                  create(user), get(id)
+  CityEventPublisher              publishCity(view), publishEvent(userId, event), publishProgress(...)
+infrastructure/
+  JsonFileStore                   loads/saves data/db.json (debounced) → implements the 3 repositories
+  WsCityEventPublisher            ws server, per-user rooms, 4 msg/s throttle → implements CityEventPublisher
+  SystemClock                     implements Clock
+validation/schemas.ts             zod schemas (SessionSummary, request bodies)
+container.ts                      composition root: wires implementations into services
+index.ts                          starts HTTP + WS, serves web build
+```
+
+### apps/web (React)
+```
+domain/            re-exports engine types; viewModels (HUD numbers, formatted Romanian strings)
+services/
+  CityClient (interface)          getCity(userId), subscribe(userId, onMessage) → unsubscribe, demo actions
+  HttpWsCityClient                real server implementation (fetch + reconnecting WebSocket)
+  MockCityClient                  in-browser implementation using @busola/engine (no server needed)
+state/useCity.ts                  hook: CityView + last event + demo progress, from the injected CityClient
+scene/
+  CityScene                       canvas, camera, lights, controls
+  HexIsland                       tiles + water ring
+  BuildingSlot                    renders one SlotView, owns its transition state machine
+  transitions/                    collapse, scaffoldThenBuild (pure timing functions + small components)
+  assets/modelRegistry.ts         model key → file path; preload list
+ui/
+  Hud, NextBuildingCounter, EventToast, DemoPanel
+pages/
+  CityPage (/), DemoPage (/demo)
+app/ClientProvider.tsx            chooses HttpWsCityClient or MockCityClient (React context = DI)
+```
+Components are presentational where possible (props in, JSX out); data access only through `useCity` /
+`CityClient`. No fetch calls inside scene components.
+
+### apps/android (clean architecture, packages under `ro.hermes.busola`)
+```
+domain/            (pure Kotlin, no android.* imports — unit-tested on the JVM)
+  model/           SessionSummary, Screen, AppId, EntrySource, Intent, Response, CityView
+  Clock (interface)
+  BusolaConfig     drift thresholds, allowed screens, night window
+  EntrySourceResolver      resolve(pkg, lastNotificationClick, previousForegroundPkg, now): EntrySource
+  IntentMapper             fromEntrySource(source): Intent
+  DriftPolicy (interface)  isAllowed(intent, screen); driftThresholdMs(intent)
+    └─ DefaultDriftPolicy
+  SessionTracker           onForeground(pkg), onScreen(screen), onScroll(), onTick(now),
+                           onResponse(r), onCalm(enabled) → emits SessionSummary snapshots and
+                           InterventionRequest via a listener interface (SessionTrackerListener)
+  NightSplitter            split(intervalStart, intervalEnd, tz): (daySec, nightSec)
+data/
+  SessionRepository (interface)  send(summary); lastCity(): CityView?
+  RemoteSessionRepository        OkHttp ApiClient + OfflineQueue
+  SettingsRepository             server URL, user id, display name (DataStore)
+platform/          (thin adapters, no rules)
+  BusolaAccessibilityService     forwards events to SessionTracker; owns overlay controllers
+  BusolaNotificationListener     records last click into NotificationClickRegistry
+  NotificationClickRegistry      in-memory, thread-safe
+  screen/ScreenClassifier (interface)  classify(root: AccessibilityNodeInfo): Screen
+    └─ InstagramScreenClassifier   (interface kept so other apps can be added later)
+  overlay/InterventionOverlayController, CalmBlockerController
+presentation/      Compose screens + ViewModels (StateFlow): CityScreen (WebView), TodayScreen,
+                   SettingsScreen, DebugCard, OnboardingScreen
+di/AppContainer    manual DI, created in BusolaApplication
+```
+
+---
+
+## 15. Behaviour specifications (Given / When / Then → one test each)
+
+### Engine — City
+1. **Normal use changes nothing** — Given a new city, When a session with `aimless_sec = 0` and
+   `on_purpose_sec = 1800` is applied, Then points = 0 and ruins = 0.
+2. **Day points** — Given a new city, When a session with 40 aimless minutes (day) is applied, Then points = 20,
+   ruins = 2.
+3. **Night points count double** — When a session with 20 aimless minutes, all at night, is applied,
+   Then points = 20.
+4. **Idempotent upsert** — When the same session is sent twice with the same totals, Then points are added once;
+   When it is re-sent with larger totals, Then only the difference is added.
+5. **Leave bonus once** — Given points = 30, When a session with `response = leave` is applied twice,
+   Then points = 25 and decisions_progress = 1.
+6. **Snooze is neutral** — When `response = snooze10`, Then points and progress change only by aimless time.
+7. **Three decisions build** — Given progress = 2 and 6 buildings, When a `calm` decision is applied,
+   Then buildings_total = 7 and progress = 0.
+8. **Build cap** — Given 19 buildings, When a third decision arrives, Then buildings_total stays 19.
+9. **Clamp** — Given 6 buildings, When 300 aimless minutes are applied, Then points = 60 (all 6 in ruins, not more).
+10. **Morning halves** — Given points = 60 at 23:00, When rollover runs at 05:01 next day, Then points = 30;
+    When rollover runs again the same day, Then points stay 30.
+11. **Several days** — Given points = 80 and 3 day boundaries crossed, Then points = 10.
+12. **Stable layout** — `toView` for the same user and state returns identical slots; ruins are the most
+    recently built slots.
+
+### Server
+13. `POST /api/sessions` with an invalid body → 400 with zod issues; valid body → 200 `CityView` and one `city`
+    WS message to subscribers of that user.
+14. `/api/demo/simulate` emits ≥ 10 `city` messages and a final `demo_progress` with `day = days`; a new
+    simulate cancels the previous run.
+
+### Android — SessionTracker (fake Clock)
+15. Opened from a notification click < 3 s earlier → entry = notification, intent = message.
+16. Intent message, DM for 5 min → drifted = false, aimless = 0.
+17. Intent message, DM 30 s then Reels 60 s → not drifted; Reels 80 s → drifted, intervention requested once.
+18. Intent none, Reels 170 s → not drifted; 200 s → drifted.
+19. Reel opened from DM is allowed; first swipe to another reel starts the drift timer.
+20. Calm on → aimless stops increasing; session end → calm off.
+21. Aimless interval 22:50–23:20 → day 10 min, night 20 min.
+22. App in background 20 s then back → same session; 35 s → new session.
+
+---
+
+## 16. UI / UX guidelines (user-friendly by default)
+
+The app must feel **calm, friendly and never judgmental**. It is a wellbeing tool: it should take seconds of the
+user's attention, not minutes. Every screen must be understandable in **3 seconds** without reading a manual.
+
+### Principles
+1. **Encourage, never shame.** Celebrate good decisions, describe drift neutrally. No red alarms, no guilt.
+   ✔ "Ai ieșit la timp. +1 spre o clădire nouă."  ✘ "Ai pierdut 40 de minute!"
+2. **One idea per screen, one main action per screen.** Secondary actions are visually quieter.
+3. **Show, don't tell.** The city is the feedback; numbers are secondary and always explained in words.
+4. **Fast in, fast out.** The intervention card is answerable with one thumb tap in < 2 s.
+5. **Respect attention.** No badges, no streaks, no push notifications from Busola in the MVP
+   (the only interruption is the single "Ai terminat?" card per session).
+6. **Transparent about data.** Plain-language privacy note in onboarding and Settings.
+
+### Visual style
+- Cozy, low-poly, toy-like city (KayKit), soft daylight, rounded UI matching it.
+- **Palette** (light theme first; dark theme supported on Android via Material 3 dynamic-off tokens):
+  - Primary (compass / actions): teal `#1D9E75`, on-primary white
+  - Background: warm off-white `#FAF8F3`; surfaces white; text `#2C2C2C` / secondary `#5E5E5E`
+  - Positive accents: sun yellow `#FAC775`; ruins/attention: soft coral `#D85A30` (never pure red)
+- **Typography:** one family (Android: system Roboto / Material 3 type scale; web: `Inter` or system-ui).
+  Sizes: title 22, body 16, caption 13. Two weights only (400, 600).
+- **Shape:** corner radius 16 for cards and sheets, 12 for buttons; generous padding (16–24).
+- **Icons:** one outline icon set (Material Symbols Rounded on Android, Lucide on web). The compass is the logo.
+
+### Key screens (Android, Compose + Material 3)
+1. **Onboarding (3 short steps, swipeable, skippable after step 1):**
+   ① "Busola te prinde doar când te pierzi" + city illustration
+   ② "Ce vedem: aplicația, tipul ecranului și ora. Nu citim niciodată conținutul."
+   ③ Permissions as a checklist with live status (✓ when granted) and one button each:
+      "Activează Busola" (Accessibility), "Permite accesul la notificări". Include a short collapsible
+      "Butonul e gri?" help for restricted settings.
+2. **Orașul (home):** full-bleed city (WebView) + compact top HUD chips:
+   "🏙️ 7/8 clădiri" · "🧭 Clădirea următoare: 2/3". Tap a chip → bottom sheet with a one-sentence explanation.
+3. **Azi:** a friendly timeline. Each session is one row with an icon, time, app, source and a pill:
+   green "pe scop" or soft-coral "fără scop · 35 min". Header summary in words:
+   "Azi: 8 din 10 sesiuni pe scop. Bravo!" Empty state: "Nicio sesiune încă. Orașul tău e liniștit."
+4. **Setări:** grouped list — Profil (nume), Server, Permisiuni (with status), Confidențialitate (what is sent),
+   Debug (collapsed by default).
+
+### "Ai terminat?" intervention card
+- Bottom sheet style overlay, max 1/3 of the screen, rounded top corners, subtle slide-up (200 ms), light haptic.
+- Content: compass icon, title **"Ai terminat?"**, one line of context:
+  "Ai intrat pentru un mesaj. Încă {n} min și o clădire se prăbușește."
+- Buttons stacked full width, thumb-reachable, min height 48 dp:
+  **Gata, ies** (filled, primary) · **Mod calm** (tonal) · **Mai stau 10 min** (text button).
+- Never covers the system navigation; dismiss by tapping a button only (no accidental swipe-away).
+- After "Gata, ies": brief toast "Ai ieșit la timp. +1 spre o clădire nouă 🏗️", then go Home.
+
+### Calm mode blocker ("Paza")
+- Full-screen calm card (not an error screen): soft background, shield icon,
+  "Paza e activă. Reels sunt închise până ieși din Instagram.", primary button **Du-mă la mesaje**,
+  secondary text button **Ies din Instagram**.
+
+### Web city & demo panel
+- HUD with large, high-contrast labels (readable on a projector from the back of the room: ≥ 24 px on /demo).
+- Event toasts (top-center, 3 s): "O clădire s-a prăbușit", "Orașul se reconstruiește", "Clădire nouă!".
+- Smooth transitions only (no flashing); respect `prefers-reduced-motion` (skip shake/dust, keep fades).
+- Loading: a simple compass spinner + "Se încarcă orașul…"; Error: "Nu găsim serverul. Verifică conexiunea."
+  with a **Reîncearcă** button. Never show raw error text or stack traces.
+
+### Microcopy rules (Romanian)
+- Short, warm, second person singular ("tu"), sentence case, no exclamation marks except celebrations.
+- Name things consistently: **Busola**, **Orașul**, **Mod calm / Paza**, **decizie bună**, **fără scop**.
+- Numbers always with a word: "2/3 decizii", "35 min fără scop", never a bare "35".
+
+### Accessibility
+- Contrast ≥ 4.5:1 for text; touch targets ≥ 48 dp; all icons have content descriptions.
+- Supports system font scaling up to 200 % without clipping (test it).
+- Colour is never the only signal (pills have text; ruins also change shape, not just colour).
+- TalkBack: the city tab announces a text summary, e.g. "Orașul tău: 7 clădiri întregi, una în ruină."
+
+### UX acceptance checks (manual, before the demo)
+- A first-time user completes onboarding and grants both permissions in < 60 s.
+- The intervention card can be answered with one thumb tap; text fits on a 360 dp-wide phone.
+- Every screen has a defined empty, loading and error state.
+- Font scale 200 % and dark theme do not break any screen.

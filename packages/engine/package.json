@@ -1,0 +1,12 @@
+{
+  "name": "@busola/engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run --passWithNoTests",
+    "coverage": "vitest run --coverage"
+  }
+}
