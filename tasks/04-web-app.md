@@ -19,6 +19,7 @@
       rebuilds; 3× "Gata, ies" builds one (tests in `LocalCityClient.test.ts`, also clicked through in Firefox)
 
 ## M3 — Phone bridge (ARCHITECTURE §6)
+- [x] Interim: the city follows the Reels score (`ReelsOverlay` → `CityClient.setPoints(lostPoints(score))`); survives reload
 - [ ] `busola-session` event: `SessionSummary` from Kotlin → `applySession` + `rollover` in `LocalCityClient`
 - [ ] `AndroidBridge.onCityChanged(json)`: tell Kotlin `points` and `buildings_total` after every change
 - [ ] Save the city in `localStorage` (and clear it on **Reset**)

@@ -217,12 +217,17 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 
 | From → to | How | What |
 |---|---|---|
-| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels sessions (`{start, end}`) for the history button |
+| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels sessions (`{start, end}`): history button, **score**, and through the score the city (below) |
 | Kotlin → web | `CustomEvent("busola-session")`, `detail` = `SessionSummary` (TODO, tasks 04/06) | every snapshot of a session: the web calls `city.applySession` (idempotent) and `rollover` |
 | web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends everything it has |
 | web → Kotlin | `AndroidBridge.onCityChanged(json)` (TODO) | `points`, `buildings_total` for the "Ai terminat?" text |
 | Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
+- **Today the city follows the Reels score** (`apps/web/src/score`, by `web-app`): `score = max(0, 100 − Reels seconds / 90)`
+  (sessions under 10 s ignored, an open session counts up to now). The city's points = the whole points lost
+  (`lostPoints(score)`), so every 10 lost points ruin one building, and it survives a reload because the sessions are
+  stored on the phone. This is an interim rule; the target is the `busola-session` path below (aimless time only,
+  day/night, decisions, 05:00 halving).
 - The city is saved on the phone by the web (`localStorage`, TODO) so it survives restarts; `Reset` on `/demo` clears it.
 - `LocalCityClient` (`apps/web/src/services`) is the only city source: engine in the browser, state in memory,
   with `simulate`, `decision` and `reset` for the stage demo.

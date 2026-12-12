@@ -5,11 +5,12 @@ import { ReelsOverlay } from "../components/ReelsOverlay";
 
 /** `/`: the city full screen with its HUD (`?user=`, default `demo`). */
 export function CityPage() {
-  const city = useCity(userFrom(location.search));
+  const userId = userFrom(location.search);
+  const city = useCity(userId);
   return (
     <div className="fixed inset-0">
       <CityStage city={city} />
-      <ReelsOverlay />
+      <ReelsOverlay userId={userId} />
     </div>
   );
 }
