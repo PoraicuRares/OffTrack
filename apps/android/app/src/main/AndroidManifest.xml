@@ -53,6 +53,34 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config_tiktok" />
         </service>
+
+        <service
+            android:name=".FacebookReelsService"
+            android:exported="true"
+            android:label="@string/facebook_service_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config_facebook" />
+        </service>
+
+        <service
+            android:name=".YouTubeShortsService"
+            android:exported="true"
+            android:label="@string/youtube_service_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config_youtube" />
+        </service>
     </application>
 
 </manifest>
