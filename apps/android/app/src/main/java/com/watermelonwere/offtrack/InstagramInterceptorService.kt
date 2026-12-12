@@ -138,6 +138,9 @@ class InstagramInterceptorService : AccessibilityService() {
             return
         }
 
+        // Only helps while this service still gets events; a stopped one is revived by the app or by a reboot.
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) AccessibilitySelfHeal.heal(this)
+
         lastWindowClass = event.className
         // Instagram sends events faster than the tree can be read: one check per burst, or the service falls
         // seconds behind and nothing gets drawn in time.
