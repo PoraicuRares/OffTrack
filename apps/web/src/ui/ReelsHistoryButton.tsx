@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { History } from "lucide-react";
-import useReelsSessions from "../hooks/useReelsSessions";
+import type { ReelsSession } from "../hooks/useReelsSessions";
 import { formatSession } from "../sessionFormat";
 
 /** Floating Reels log, matching the old Android WebView screen. */
-export function ReelsHistoryButton() {
+export function ReelsHistoryButton({ sessions }: { sessions: ReelsSession[] }) {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      {open && <ReelsHistoryPanel />}
+      {open && <ReelsHistoryPanel sessions={sessions} />}
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -24,9 +24,7 @@ export function ReelsHistoryButton() {
   );
 }
 
-function ReelsHistoryPanel() {
-  const sessions = useReelsSessions();
-
+function ReelsHistoryPanel({ sessions }: { sessions: ReelsSession[] }) {
   return (
     <section
       id="reels-history"
