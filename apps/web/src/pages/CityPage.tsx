@@ -10,7 +10,7 @@ export function CityPage() {
   return (
     <div className="fixed inset-0">
       <CityStage city={city} />
-      <ReelsOverlay userId={userId} />
+      <ReelsOverlay userId={userId} view={city.view} />
     </div>
   );
 }

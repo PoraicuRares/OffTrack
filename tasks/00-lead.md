@@ -20,7 +20,7 @@
 
 ## M2 — Integration (after engine M2, web-app M2)
 - [ ] Demo flow 1 (§10) works on `/demo` in a browser and in the app
-- [ ] Phone → page bridge: `SessionSummary` snapshots reach the web, the city updates live (flow 2, 3); city saved in `localStorage`
+- [ ] Phone → page bridge on a real phone: Reels visits and decisions reach the web, the city updates (flow 2, 3)
 
 ## M3 — Polish (phase 6)
 - [ ] `README.md`: screenshots, run instructions (browser + Android app)

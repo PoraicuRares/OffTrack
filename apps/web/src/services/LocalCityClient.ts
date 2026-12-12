@@ -9,6 +9,7 @@ import {
   type SessionSummary,
   type WsMessage,
 } from "@busola/engine";
+import { replay } from "../domain/cityFromReels";
 import { eventFor } from "../domain/cityEvents";
 import type { CityClient, DemoDecision, DemoProfile, Unsubscribe } from "./CityClient";
 
@@ -37,13 +38,15 @@ export class LocalCityClient implements CityClient {
     return () => void set.delete(onMessage);
   }
 
-  setPoints(userId: string, points: number): void {
-    const state = this.city(userId).toState();
-    const next = Math.max(0, Math.min(Math.floor(points), state.buildings_total * this.config.pointsPerRuin));
-    if (next === state.points) return;
+  setSessions(userId: string, sessions: SessionSummary[], nowMs: number): void {
     const before = this.view(userId);
-    this.cities.set(userId, City.fromState({ ...state, points: next }, this.config));
-    this.publish(userId, before);
+    this.cities.set(userId, replay(userId, sessions, nowMs, this.config));
+    const after = this.view(userId);
+    const same =
+      before.points === after.points &&
+      before.buildings_total === after.buildings_total &&
+      before.decisions_progress === after.decisions_progress;
+    if (!same) this.publish(userId, before);
   }
 
   async simulate(userId: string, profile: DemoProfile, days: number, durationSec: number): Promise<void> {

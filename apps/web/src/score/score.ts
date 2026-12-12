@@ -18,9 +18,6 @@ export function totalReelsSeconds(sessions: ReelsSession[], nowMs: number): numb
   }, 0);
 }
 
-/** Whole points lost so far. The city takes them as its points: every 10 lost points ruin one building. */
-export const lostPoints = (score: number): number => Math.floor(INITIAL_SCORE - score);
-
 export function computeScore(sessions: ReelsSession[], nowMs: number): number {
   return Math.max(0, INITIAL_SCORE - totalReelsSeconds(sessions, nowMs) / SECONDS_PER_POINT);
 }
