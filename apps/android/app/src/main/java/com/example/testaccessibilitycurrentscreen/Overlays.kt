@@ -10,14 +10,15 @@ import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The two cards drawn over Instagram: "Ai terminat?" (a bottom sheet) and the calm blocker "Paza" (full screen).
- * Both are accessibility overlays: no extra permission, and they only exist while the service runs.
+ * The cards drawn over Instagram: "Ai terminat?" (a bottom sheet), the calm blocker "Paza" (full screen) and the
+ * short warning on the way out of messages. All are accessibility overlays: no extra permission, and they only exist while the service runs.
  */
 class Overlays(private val service: AccessibilityService) {
 
@@ -25,10 +26,37 @@ class Overlays(private val service: AccessibilityService) {
     private var card: View? = null
     private var blocker: View? = null
     private var debug: View? = null
+    private var warning: View? = null
+    private val dismissWarning = Runnable { hideWarning() }
 
     val interventionShowing: Boolean get() = card != null
     val calmShowing: Boolean get() = blocker != null
     val debugShowing: Boolean get() = debug != null
+    val warningShowing: Boolean get() = warning != null
+
+    /** Said once on the way out of messages; no buttons, taps pass through, gone after [WARNING_MS]. */
+    fun showWarning() {
+        if (warning != null) return
+        val view = column(topRounded = true).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            val text = "Ai ieșit din mesaje. De acum se numără timpul pe Reels."
+            addView(label(text, 18f, INK, bold = true, center = true))
+        }
+        warning = add(view, fullScreen = false, touchable = false)
+        warning?.postDelayed(dismissWarning, WARNING_MS)
+        Log.d(LOG_TAG, "warning shown=${warning != null}")
+        view.post {
+            val at = IntArray(2).also(view::getLocationOnScreen)
+            Log.d(LOG_TAG, "warning at y=${at[1]} size=${view.width}x${view.height}")
+        }
+    }
+
+    fun hideWarning() {
+        if (warning != null) Log.d(LOG_TAG, "warning hidden")
+        warning?.removeCallbacks(dismissWarning)
+        remove(warning)
+        warning = null
+    }
 
     /**
      * Debug banner with the detected screen, replaced in place on every change. A window of our own instead of a
@@ -104,6 +132,14 @@ class Overlays(private val service: AccessibilityService) {
             addView(button("Ies din Instagram", Style.TEXT, onLeaveInstagram), buttonParams(8))
         }
         blocker = add(view, fullScreen = true)
+        Log.d(LOG_TAG, "calm blocker added=${blocker != null}")
+        view.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            private var logged = false
+            override fun onDraw() {
+                if (!logged) Log.d(LOG_TAG, "calm blocker drawn ${view.width}x${view.height}")
+                logged = true
+            }
+        })
     }
 
     fun hideIntervention() {
@@ -112,17 +148,19 @@ class Overlays(private val service: AccessibilityService) {
     }
 
     fun hideCalm() {
+        if (blocker != null) Log.d(LOG_TAG, "calm blocker hidden")
         remove(blocker)
         blocker = null
     }
 
     private enum class Style { FILLED, TONAL, TEXT }
 
-    private fun add(view: View, fullScreen: Boolean): View? {
+    private fun add(view: View, fullScreen: Boolean, touchable: Boolean = true): View? {
         // The sheet lets touches outside it reach Instagram; the blocker takes all of them.
         val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            (if (fullScreen) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+            (if (fullScreen) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL) or
+            (if (touchable) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             if (fullScreen) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT,
@@ -211,6 +249,8 @@ class Overlays(private val service: AccessibilityService) {
 
     private companion object {
         const val TAG = "Overlays"
+        const val LOG_TAG = "InstagramInterceptor"
+        const val WARNING_MS = 3_000L
         const val PAPER = 0xFFFAF8F3.toInt()
         const val INK = 0xFF2C2C2C.toInt()
         const val INK_SOFT = 0xFF5E5E5E.toInt()

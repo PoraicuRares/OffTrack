@@ -9,6 +9,7 @@ Recorded with `adb shell uiautomator dump` on a Galaxy S721B, Instagram **458.0.
 | DM list | `.activity.MainTabActivity` | `direct_tab` selected, `direct_inbox_action_bar` |
 | DM conversation | `com.instagram.modal.ModalActivity` | `row_thread_composer_edittext`, `direct_thread_header` |
 | Reels tab (dedicated) | `.activity.MainTabActivity` | `clips_tab` selected + `clips_viewer_view_pager` |
+| Under the Reels tab, no viewer (creator profile, a sheet hiding it) | `.activity.MainTabActivity` | `clips_tab` selected, pager not visible → `other_tab` |
 | Reel opened from the feed | `.activity.MainTabActivity` | `clips_viewer_view_pager` + `clips_author_username`, **no bottom tab bar** |
 | Reel shared in a DM | `com.instagram.modal.TransparentModalActivity` | same `clips_viewer_view_pager` + `clips_author_username`; the conversation ids are gone |
 
@@ -16,9 +17,34 @@ Notes:
 
 - The pager id is the only signal shared by all three reel screens, so the Service classifies by it, not by the
   activity name. A DM reel is told apart by the previous screen (`DM_THREAD`) or by a selected `direct_tab`.
-- A reel opened from the feed counts at once. A reel opened from a DM is allowed until the second one: the author
-  in `clips_author_username` tells them apart.
 - Reels opened from a profile or from search show the same viewer and count like the feed ones.
+
+## Entry rules (`ReelsEntryClassifier`, pure Kotlin, `ReelsEntryClassifierTest`)
+
+1. **Normal entry** (Reels tab, or a reel opened from the feed): counting starts at once; after 10 s (demo value)
+   "Ai terminat?" comes up once: **Gata, ies** / **Mod calm** / **Mai stau 10 min**.
+2. **Coming from messages**: DM list, DM thread and a DM reel are not counted and show nothing. The first
+   screen outside messages shows a 3 s warning and counting starts there, **feed, search and profile
+   included**, until the user is back in messages or leaves Instagram (lock and "Gata, ies" end it too). The 10 s
+   card follows. No new warning until the user has been in messages again.
+   A DM reel is still free only for the first one: after a swipe to another it counts.
+3. **Calm mode**: the Reels tab and reels outside messages are covered until the user leaves Instagram. The DM
+   list, chats and the first DM reel are free; a swipe to another reel is covered (back in the chat the cover goes).
+   No warning, no counting.
+
+An unrecognised screen (share sheet, a dialog, loading, a search or hashtag page without a selected tab) keeps the
+current state: "was in messages" survives it, and so does an open Reels visit.
+
+### Checked on a Pixel 7 emulator, Instagram 458.0.0.58.163
+
+- The same ids work as on the Galaxy: `direct_tab` selected on the inbox, `row_thread_composer_edittext` in a chat,
+  `clips_viewer_view_pager` in a DM reel. A DM notification opens the chat.
+- The chat window is black in `screencap`; go by the banner and logcat.
+- **Keep each check cheap.** A tree walk per event (the old comment detector) put the service up to 11 s behind,
+  so overlays were drawn late or never. Events are now merged into one check per burst (`CHECK_DELAY_MS`).
+
+`adb logcat -s InstagramInterceptor` prints one line per change
+(`previous -> new cameFromDm= calmOn= verdict=`) and when the warning and the calm cover are shown and hidden.
 
 ## Debug banner: screen names and the id behind them
 
@@ -34,16 +60,17 @@ the full `com.instagram.android:id/...` (the banner shows only the last part).
 | `dm_list` | `direct_tab` selected |
 | `search` | `search_tab` selected |
 | `profile` | `profile_tab` selected |
-| `reels_tab` | `clips_tab` selected (or a click on it) |
+| `reels_tab` | `clips_tab` selected + `clips_viewer_view_pager` visible |
+| `other_tab` | `clips_tab` selected, no viewer |
 | `reels_viewer` | `clips_viewer_view_pager` visible |
-| `dm_reel_viewer` | same pager, after a DM thread / with `direct_tab` selected |
+| `dm_reel_viewer` | same pager, after a DM list or thread / with `direct_tab` selected |
 | `dm_thread` | `row_thread_composer_edittext` |
 | `comments` | an editable node whose id says `comment` — verified: `layout_comment_thread_edittext_multiline` (458.0.0.58.163) |
 | `other_app` | another app's window became active (its package; the banner hides 1.5 s later) |
 | `unknown` | nothing matched: the banner shows the window class, e.g. the in-app browser's `ViewPager` |
 
 `comments` is shown only by the banner: it does not change the counting rules, so a reel's comments sheet keeps the
-Reels visit open. The feed's comment button is not editable, so it does not look like the sheet.
+Reels visit open while the viewer stays visible behind it. The feed's comment button is not editable, so it does not look like the sheet.
 The banner is `FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE`: taps pass through and reels tracking ignores it as an overlay
 (`Overlays.debugShowing` in `VisitWindowRules.isOverlay`), so it never splits a visit.
 
@@ -60,7 +87,8 @@ by anything that only draws on top of Instagram:
 | Window change from a background app (One UI's launcher sends these while Instagram is in front) | ignored |
 | Another app's window is active for > 1.5 s (`LEAVE_AFTER_MS`) | ends |
 | Home / leaving Instagram | ends |
-| Reels → feed, DM, profile, other Instagram tab | ends |
+| Reels → feed, DM, profile, other Instagram tab | ends (after messages: only DM ends it, see Entry rules) |
+| Service restarted with a visit still open | that visit is closed with zero length |
 | Screen off / locked (`ACTION_SCREEN_OFF`) | ends |
 
 Why the active window, not the event's package: on a Galaxy S721B the launcher

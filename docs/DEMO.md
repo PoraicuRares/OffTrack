@@ -14,13 +14,16 @@ notificări active · în tab-ul **Dev**: **Șterge datele de test**, apoi vitez
 
 ## ② Telefon real (≈ 60 s)
 1. Un coleg îți trimite un mesaj pe Instagram. Apeși notificarea → DM (nimic nu se schimbă; spune: „pe scop nu pedepsim”).
-2. Mergi în Reels și stai > 75 s → apare „Ai terminat?”.
+2. Mergi în Reels → o dată, 3 s: „Ai ieșit din mesaje. De acum se numără timpul pe Reels.”; după 10 s apare
+   „Ai terminat?”. (Intrare normală, fără mesaje: aceleași 10 s, fără avertisment.)
 3. **Gata, ies** → în aplicație: „Clădirea următoare: 1/3 decizii”.
 4. (opțional) A doua rundă și rămâi fără scop: o clădire se prăbușește live.
 
 ## ③ Mod calm (≈ 30 s)
 1. Din nou mesaj → Reels → „Ai terminat?” → **Mod calm**.
 2. Reels acoperite de „Paza”. Apeși **Du-mă la mesaje** → DM.
+3. Deschizi un reel primit în chat: e liber. La swipe spre alt reel apare „Paza”; **Du-mă la mesaje** → înapoi în
+   chat. Lista și chaturile rămân libere.
 
 ## Plan B (dacă ceva nu merge)
 | Problemă | Soluție |

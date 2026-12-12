@@ -68,3 +68,12 @@
 - The debug banner is temporary: delete `showScreen`/`commentComposerId`/`showDebug` when the screen rules are settled.
   Verified on a Galaxy S721B: DM chat → `dm_thread` always, reels → `reels_tab` with the session still open, 0 quota
   messages.
+
+## Notes (entry rules: normal, from messages, calm)
+- `ReelsEntryClassifier` is the state machine (rules in `apps/android/docs/instagram-screens.md`); new verdict
+  `WARN_THEN_COUNT`, `Overlays.showWarning` (3 s). Reels tab now needs the visible viewer; the tab-click shortcut is gone.
+- Late or missing overlays: the debug banner's tree walk per event put the service up to 11 s behind. Fixed with one
+  id lookup and one check per burst of events.
+- Differs from ARCHITECTURE §7 (for `lead`): after messages, all non-DM screens count.
+- Tried on a Pixel 7 emulator (Instagram 458): warning, 10 s card, calm cover on Reels and on a DM swipe.
+  Seen once: the service stopped for about a minute on an emulator with no free swap; not explained.

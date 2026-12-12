@@ -24,8 +24,8 @@ import androidx.core.content.ContextCompat
  * the notification shade, the keyboard and our own card open over it without splitting it ([VisitWindowRules]);
  * another app, leaving Reels, or a locked phone ends it.
  * After [INTERVENTION_AFTER_MS] in one visit it asks "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm"
- * covers Reels until they leave Instagram. A reel opened from a DM is left alone until the user swipes to another one
- * ([ReelsEntryClassifier]).
+ * covers Reels until they leave Instagram. What counts, and the warning on the way out of messages, is decided by
+ * [ReelsEntryClassifier].
  */
 class InstagramInterceptorService : AccessibilityService() {
 
@@ -35,9 +35,10 @@ class InstagramInterceptorService : AccessibilityService() {
     private var ignoreReelsUntil = 0L
     private val entry = ReelsEntryClassifier()
     private var lastLoggedScreen: String? = null
+    private var lastTransition: String? = null
     private var lastScreenShown: String? = null
-    private var lastCommentId: String? = null
-    private var lastCommentCheckAt = 0L
+    private var lastWindowClass: CharSequence? = null
+    private var checkPending = false
     private val handler = Handler(Looper.getMainLooper())
     private val overlays by lazy { Overlays(this) }
 
@@ -59,6 +60,7 @@ class InstagramInterceptorService : AccessibilityService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != Intent.ACTION_SCREEN_OFF) return
             calmOn = false
+            entry.stopCounting()
             exitReels()
         }
     }
@@ -93,8 +95,8 @@ class InstagramInterceptorService : AccessibilityService() {
             screenOffRegistered = true
         }
 
-        // Resume an interval that was still open when the service last stopped.
-        activeStart = ReelsEventStore.openSession(this)?.start
+        // An interval left open by a stopped service has no known end: close it with zero length.
+        ReelsEventStore.openSession(this)?.let { ReelsEventStore.closeOpen(this, it.start) }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -106,15 +108,6 @@ class InstagramInterceptorService : AccessibilityService() {
             return
         }
 
-        handler.removeCallbacks(leaveSoon)
-
-        if (isClipsTabClick(event)) {
-            entry.onScreen(Screen.REELS_TAB, calmOn)
-            showScreen(Detected(Screen.REELS_TAB, CLIPS_TAB_ID), null, event.className)
-            enterReels("Reels tab pressed")
-            return
-        }
-
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED
@@ -122,9 +115,25 @@ class InstagramInterceptorService : AccessibilityService() {
             return
         }
 
+        lastWindowClass = event.className
+        // Instagram sends events faster than the tree can be read: one check per burst, or the service falls
+        // seconds behind and nothing gets drawn in time.
+        if (checkPending) return
+        checkPending = true
+        handler.postDelayed(checkScreen, CHECK_DELAY_MS)
+    }
+
+    private val checkScreen = Runnable {
+        checkPending = false
+        onInstagramScreen()
+    }
+
+    private fun onInstagramScreen() {
         val root = rootInActiveWindow ?: return
         // A dialog or another app's window can be the active one: it says nothing about the screen below.
         if (root.packageName?.toString() != INSTAGRAM_PACKAGE) return
+        // Only now: late events from an Instagram that is already gone must not cancel the leave.
+        handler.removeCallbacks(leaveSoon)
 
         val detected = screenOf(root)
         val screen = detected?.screen
@@ -138,11 +147,22 @@ class InstagramInterceptorService : AccessibilityService() {
         // Only for the toast: comments say nothing about whether the time counts.
         val comments = commentComposerId(root)
         logScreen(root, screen, reel, comments)
-        showScreen(detected, comments, event.className)
-        if (screen == null) return
+        showScreen(detected, comments, lastWindowClass)
 
-        when (entry.onScreen(screen, calmOn, reel)) {
+        val previous = entry.screen
+        val verdict = entry.onScreen(screen, calmOn, reel) ?: return
+        val transition = "$previous -> $screen cameFromDm=${entry.cameFromDm} calmOn=$calmOn verdict=$verdict"
+        if (transition != lastTransition) {
+            // The step after a warning repeats the screen with COUNT: logged once too.
+            lastTransition = transition
+            Log.d(TAG, transition)
+        }
+        when (verdict) {
             Verdict.NOT_COUNTED -> exitReels()
+            Verdict.WARN_THEN_COUNT -> {
+                overlays.showWarning()
+                enterReels("Left messages")
+            }
             Verdict.COUNT, Verdict.COVER -> enterReels("Reels screen open")
         }
     }
@@ -158,7 +178,8 @@ class InstagramInterceptorService : AccessibilityService() {
         if (active != null && VisitWindowRules.isOverlay(
                 active,
                 this.packageName,
-                overlays.interventionShowing || overlays.calmShowing || overlays.debugShowing,
+                overlays.interventionShowing || overlays.calmShowing || overlays.warningShowing ||
+                    overlays.debugShowing,
                 keyboardPackage()
             )
         ) {
@@ -172,12 +193,17 @@ class InstagramInterceptorService : AccessibilityService() {
 
     /** null = not recognised (share sheet, a dialog, loading): keep things as they are. */
     private fun screenOf(root: AccessibilityNodeInfo): Detected? {
-        if (isTabSelected(root, CLIPS_TAB_ID)) return Detected(Screen.REELS_TAB, CLIPS_TAB_ID)
+        if (isTabSelected(root, CLIPS_TAB_ID)) {
+            // The tab stays selected on a creator's profile and behind sheets: without the viewer it is not Reels.
+            val viewer = visibleNodes(root, REEL_VIEWER_ID).isNotEmpty()
+            return Detected(if (viewer) Screen.REELS_TAB else Screen.OTHER_TAB, CLIPS_TAB_ID)
+        }
 
         val inViewer = entry.screen == Screen.DM_REEL_VIEWER
         if (visibleNodes(root, REEL_VIEWER_ID).isNotEmpty()) {
             // One viewer for the Reels tab, a reel tapped on the feed and a reel opened from a DM.
-            val fromDm = inViewer || entry.screen == Screen.DM_THREAD || isTabSelected(root, DIRECT_TAB_ID)
+            val fromDm = inViewer || entry.screen == Screen.DM_THREAD || entry.screen == Screen.DM_LIST ||
+                isTabSelected(root, DIRECT_TAB_ID)
             return Detected(if (fromDm) Screen.DM_REEL_VIEWER else Screen.REELS_VIEWER, REEL_VIEWER_ID)
         }
         if (visibleNodes(root, DM_COMPOSER_ID).isNotEmpty()) return Detected(Screen.DM_THREAD, DM_COMPOSER_ID)
@@ -188,45 +214,23 @@ class InstagramInterceptorService : AccessibilityService() {
         return null
     }
 
-    /**
-     * The comments sheet has its own composer; the feed's comment button is not editable.
-     * shortcut: the first editable node whose id says "comment" is the composer, until the real id is known.
-     * The sheet is a change of screen for the user but not for the rules above, so this only feeds the toast.
-     */
-    private fun commentComposerId(root: AccessibilityNodeInfo): String? {
-        // The tree walk is the expensive part: a few times a second is plenty for a toast.
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastCommentCheckAt < COMMENT_CHECK_EVERY_MS) return lastCommentId
-        lastCommentCheckAt = now
-        val pending = ArrayDeque<AccessibilityNodeInfo>()
-        pending.add(root)
-        var seen = 0
-        lastCommentId = null
-        while (pending.isNotEmpty() && seen < MAX_COMMENT_NODES) {
-            val node = pending.removeLast()
-            seen++
-            val id = node.viewIdResourceName.orEmpty()
-            if (node.isVisibleToUser && node.isEditable && id.contains("comment", ignoreCase = true)) {
-                lastCommentId = id
-                break
-            }
-            for (i in node.childCount - 1 downTo 0) node.getChild(i)?.let { pending.add(it) }
-        }
-        return lastCommentId
-    }
+    /** The comments sheet keeps a Reels visit open, so this only feeds the debug banner. */
+    private fun commentComposerId(root: AccessibilityNodeInfo): String? =
+        COMMENT_COMPOSER_ID.takeIf { visibleNodes(root, it).isNotEmpty() }
 
     private fun visibleNodes(root: AccessibilityNodeInfo, viewId: String): List<AccessibilityNodeInfo> =
         root.findAccessibilityNodeInfosByViewId(viewId).orEmpty().filter { it.isVisibleToUser }
 
     /** For `adb logcat -s InstagramInterceptor`: which screen was seen and which of our ids are on it. No texts. */
     private fun logScreen(root: AccessibilityNodeInfo, screen: Screen?, reel: String?, comments: String?) {
+        val line = "screen=$screen reel=${reel?.hashCode()} comments=${comments != null}"
+        if (line == lastLoggedScreen) return
+        lastLoggedScreen = line
+        // The lookups cost a call into Instagram each: only when the line changed.
         val ids = (listOf(CLIPS_TAB_ID, DIRECT_TAB_ID, REEL_VIEWER_ID, REEL_AUTHOR_ID, DM_COMPOSER_ID))
             .filter { visibleNodes(root, it).isNotEmpty() }
             .joinToString { it.substringAfter('/') }
-        val line = "screen=$screen reel=${reel?.hashCode()} comments=${comments?.substringAfter('/')} ids=$ids"
-        if (line == lastLoggedScreen) return
-        lastLoggedScreen = line
-        Log.d(TAG, line)
+        Log.d(TAG, "$line ids=$ids")
     }
 
     /**
@@ -268,7 +272,7 @@ class InstagramInterceptorService : AccessibilityService() {
 
     private fun exitReels() {
         handler.removeCallbacks(askUser)
-        handler.removeCallbacks(leaveSoon)
+        overlays.hideWarning()
         overlays.hideIntervention()
         overlays.hideCalm()
         closeSession()
@@ -286,6 +290,7 @@ class InstagramInterceptorService : AccessibilityService() {
         DecisionStore.add(this, DECISION_LEAVE)
         // Instagram may still report Reels for a moment while it goes away: do not start a new visit.
         ignoreReelsUntil = System.currentTimeMillis() + LEAVE_GRACE_MS
+        entry.stopCounting()
         exitReels()
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
@@ -296,8 +301,13 @@ class InstagramInterceptorService : AccessibilityService() {
         calmOn = true
         handler.removeCallbacks(askUser)
         overlays.hideIntervention()
+        entry.stopCounting()
+        overlays.hideWarning()
         closeSession()
-        overlays.showCalm({ goToMessages() }, { leaveInstagram() })
+        // The card can also come up on the feed (after messages): there is no reel to cover there.
+        if (entry.screen in REEL_SCREENS) {
+            overlays.showCalm({ goToMessages() }, { leaveInstagram() })
+        }
     }
 
     /** "Mai stau 10 min": ask once more later if the visit goes on. */
@@ -318,15 +328,11 @@ class InstagramInterceptorService : AccessibilityService() {
     /** "Ies din Instagram": calm ends and the user goes home. */
     private fun leaveInstagram() {
         calmOn = false
+        // Instagram still reports Reels while it goes away: do not start a visit.
+        ignoreReelsUntil = System.currentTimeMillis() + LEAVE_GRACE_MS
+        entry.stopCounting()
         overlays.hideCalm()
         performGlobalAction(GLOBAL_ACTION_HOME)
-    }
-
-    private fun isClipsTabClick(event: AccessibilityEvent): Boolean {
-        if (event.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED) return false
-        val source = event.source ?: return false
-        return source.viewIdResourceName == CLIPS_TAB_ID ||
-            source.parent?.viewIdResourceName == CLIPS_TAB_ID
     }
 
     private fun isTabSelected(root: AccessibilityNodeInfo, viewId: String): Boolean {
@@ -369,6 +375,8 @@ class InstagramInterceptorService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         calmOn = false
         unregisterScreenOff()
+        handler.removeCallbacks(checkScreen)
+        handler.removeCallbacks(leaveSoon)
         exitReels()
         overlays.hideDebug()
         return super.onUnbind(intent)
@@ -378,6 +386,7 @@ class InstagramInterceptorService : AccessibilityService() {
         calmOn = false
         overlays.hideDebug()
         unregisterScreenOff()
+        handler.removeCallbacks(checkScreen)
         handler.removeCallbacks(leaveSoon)
         exitReels()
         super.onDestroy()
@@ -406,12 +415,14 @@ class InstagramInterceptorService : AccessibilityService() {
 
         private const val DECISION_LEAVE = "leave"
         private const val DECISION_CALM = "calm"
-        private const val INTERVENTION_AFTER_MS = 20_000L // demo: ask after 20 s on Reels (ARCHITECTURE §7 says 75 s)
+        private const val INTERVENTION_AFTER_MS = 10_000L // demo: ask after 10 s on Reels (ARCHITECTURE §7 says 75 s)
         private const val SNOOZE_MS = 10 * 60_000L
         private const val LEAVE_AFTER_MS = 1_500L
         private const val LEAVE_GRACE_MS = 2_000L
-        private const val MAX_COMMENT_NODES = 600
-        private const val COMMENT_CHECK_EVERY_MS = 300L
+        private const val COMMENT_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/layout_comment_thread_edittext_multiline"
+        private const val CHECK_DELAY_MS = 100L
+
+        private val REEL_SCREENS = setOf(Screen.REELS_TAB, Screen.REELS_VIEWER, Screen.DM_REEL_VIEWER)
 
         private val TAB_SCREENS = mapOf(
             "$INSTAGRAM_PACKAGE:id/feed_tab" to Screen.FEED,
