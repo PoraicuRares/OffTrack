@@ -33,7 +33,10 @@ Notes:
    No warning, no counting.
 
 An unrecognised screen (share sheet, a dialog, loading, a search or hashtag page without a selected tab) keeps the
-current state: "was in messages" survives it, and so does an open Reels visit.
+current state: "was in messages" survives it, and so does an open Reels visit. **After messages** it does so for 2 s
+only: then, unless `direct_thread_header` or `direct_inbox_action_bar` is visible, it counts as the feed (warning
+once, then counting). If Instagram comes up unrecognised within 15 s of a DM notification (channel `ig_direct*`,
+posted, since taps are not reported), that is treated as coming from messages too.
 
 ### Checked on a Pixel 7 emulator, Instagram 458.0.0.58.163
 

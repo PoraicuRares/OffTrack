@@ -69,6 +69,59 @@ class ReelsEntryClassifierTest {
         assertEquals(Verdict.WARN_THEN_COUNT, see(Screen.FEED))
     }
 
+    private fun unknown(now: Long, dmVisible: Boolean = false) =
+        classifier.onScreen(null, false, now = now, dmVisible = dmVisible)
+
+    @Test
+    fun unknownForThreeSecondsAfterMessagesWarnsOnceThenCounts() {
+        see(Screen.DM_THREAD)
+        assertEquals(null, unknown(1_000))
+        assertEquals(Verdict.WARN_THEN_COUNT, unknown(4_000))
+        assertEquals(null, unknown(5_000))
+        assertEquals(Verdict.COUNT, see(Screen.FEED))
+    }
+
+    @Test
+    fun shortUnknownThenMessagesAgainDoesNotWarn() {
+        see(Screen.DM_THREAD)
+        unknown(1_000)
+        unknown(2_000)
+        assertEquals(Verdict.NOT_COUNTED, see(Screen.DM_THREAD))
+        // The timer starts again: the earlier null does not add up.
+        assertEquals(null, unknown(3_500))
+    }
+
+    @Test
+    fun aMessagesIdOnAnUnknownScreenStopsTheTimer() {
+        see(Screen.DM_LIST)
+        unknown(1_000)
+        assertEquals(null, unknown(4_000, dmVisible = true))
+        assertEquals(null, classifier.unknownDeadline)
+    }
+
+    @Test
+    fun anAssumedConversationStillTimesOut() {
+        viewer("a")
+        classifier.onScreen(Screen.DM_THREAD, false, now = 1_000, guessed = true)
+        assertEquals(Verdict.WARN_THEN_COUNT, unknown(3_000))
+    }
+
+    @Test
+    fun unknownAfterADmNotificationWarnsAfterTwoSeconds() {
+        see(Screen.OTHER_APP)
+        classifier.onDmNotification(0)
+        assertEquals(null, unknown(5_000))
+        assertEquals(null, unknown(6_000))
+        assertEquals(Verdict.WARN_THEN_COUNT, unknown(7_000))
+    }
+
+    @Test
+    fun anOldDmNotificationIsForgotten() {
+        classifier.onDmNotification(0)
+        assertEquals(null, unknown(16_000))
+        assertEquals(null, unknown(20_000))
+    }
+
     @Test
     fun aSecondMessagesVisitWarnsAgainOnTheFeed() {
         see(Screen.DM_LIST)

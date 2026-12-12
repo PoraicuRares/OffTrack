@@ -1,6 +1,7 @@
 package com.example.testaccessibilitycurrentscreen
 
 import android.accessibilityservice.AccessibilityService
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
@@ -45,6 +46,9 @@ class InstagramInterceptorService : AccessibilityService() {
     /** A recognised screen and the Instagram id (or app) that proved it; shown in the debug toast. */
     private data class Detected(val screen: Screen, val signature: String?)
 
+    /** No event may follow an unrecognised screen, so look again when its grace time is over. */
+    private val recheckUnknown = Runnable { onInstagramScreen() }
+
     private val askUser = Runnable {
         if (activeStart == null || calmOn || overlays.interventionShowing) return@Runnable
         overlays.showIntervention(
@@ -61,6 +65,7 @@ class InstagramInterceptorService : AccessibilityService() {
             if (intent?.action != Intent.ACTION_SCREEN_OFF) return
             calmOn = false
             entry.stopCounting()
+            handler.removeCallbacks(recheckUnknown)
             exitReels()
         }
     }
@@ -110,8 +115,16 @@ class InstagramInterceptorService : AccessibilityService() {
 
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED &&
-            event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED
+            event.eventType != AccessibilityEvent.TYPE_VIEW_SCROLLED &&
+            event.eventType != AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
         ) {
+            return
+        }
+
+        if (event.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            // Only the channel is read, never the text. Toasts have no Notification attached.
+            val channel = (event.parcelableData as? Notification)?.channelId
+            if (channel?.startsWith(DM_CHANNEL_PREFIX) == true) entry.onDmNotification(SystemClock.elapsedRealtime())
             return
         }
 
@@ -150,8 +163,15 @@ class InstagramInterceptorService : AccessibilityService() {
         showScreen(detected, comments, lastWindowClass)
 
         val previous = entry.screen
-        val verdict = entry.onScreen(screen, calmOn, reel) ?: return
-        val transition = "$previous -> $screen cameFromDm=${entry.cameFromDm} calmOn=$calmOn verdict=$verdict"
+        val now = SystemClock.elapsedRealtime()
+        val dmVisible = screen == null && DM_ONLY_IDS.any { visibleNodes(root, it).isNotEmpty() }
+        // The only screen without a signature is the conversation assumed after a DM reel.
+        val guessed = detected != null && detected.signature == null
+        val verdict = entry.onScreen(screen, calmOn, reel, now, guessed, dmVisible)
+        handler.removeCallbacks(recheckUnknown)
+        entry.unknownDeadline?.let { handler.postDelayed(recheckUnknown, it - now) }
+        if (verdict == null) return
+        val transition = "$previous -> ${entry.screen} cameFromDm=${entry.cameFromDm} calmOn=$calmOn verdict=$verdict"
         if (transition != lastTransition) {
             // The step after a warning repeats the screen with COUNT: logged once too.
             lastTransition = transition
@@ -376,6 +396,7 @@ class InstagramInterceptorService : AccessibilityService() {
         calmOn = false
         unregisterScreenOff()
         handler.removeCallbacks(checkScreen)
+        handler.removeCallbacks(recheckUnknown)
         handler.removeCallbacks(leaveSoon)
         exitReels()
         overlays.hideDebug()
@@ -387,6 +408,7 @@ class InstagramInterceptorService : AccessibilityService() {
         overlays.hideDebug()
         unregisterScreenOff()
         handler.removeCallbacks(checkScreen)
+        handler.removeCallbacks(recheckUnknown)
         handler.removeCallbacks(leaveSoon)
         exitReels()
         super.onDestroy()
@@ -412,6 +434,14 @@ class InstagramInterceptorService : AccessibilityService() {
         private const val REEL_VIEWER_ID = "$INSTAGRAM_PACKAGE:id/clips_viewer_view_pager"
         private const val REEL_AUTHOR_ID = "$INSTAGRAM_PACKAGE:id/clips_author_username"
         private const val DM_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/row_thread_composer_edittext"
+
+        // Seen on Instagram 458: ig_direct, ig_direct_requests, ig_direct_video_chat.
+        private const val DM_CHANNEL_PREFIX = "ig_direct"
+        // Besides the composer, which already names the screen.
+        private val DM_ONLY_IDS = listOf(
+            "$INSTAGRAM_PACKAGE:id/direct_thread_header",
+            "$INSTAGRAM_PACKAGE:id/direct_inbox_action_bar"
+        )
 
         private const val DECISION_LEAVE = "leave"
         private const val DECISION_CALM = "calm"

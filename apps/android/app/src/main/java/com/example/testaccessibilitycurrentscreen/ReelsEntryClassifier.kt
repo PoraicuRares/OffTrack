@@ -13,6 +13,7 @@ enum class Verdict { NOT_COUNTED, COUNT, WARN_THEN_COUNT, COVER }
  * - Messages are not counted, except a DM reel from the second one on (ARCHITECTURE §7).
  * - Stepping out of messages warns once, then everything counts until messages or another app.
  * - Calm mode covers Reels, and a DM reel from the second one on; the rest of messages stays free. Never warns.
+ * - A screen after messages that stays unrecognised for [UNKNOWN_AS_FEED_MS] counts as the feed.
  */
 class ReelsEntryClassifier {
 
@@ -23,14 +24,33 @@ class ReelsEntryClassifier {
     var cameFromDm = false
         private set
     private var countingAfterDm = false
+    private var unknownSince: Long? = null
+    private var dmNotificationAt: Long? = null
+
+    /** When to look again if the screen is still unrecognised; null when nothing is pending. */
+    val unknownDeadline: Long? get() = unknownSince?.plus(UNKNOWN_AS_FEED_MS)
+
+    fun onDmNotification(now: Long) {
+        dmNotificationAt = now
+    }
 
     /**
-     * [screen] is null when it is not recognised (share sheet, loading, a page without tabs): nothing changes, so
-     * "was in messages" survives it, and there is no verdict. [reel] identifies the reel on screen, or null while
-     * that is not known (loading, mid-swipe).
+     * [screen] is null when it is not recognised (share sheet, loading, a page without tabs): for a short while
+     * nothing changes and there is no verdict. [reel] identifies the reel on screen, or null while that is not
+     * known (loading, mid-swipe). [now] is a monotonic clock in ms. [guessed]: [screen] was assumed, not seen.
+     * [dmVisible]: an id that only messages have is on the unrecognised screen.
      */
-    fun onScreen(screen: Screen?, calmOn: Boolean, reel: String? = null): Verdict? {
-        if (screen == null) return null
+    fun onScreen(
+        screen: Screen?,
+        calmOn: Boolean,
+        reel: String? = null,
+        now: Long = 0,
+        guessed: Boolean = false,
+        dmVisible: Boolean = false
+    ): Verdict? {
+        if (screen == null) return onUnknown(calmOn, now, dmVisible)
+        unknownSince = if (guessed) unknownSince ?: now else null
+        if (screen != Screen.OTHER_APP) dmNotificationAt = null
         this.screen = screen
         if (screen != Screen.DM_REEL_VIEWER) {
             firstReel = null
@@ -53,8 +73,26 @@ class ReelsEntryClassifier {
         }
     }
 
+    private fun onUnknown(calmOn: Boolean, now: Long, dmVisible: Boolean): Verdict? {
+        // Instagram just came up, right after a DM notification: the user is on the way out of a message.
+        val opening = screen == null || screen == Screen.OTHER_APP
+        if (opening && dmNotificationAt?.let { now - it <= NOTIFICATION_MEMORY_MS } == true) cameFromDm = true
+        if (!cameFromDm || dmVisible) {
+            unknownSince = null
+            return null
+        }
+        val since = unknownSince ?: now.also { unknownSince = it }
+        return if (now - since < UNKNOWN_AS_FEED_MS) null else onScreen(Screen.FEED, calmOn, now = now)
+    }
+
     /** The visit was ended from outside (locked phone, "Gata, ies"): the screen stays known, counting does not. */
     fun stopCounting() {
         countingAfterDm = false
+        unknownSince = null
+    }
+
+    private companion object {
+        const val UNKNOWN_AS_FEED_MS = 2_000L
+        const val NOTIFICATION_MEMORY_MS = 15_000L
     }
 }
