@@ -30,8 +30,8 @@ export type Guard = {
 };
 
 /**
- * The phone's "Paza", from `guardUntil()` and the `busola-guard` event `{ until, open }`; `open` means the user asked
- * for this screen over Instagram. Call it BEFORE useBusola(), whose onAppReady() makes Kotlin send the event.
+ * The phone's "Paza", from `guardUntil()` and the `offtrack-guard` event `{ until, open }`; `open` means the user asked
+ * for this screen over Instagram. Call it BEFORE useOffTrack(), whose onAppReady() makes Kotlin send the event.
  * In a browser it is a pretend guard in the Dev store, so everything can be tried without a phone.
  */
 export function useGuard(onOpen: () => void): Guard {
@@ -51,8 +51,8 @@ export function useGuard(onOpen: () => void): Guard {
       setNow(Date.now());
       if (detail?.open === true) open.current();
     };
-    window.addEventListener("busola-guard", handle);
-    return () => window.removeEventListener("busola-guard", handle);
+    window.addEventListener("offtrack-guard", handle);
+    return () => window.removeEventListener("offtrack-guard", handle);
   }, []);
 
   useEffect(() => {

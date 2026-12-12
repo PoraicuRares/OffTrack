@@ -1,4 +1,4 @@
-# CLAUDE.md — Busola
+# CLAUDE.md — OffTrack
 
 @AGENTS.md
 

@@ -1,4 +1,4 @@
-import type { CityView, WsMessage } from "@busola/engine";
+import type { CityView, WsMessage } from "@offtrack/engine";
 
 export type CityEvent = Extract<WsMessage, { type: "event" }>["data"];
 

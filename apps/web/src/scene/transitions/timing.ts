@@ -1,5 +1,5 @@
 /** Pure timing of the slot animations, so it can be tested without a canvas. */
-import type { SlotState } from "@busola/engine";
+import type { SlotState } from "@offtrack/engine";
 
 export const COLLAPSE_SEC = 0.6;
 export const SCAFFOLD_SEC = 1.2;

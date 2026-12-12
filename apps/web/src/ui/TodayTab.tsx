@@ -3,7 +3,7 @@ import { CheckCircle2, HelpCircle, Leaf, Moon, Timer } from "lucide-react";
 import { GOOD_DAY_SEC } from "../domain/cityDay";
 import { durationText, weekdayText } from "../domain/viewModels";
 import { formatSession } from "../sessionFormat";
-import type { Busola } from "../state/useBusola";
+import type { OffTrack } from "../state/useOffTrack";
 import { StreakCard } from "./StreakCard";
 import { card, panelTitle, soft } from "./theme";
 
@@ -16,8 +16,8 @@ const HOURS = [
 ];
 
 /** "Azi": today's Reels time, the day as a timeline, the last 7 days and the full Reels history. */
-export function TodayTab({ busola, onRules }: { busola: Busola; onRules: () => void }) {
-  const { today, now, sessions } = busola;
+export function TodayTab({ offTrack, onRules }: { offTrack: OffTrack; onRules: () => void }) {
+  const { today, now, sessions } = offTrack;
   const max = Math.max(GOOD_DAY_SEC * 1.5, ...today.week.map((d) => d.reelsSec));
   const history = [...sessions].sort((a, b) => b.start - a.start);
   const [allHistory, setAllHistory] = useState(false);

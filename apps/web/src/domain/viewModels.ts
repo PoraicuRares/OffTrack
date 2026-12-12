@@ -1,4 +1,4 @@
-import { DECISIONS_PER_BUILDING, MAX_SLOTS, MIN_PER_POINT_DAY, POINTS_PER_RUIN, TZ, type CityView } from "@busola/engine";
+import { DECISIONS_PER_BUILDING, MAX_SLOTS, MIN_PER_POINT_DAY, POINTS_PER_RUIN, TZ, type CityView } from "@offtrack/engine";
 import type { SlotStory } from "./cityFromReels";
 
 /** Romanian texts of the screens (ARCHITECTURE §16 microcopy). Numbers always come with words. */

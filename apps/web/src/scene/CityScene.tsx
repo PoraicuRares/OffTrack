@@ -1,6 +1,6 @@
 import { useMemo, type ReactElement } from "react";
 import { Canvas } from "@react-three/fiber";
-import type { CityView, SlotView } from "@busola/engine";
+import type { CityView, SlotView } from "@offtrack/engine";
 import { islandRadius } from "./config";
 import { EFFECTS } from "./effects";
 import { planDecor } from "./plan/decorPlan";

@@ -1,4 +1,4 @@
-# BUSOLA: ideea completă (pentru prezentare)
+# OFFTRACK: ideea completă (pentru prezentare)
 
 > Context de produs pentru toți agenții. Specificația tehnică (sursa de adevăr) e `ARCHITECTURE.md`.
 
@@ -18,7 +18,7 @@ Așa că nu măsurăm timpul, ci **intenția**.
 
 ## 3. Soluția: aplicație Android cu 2 părți
 
-### 🧭 Busola (motorul)
+### 🧭 OffTrack (motorul)
 - Vede **de unde** intri: din notificarea unui mesaj (scop: răspunzi), dintr-un link (scop: vezi ce ți s-a trimis) sau din reflex (fără scop).
 - Vede **unde** ajungi: DM, Feed, Reels, Explore. Doar tipul ecranului, nu citește niciodată conținutul.
 - Dacă ai deraiat (ai intrat pentru un mesaj și stai pe Reels), te întreabă **o singură dată** pe sesiune: „Ai terminat?”
@@ -68,4 +68,4 @@ Așa că nu măsurăm timpul, ci **intenția**.
 Server și cartiere comune cu prieteni (multiplayer) → Poșta (notificări grupate de 3 ori pe zi, cu studiu randomizat în spate) → Primarul (mesaje din date) → predicția („72% șanse să mai stai 30 de min”) → YouTube Shorts și TikTok.
 
 ## 💬 Fraza de închidere
-„Busola nu-ți numără minutele. Te prinde doar când te pierzi.”
+„OffTrack nu-ți numără minutele. Te prinde doar când te pierzi.”

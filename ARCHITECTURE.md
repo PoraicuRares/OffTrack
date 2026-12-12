@@ -1,4 +1,4 @@
-# Busola — MVP Architecture (build spec for AI agents)
+# OffTrack — MVP Architecture (build spec for AI agents)
 
 > Hermes Hackathon 2026 · theme "Digital wellbeing".
 > Pitch: **"Orașul tău se strică doar când telefonul te fură de la ce voiai să faci."**
@@ -12,7 +12,7 @@ for the MVP. If something is ambiguous, choose the simplest option that keeps th
 
 ## 1. Product in one minute
 
-**Busola** (Android) notices *how* you opened **Instagram** (from a message notification, from a link, or
+**OffTrack** (Android) notices *how* you opened **Instagram** (from a message notification, from a link, or
 from reflex) and *where* you end up (DMs vs Reels/Explore). If you drift away from what you came for, it asks
 once: **"Ai terminat?"** with 3 buttons: **Gata, ies** / **Mai stau 10 min** / **Mod calm**.
 **Mod calm** covers Reels and Explore until you leave the app.
@@ -43,7 +43,7 @@ Normal, on-purpose use never changes the city. Only drifting does.
 │ ┌──────────────────────────────────────────────────┴───────────────┐    │
 │ │ apps/web build, bundled in the app assets (Vite + React + R3F)   │    │
 │ │ engine (apps/web/src/engine) computes the city locally           │    │
-│ │ tabs: Oraș · Azi · Busola (+ Dev while testing)                  │    │
+│ │ tabs: Oraș · Azi · OffTrack (+ Dev while testing)                  │    │
 │ └──────────────────────────────────────────────────────────────────┘    │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
@@ -60,7 +60,7 @@ aimless, button pressed). Notification text is never read beyond what is needed 
 ## 3. Repository layout (npm, one package per app — no workspaces)
 
 ```
-busola/
+OffTrack/
 ├─ ARCHITECTURE.md           # this file
 ├─ AGENTS.md / CLAUDE.md     # rules for AI agents + multi-agent workflow
 ├─ tasks/                    # one task file per parallel agent lane (see AGENTS.md §3)
@@ -76,7 +76,7 @@ busola/
 └─ apps/android/             # Android Studio project
 ```
 
-The engine is imported as `@busola/engine`: a Vite + tsconfig alias to `apps/web/src/engine/index.ts`.
+The engine is imported as `@offtrack/engine`: a Vite + tsconfig alias to `apps/web/src/engine/index.ts`.
 Scripts (run inside `apps/web`; no eslint/prettier, no CI workflow):
 ```
 npm install
@@ -219,12 +219,12 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 | From → to | How | What |
 |---|---|---|
 | Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels visits `{start, end}`: the city (below), the "Azi" tab and its history |
-| Kotlin → web | `CustomEvent("busola-decisions")`, `detail` = `[{ at, kind: "leave" \| "calm" }]` | the buttons pressed on "Ai terminat?" (the full list, like `reels-events`) |
+| Kotlin → web | `CustomEvent("offtrack-decisions")`, `detail` = `[{ at, kind: "leave" \| "calm" }]` | the buttons pressed on "Ai terminat?" (the full list, like `reels-events`) |
 | web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends both events (also on every resume) |
 | web → Kotlin | `AndroidBridge.onCardInfo(json)` `{minutesToRuin, decisions, perBuilding, nextGoodAt}` | the "Ai terminat?" text (Kotlin only words it, the rules stay in web) |
 | web → Kotlin | `AndroidBridge.permissions()` / `openSettings(which)` | the start screen: Accessibility (required) and notifications |
 | web → Kotlin | `AndroidBridge.startGuard(minutes)` / `guardUntil()` | "Paza", a timed block (max 4 h, cannot be ended early); `guardUntil` is epoch ms, 0 = none |
-| Kotlin → web | `CustomEvent("busola-guard")`, `detail` = `{ until, open }` | the guard changed; `open` = show the Paza screen (asked for over Instagram) |
+| Kotlin → web | `CustomEvent("offtrack-guard")`, `detail` = `{ until, open }` | the guard changed; `open` = show the Paza screen (asked for over Instagram) |
 | Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
 - **The city is rebuilt from what happened** (`domain/cityFromReels.ts`, `replay`): every Reels visit becomes a
@@ -236,8 +236,8 @@ The server was removed (no multiplayer for now). One place owns the city: the we
   The same input always gives the same city, so it survives a reload: Kotlin stores the visits and decisions.
 - **One number on screen**: the city's health (the old score badge was removed, it measured the same Reels time
   in a second, unrelated way).
-- `state/useBusola.ts` is the only data source of the screens: phone visits + decisions (+ Dev tab test data) →
-  `domain/busolaModel.ts` → the city (`CityView`), each building's story (`cityHistory`), the next building's slot
+- `state/useOffTrack.ts` is the only data source of the screens: phone visits + decisions (+ Dev tab test data) →
+  `domain/offTrackModel.ts` → the city (`CityView`), each building's story (`cityHistory`), the next building's slot
   (scaffolding) and today's numbers (`cityDay.ts`). The toasts ("O clădire s-a prăbușit" / "Clădire nouă în oraș!" /
   "Orașul se reconstruiește") come from comparing two cities.
 
@@ -249,10 +249,10 @@ Kotlin, minSdk 26, targetSdk 35, Jetpack Compose for the app screens, kotlinx.se
 Target package: **`com.instagram.android` only**.
 
 ### Components
-1. **`BusolaNotificationListener`** (NotificationListenerService)
+1. **`OffTrackNotificationListener`** (NotificationListenerService)
    - Keeps `lastClick = (packageName, timeMs)` when a target-app notification is removed with `REASON_CLICK`.
    - Reads nothing else. Sends nothing.
-2. **`BusolaAccessibilityService`**
+2. **`OffTrackAccessibilityService`**
    - Config: `typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled`, `canRetrieveWindowContent`,
      `flagReportViewIds`, packageNames = null (all apps, needed to see foreground changes and the previous app), but only
      `com.instagram.android` windows are classified (to see foreground changes).
@@ -370,7 +370,7 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
   night sky with stars and brighter lamps 23:00–05:00 (Bucharest clock), warmer light when healthy.
 - **Azi**: today's Reels time / night time / good decisions, the day as a 05:00→05:00 timeline (visits, decisions,
   night), the last 7 days against a 15-minute line with a streak of good days, and the full Reels history.
-- **Busola**: phone connection, every rule with its live number, the "Ai terminat?" buttons explained.
+- **OffTrack**: phone connection, every rule with its live number, the "Ai terminat?" buttons explained.
 - **Dev** (testing only, `src/dev/`, `SHOW_DEV` in `pages/MainPage.tsx`): fake Reels time (the clock moves on),
   decisions, clock jumps (23:30, tomorrow 05:01), demo speed ×10/×30 (only for visits started after it is set),
   day/night sky, raw numbers, clear test data. Saved in `localStorage`.
@@ -427,7 +427,7 @@ fog/night lighting, iOS, accounts/passwords, **a server and multiplayer** (remov
 - **Composition over inheritance.** Inheritance only for implementing interfaces; no deep class hierarchies.
 - **Dependency injection by constructor.** Manual DI via a small composition root
   (Android `AppContainer`; in the web, React context). No DI frameworks (no Hilt, no InversifyJS).
-- **No magic numbers.** Every rule number lives in `constants.ts` / `BusolaConfig.kt`.
+- **No magic numbers.** Every rule number lives in `constants.ts` / `OffTrackConfig.kt`.
 - **Fail fast at the edges.** Validate all external input (bridge messages, JSON from storage) before the domain
   sees it (`parseSceneOverrides` on the web, kotlinx.serialization on Android); domain code may assume valid input.
 - **Errors.** Domain throws typed errors (`DomainError` subclasses); the UI turns them into a friendly message. Never swallow errors silently; log with context.
@@ -482,9 +482,9 @@ SimulationProfile (interface)     sessionsForDay(day, rng): SessionSummary[]
 ### apps/web (React)
 ```
 domain/            cityFromReels (visits → sessions, replay, cityHistory, nextBuildSlot), cityDay (05:00 days, today
-                   and 7-day stats), busolaModel (all of it together), viewModels (Romanian strings), cityEvents
+                   and 7-day stats), offTrackModel (all of it together), viewModels (Romanian strings), cityEvents
 hooks/             useReelsSessions, useDecisions (the phone bridge)
-state/useBusola.ts                hook: the model + toast event + onCardInfo back to Kotlin
+state/useOffTrack.ts                hook: the model + toast event + onCardInfo back to Kotlin
 dev/                              Dev tab + its localStorage test data (testing only, remove before launch)
 app/androidBridge.ts              window.updateCity(partial SceneState) overrides (owned by web-app)
 scene/                            (owned by web-scene; full map + "how to add" in scene/README.md)
@@ -503,15 +503,15 @@ ui/
 pages/
   MainPage (the tabs)
 ```
-Components are presentational where possible (props in, JSX out); data access only through `useBusola`.
+Components are presentational where possible (props in, JSX out); data access only through `useOffTrack`.
 No fetch calls inside scene components.
 
-### apps/android (clean architecture, packages under `ro.hermes.busola`)
+### apps/android (clean architecture, packages under `com.watermelonwere.offtrack`)
 ```
 domain/            (pure Kotlin, no android.* imports — unit-tested on the JVM)
   model/           SessionSummary, Screen, AppId, EntrySource, Intent, Response, CityView
   Clock (interface)
-  BusolaConfig     drift thresholds, allowed screens, night window
+  OffTrackConfig     drift thresholds, allowed screens, night window
   EntrySourceResolver      resolve(pkg, lastNotificationClick, previousForegroundPkg, now): EntrySource
   IntentMapper             fromEntrySource(source): Intent
   DriftPolicy (interface)  isAllowed(intent, screen); driftThresholdMs(intent)
@@ -525,15 +525,15 @@ data/
   LocalSessionRepository         on-phone store + WebBridge to the page
   SettingsRepository             user id, display name (DataStore)
 platform/          (thin adapters, no rules)
-  BusolaAccessibilityService     forwards events to SessionTracker; owns overlay controllers
-  BusolaNotificationListener     records last click into NotificationClickRegistry
+  OffTrackAccessibilityService     forwards events to SessionTracker; owns overlay controllers
+  OffTrackNotificationListener     records last click into NotificationClickRegistry
   NotificationClickRegistry      in-memory, thread-safe
   screen/ScreenClassifier (interface)  classify(root: AccessibilityNodeInfo): Screen
     └─ InstagramScreenClassifier   (interface kept so other apps can be added later)
   overlay/InterventionOverlayController, CalmBlockerController
 presentation/      Compose screens + ViewModels (StateFlow): CityScreen (WebView), TodayScreen,
                    SettingsScreen, DebugCard, OnboardingScreen
-di/AppContainer    manual DI, created in BusolaApplication
+di/AppContainer    manual DI, created in OffTrackApplication
 ```
 
 ---
@@ -586,7 +586,7 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 2. **One idea per screen, one main action per screen.** Secondary actions are visually quieter.
 3. **Show, don't tell.** The city is the feedback; numbers are secondary and always explained in words.
 4. **Fast in, fast out.** The intervention card is answerable with one thumb tap in < 2 s.
-5. **Respect attention.** No badges, no streaks, no push notifications from Busola in the MVP
+5. **Respect attention.** No badges, no streaks, no push notifications from OffTrack in the MVP
    (the only interruption is the single "Ai terminat?" card per session).
 6. **Transparent about data.** Plain-language privacy note in onboarding and Settings.
 
@@ -603,10 +603,10 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 
 ### Key screens (Android, Compose + Material 3)
 1. **Onboarding (3 short steps, swipeable, skippable after step 1):**
-   ① "Busola te prinde doar când te pierzi" + city illustration
+   ① "OffTrack te prinde doar când te pierzi" + city illustration
    ② "Ce vedem: aplicația, tipul ecranului și ora. Nu citim niciodată conținutul."
    ③ Permissions as a checklist with live status (✓ when granted) and one button each:
-      "Activează Busola" (Accessibility), "Permite accesul la notificări". Include a short collapsible
+      "Activează OffTrack" (Accessibility), "Permite accesul la notificări". Include a short collapsible
       "Butonul e gri?" help for restricted settings.
 2. **Orașul (home):** full-bleed city (WebView) + compact top HUD chips:
    "🏙️ 7/8 clădiri" · "🧭 Clădirea următoare: 2/3". Tap a chip → bottom sheet with a one-sentence explanation.
@@ -638,7 +638,7 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 
 ### Microcopy rules (Romanian)
 - Short, warm, second person singular ("tu"), sentence case, no exclamation marks except celebrations.
-- Name things consistently: **Busola**, **Orașul**, **Mod calm / Paza**, **decizie bună**, **fără scop**.
+- Name things consistently: **OffTrack**, **Orașul**, **Mod calm / Paza**, **decizie bună**, **fără scop**.
 - Numbers always with a word: "2/3 decizii", "35 min fără scop", never a bare "35".
 
 ### Accessibility

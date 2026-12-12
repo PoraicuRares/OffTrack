@@ -1,4 +1,4 @@
-import { CityConfig, CityViewFactory, type CityView } from "@busola/engine";
+import { CityConfig, CityViewFactory, type CityView } from "@offtrack/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
 import { todayStats, type TodayStats } from "./cityDay";
 import { cityHistory, countedDecisions, decisionSummary, nextBuildSlot, nextDecisionAt, reelsSummary, type Decision, type SlotStory } from "./cityFromReels";
@@ -7,7 +7,7 @@ const config = new CityConfig();
 const views = new CityViewFactory(config);
 
 /** Everything the screens show, computed from what happened. Pure: the same input gives the same model. */
-export type BusolaModel = {
+export type OffTrackModel = {
   view: CityView;
   stories: Map<number, SlotStory>;
   /** Where the next building's scaffolding stands, or null when the city is full. */
@@ -22,14 +22,14 @@ export type BusolaModel = {
  * demo mode, which makes a visit cost more points. The "Azi" numbers always use the real time. `testDecisions`
  * (Dev tab) all count, without the 30-minute gap, so a new building takes three taps when testing.
  */
-export function busolaModel(
+export function offTrackModel(
   userId: string,
   sessions: ReelsSession[],
   decisions: Decision[],
   nowMs: number,
   speedAt: (start: number) => number = () => 1,
   testDecisions: Decision[] = [],
-): BusolaModel {
+): OffTrackModel {
   const summaries = [
     ...sessions.flatMap((s) => reelsSummary(userId, s, nowMs, speedAt(s.start)) ?? []),
     ...[...countedDecisions(decisions), ...testDecisions].map((d) => decisionSummary(userId, d)),

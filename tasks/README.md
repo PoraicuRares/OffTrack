@@ -22,8 +22,8 @@ android-core ──► android-platform ──┘
 From the main checkout:
 ```bash
 git fetch origin
-git worktree add ../busola-engine -b engine/m1 origin/main
-cd ../busola-engine/apps/web && npm install && cd ../.. && claude
+git worktree add ../offtrack-engine -b engine/m1 origin/main
+cd ../offtrack-engine/apps/web && npm install && cd ../.. && claude
 ```
 First message to the agent:
 > You are the **engine** lane. Read AGENTS.md, ARCHITECTURE.md and tasks/01-engine.md, then do the next

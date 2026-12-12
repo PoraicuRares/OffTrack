@@ -1,4 +1,4 @@
-import type { CityView, SlotView } from "@busola/engine";
+import type { CityView, SlotView } from "@offtrack/engine";
 import { HEX_SIZE, ISLAND_FLAT, YARD } from "../config";
 import { hexToWorld, ringOf, worldToHex } from "../core/hex";
 import { range, rndFor, type Rnd } from "../core/random";

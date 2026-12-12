@@ -16,7 +16,7 @@ export function FriendsTab({ friends, onShow }: { friends: Friends; onShow: (id:
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const list = useMemo(() => friends.friends.map((f) => ({ f, view: friendView(f) })), [friends.friends]);
-  const shareText = `Hai în Busola și adaugă-mă ca prieten: ${friends.code}`;
+  const shareText = `Hai în OffTrack și adaugă-mă ca prieten: ${friends.code}`;
 
   return (
     <div className="flex flex-col gap-4">

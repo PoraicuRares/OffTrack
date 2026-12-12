@@ -1,4 +1,4 @@
-import { MAX_SLOTS, POINTS_PER_RUIN, START_BUILDINGS } from "@busola/engine";
+import { MAX_SLOTS, POINTS_PER_RUIN, START_BUILDINGS } from "@offtrack/engine";
 
 /** Sandbox numbers the stories move. */
 export type Values = { buildings: number; points: number };

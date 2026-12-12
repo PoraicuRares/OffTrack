@@ -1,4 +1,4 @@
-# AGENTS.md — Busola (workspace rules for every AI agent)
+# AGENTS.md — OffTrack (workspace rules for every AI agent)
 
 ## 1. Source of truth
 - Read `ARCHITECTURE.md` fully before any change. It defines the product, contracts, rules, module design (§14),
@@ -63,10 +63,10 @@ a set of paths. Staying inside your paths is what lets everyone merge without co
 | `engine` | `tasks/01-engine.md` | `apps/web/src/engine/**` (except frozen contracts, see 3.2) | 2 |
 | `web-scene` | `tasks/03-web-scene.md` | `apps/web/src/scene/**` | 3 (3D part) |
 | `web-app` | `tasks/04-web-app.md` | `apps/web/**` except the `web-scene` and `engine` paths | 3 (data, HUD, pages) |
-| `android-core` | `tasks/05-android-core.md` | `apps/android/` Gradle files, `…/busola/domain/**`, `…/busola/data/**`, their tests | 5 (domain, data) |
-| `android-platform` | `tasks/06-android-platform.md` | `…/busola/platform/**`, `…/busola/presentation/**`, `…/busola/di/**`, `AndroidManifest.xml`, `res/**`, `apps/android/docs/**` | 5 (services, UI) |
+| `android-core` | `tasks/05-android-core.md` | `apps/android/` Gradle files, `…/offtrack/domain/**`, `…/offtrack/data/**`, their tests | 5 (domain, data) |
+| `android-platform` | `tasks/06-android-platform.md` | `…/offtrack/platform/**`, `…/offtrack/presentation/**`, `…/offtrack/di/**`, `AndroidManifest.xml`, `res/**`, `apps/android/docs/**` | 5 (services, UI) |
 
-`…/busola/` = `apps/android/app/src/main/java/ro/hermes/busola/` (tests mirror it under `src/test/`).
+`…/offtrack/` = `apps/android/app/src/main/java/com/watermelonwere/offtrack/` (tests mirror it under `src/test/`).
 Every lane also edits **its own task file** (checkboxes, notes). Nobody edits another lane's task file.
 
 ### 3.2 Frozen contracts (change only through `lead`)
@@ -80,7 +80,7 @@ Every lane also edits **its own task file** (checkboxes, notes). Nobody edits an
 
 ### 3.3 Git protocol
 1. One git worktree per agent, so agents never share a working directory:
-   `git worktree add ../busola-<lane> -b <lane>/<topic> origin/main`
+   `git worktree add ../offtrack-<lane> -b <lane>/<topic> origin/main`
 2. Branch name `<lane>/<topic>`, e.g. `engine/points-policy`, `web-scene/collapse-transition`.
 3. Small PRs (one milestone of your task file), conventional commits with the lane as scope: `feat(engine): …`.
 4. Before opening a PR: `git fetch && git rebase origin/main`, then in `apps/web`: `npm run typecheck && npm test && npm run build`

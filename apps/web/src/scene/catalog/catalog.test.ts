@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_DAMAGE, MAX_LEVEL, RUIN_DAMAGE } from "@busola/engine";
+import { MAX_DAMAGE, MAX_LEVEL, RUIN_DAMAGE } from "@offtrack/engine";
 import { Builder } from "../core/parts";
 import { rndFor } from "../core/random";
 import { BUILDING_TYPES, landmark, skinFor, typeFor } from "./buildings";

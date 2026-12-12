@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Building2, CalendarDays, Globe, Shield, Users, Wrench } from "lucide-react";
-import type { SlotView } from "@busola/engine";
+import type { SlotView } from "@offtrack/engine";
 import { useSceneOverrides } from "../app/androidBridge";
 import { userFrom } from "../app/route";
 import { DemoBar } from "../dev/DemoBar";
@@ -11,7 +11,7 @@ import { CityScene, nightAt, sceneStateFrom } from "../scene";
 import { pickLine } from "../domain/townMessages";
 import { useGuard } from "../hooks/useGuard";
 import { usePermissions, type Permissions } from "../hooks/usePermissions";
-import { useBusola } from "../state/useBusola";
+import { useOffTrack } from "../state/useOffTrack";
 import { friendView } from "../friends/friendCity";
 import { FriendsTab } from "../friends/FriendsTab";
 import { useFriends } from "../friends/useFriends";
@@ -33,7 +33,7 @@ type Tab = "city" | "today" | "friends" | "guard" | "dev";
 /** Testing only: set to false (and delete `dev/`) before the launch. */
 const SHOW_DEV = true;
 
-const WAS_ON_KEY = "busola-was-on";
+const WAS_ON_KEY = "offtrack-was-on";
 
 const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
@@ -54,11 +54,11 @@ export function MainPage() {
     if (demoOn) (setTab("city"), setRules(false));
   }, [demoOn]);
   const userId = userFrom(location.search);
-  const busola = useBusola(userId);
+  const offTrack = useOffTrack(userId);
   const dev = useDev();
   const overrides = useSceneOverrides();
   const [selected, setSelected] = useState<number | null>(null);
-  const { view, now, nextSlot } = busola;
+  const { view, now, nextSlot } = offTrack;
 
   const scene = useMemo(() => {
     const derived = { ...sceneStateFrom(view, now), ...overrides };
@@ -71,11 +71,11 @@ export function MainPage() {
   // What the townsfolk say follows today's numbers; read through a ref so the scene keeps one stable callback.
   const mood = useRef({ reelsMin: 0, night: false, hour: 12, streak: 0, good: 0, health: 100, ruins: 0 });
   mood.current = {
-    reelsMin: Math.round(busola.today.reelsSec / 60),
+    reelsMin: Math.round(offTrack.today.reelsSec / 60),
     night: scene.night > 0.5,
     hour: Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Bucharest" }).format(now)),
-    streak: busola.today.streak,
-    good: busola.today.leave + busola.today.calm,
+    streak: offTrack.today.streak,
+    good: offTrack.today.leave + offTrack.today.calm,
     health: view.health,
     ruins: view.ruins,
   };
@@ -85,8 +85,8 @@ export function MainPage() {
   const [talkNow, setTalkNow] = useState(0);
   useEffect(() => {
     const onTalk = () => setTalkNow((n) => n + 1);
-    window.addEventListener("busola-talk", onTalk);
-    return () => window.removeEventListener("busola-talk", onTalk);
+    window.addEventListener("offtrack-talk", onTalk);
+    return () => window.removeEventListener("offtrack-talk", onTalk);
   }, []);
   // The start screen: on the phone until Accessibility is on (or "Mai târziu"); the Dev tab can show a preview.
   const permissions = usePermissions();
@@ -94,8 +94,8 @@ export function MainPage() {
   const [preview, setPreview] = useState<Permissions | null>(null);
   useEffect(() => {
     const onStart = () => setPreview({ accessibility: false, notifications: false });
-    window.addEventListener("busola-start", onStart);
-    return () => window.removeEventListener("busola-start", onStart);
+    window.addEventListener("offtrack-start", onStart);
+    return () => window.removeEventListener("offtrack-start", onStart);
   }, []);
   // Once it has been on, "off" is not a first run any more: the red card instead of the welcome screen.
   const [wasOn, setWasOn] = useState(() => localStorage.getItem(WAS_ON_KEY) === "1");
@@ -107,7 +107,7 @@ export function MainPage() {
   const off = permissions !== null && !permissions.accessibility;
   const start = preview ?? (off && !startDone && !wasOn ? permissions : null);
   // Multiplayer: friends' islands around ours; `focus` is what the camera frames.
-  const friends = useFriends(busola.view, userId, busola.today.streak);
+  const friends = useFriends(offTrack.view, userId, offTrack.today.streak);
   const islands = useMemo(() => friends.friends.map((f) => ({ id: f.id, name: f.name, streak: f.streak, view: friendView(f) })), [friends.friends]);
   const [focus, setFocus] = useState<string | null>(null);
   const focused = islands.find((f) => f.id === focus);
@@ -133,8 +133,8 @@ export function MainPage() {
 
       {tab === "city" && (
         <>
-          <CityHud busola={busola} speed={currentSpeed(dev)} night={nightAt(now) >= 1} showNext={!focused && (!slot || slot.state === "empty")} />
-          <EventToast event={busola.event} />
+          <CityHud offTrack={offTrack} speed={currentSpeed(dev)} night={nightAt(now) >= 1} showNext={!focused && (!slot || slot.state === "empty")} />
+          <EventToast event={offTrack.event} />
           <DemoBar now={now} />
           {islands.length > 0 && !focused && (
             <button
@@ -163,7 +163,7 @@ export function MainPage() {
             </section>
           )}
           {slot && slot.state !== "empty" && (
-            <BuildingStory slot={slot} story={busola.stories.get(slot.index)} now={now} onClose={() => setSelected(null)} />
+            <BuildingStory slot={slot} story={offTrack.stories.get(slot.index)} now={now} onClose={() => setSelected(null)} />
           )}
         </>
       )}
@@ -171,15 +171,15 @@ export function MainPage() {
       {tab !== "city" && (
         <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
           <div className="mx-auto max-w-md">
-            {tab === "today" && <TodayTab busola={busola} onRules={() => setRules(true)} />}
+            {tab === "today" && <TodayTab offTrack={offTrack} onRules={() => setRules(true)} />}
             {tab === "friends" && <FriendsTab friends={friends} onShow={(id) => (setFocus(id), setTab("city"))} />}
-            {tab === "guard" && <GuardTab guard={guard} onPhone={busola.onPhone} />}
-            {tab === "dev" && <DevTab busola={busola} guard={guard} />}
+            {tab === "guard" && <GuardTab guard={guard} onPhone={offTrack.onPhone} />}
+            {tab === "dev" && <DevTab offTrack={offTrack} guard={guard} />}
           </div>
         </main>
       )}
 
-      {rules && <RulesSheet busola={busola} speed={currentSpeed(dev)} onClose={() => setRules(false)} />}
+      {rules && <RulesSheet offTrack={offTrack} speed={currentSpeed(dev)} onClose={() => setRules(false)} />}
 
       {off && !start && <ServiceOffCard onOpen={() => window.AndroidBridge?.openSettings?.("accessibility")} />}
 

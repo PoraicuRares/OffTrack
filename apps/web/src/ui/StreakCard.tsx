@@ -24,7 +24,7 @@ export function StreakCard({ today }: { today: TodayStats }) {
           <Flame size={30} fill={lit ? "currentColor" : "none"} className={lit ? "motion-safe:animate-pulse" : ""} />
         </span>
         <div className="min-w-0">
-          <p className="text-[22px] leading-tight font-bold text-[#2C2C2C]">{lit ? `${days(streak)} bune la rând` : "Nicio serie încă"}</p>
+          <p className="text-[22px] leading-tight font-bold text-[#2C2C2C]">{lit ? `${streak === 1 ? "1 zi bună" : `${streak} zile bune`} la rând` : "Nicio serie încă"}</p>
           <p className={`text-[13px] leading-snug ${soft}`}>{todayLine}</p>
         </div>
       </div>

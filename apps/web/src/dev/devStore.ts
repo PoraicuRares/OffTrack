@@ -19,7 +19,7 @@ export type DevState = {
   guardUntil: number;
 };
 
-const KEY = "busola.dev";
+const KEY = "offtrack.dev";
 export const EMPTY_DEV: DevState = { sessions: [], decisions: [], clockOffsetMs: 0, speeds: [], sky: "auto", testFriends: false, guardUntil: 0 };
 
 /** Keeps only valid fields, so a broken or old saved value can never break the app. */

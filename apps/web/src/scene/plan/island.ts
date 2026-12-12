@@ -1,4 +1,4 @@
-import type { SlotView } from "@busola/engine";
+import type { SlotView } from "@offtrack/engine";
 import { ISLAND_FLAT, WATER_LEVEL } from "../config";
 import { ringOf } from "../core/hex";
 import { hashSeed, mulberry32 } from "../core/random";

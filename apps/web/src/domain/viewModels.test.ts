@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { City, CityConfig, CityViewFactory, MAX_SLOTS } from "@busola/engine";
+import { City, CityConfig, CityViewFactory, MAX_SLOTS } from "@offtrack/engine";
 import {
   buildingName,
   buildingsText,

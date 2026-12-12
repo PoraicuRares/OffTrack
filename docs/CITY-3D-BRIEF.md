@@ -1,7 +1,7 @@
 # Orașul 3D – brief pentru agent
 
 > **Cum se aplică (decizie, varianta „hibrid”):** contractul rămâne `CityView` din `ARCHITECTURE.md` §4
-> (clădiri, ruine, decizii, calculate de `@busola/engine`). Din acest brief preluăm tot aspectul vizual, camera,
+> (clădiri, ruine, decizii, calculate de `@offtrack/engine`). Din acest brief preluăm tot aspectul vizual, camera,
 > panoul leva și bridge-ul Android. Starea vizuală se numește `SceneState` (nu `CityState`, nume deja folosit
 > de engine), nu conține `buildings` (vine din `CityView`) și e derivată în `web-app`. Detalii: ARCHITECTURE §8.
 > Unde brieful și ARCHITECTURE diferă, ARCHITECTURE câștigă.

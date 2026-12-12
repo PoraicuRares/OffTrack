@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { devNow, speedAt, useDev } from "../dev/devStore";
-import { busolaModel, type BusolaModel } from "../domain/busolaModel";
+import { offTrackModel, type OffTrackModel } from "../domain/offTrackModel";
 import { nextDecisionAt } from "../domain/cityFromReels";
-import { DECISIONS_PER_BUILDING } from "@busola/engine";
+import { DECISIONS_PER_BUILDING } from "@offtrack/engine";
 import { eventFor, type CityEvent } from "../domain/cityEvents";
 import { minutesToNextRuin } from "../domain/viewModels";
 import useDecisions from "../hooks/useDecisions";
@@ -10,7 +10,7 @@ import useReelsSessions, { type ReelsSession } from "../hooks/useReelsSessions";
 
 const REFRESH_MS = 30_000;
 
-export type Busola = BusolaModel & {
+export type OffTrack = OffTrackModel & {
   now: number;
   /** The latest change worth a toast; `id` changes with every new one. */
   event: (CityEvent & { id: number }) | null;
@@ -24,7 +24,7 @@ export type Busola = BusolaModel & {
  * The one place the app's data comes together: visits and decisions from the phone (plus Dev tab test data)
  * become the city, its stories and today's numbers. The city's numbers go back to Kotlin for the card text.
  */
-export function useBusola(userId: string): Busola {
+export function useOffTrack(userId: string): OffTrack {
   const decisions = useDecisions(); // before useReelsSessions(): its onAppReady() makes Kotlin send both
   const sessions = useReelsSessions();
   const dev = useDev();
@@ -40,13 +40,13 @@ export function useBusola(userId: string): Busola {
   const now = useMemo(() => devNow(dev), [dev, tick]);
   const all = useMemo(() => [...sessions, ...dev.sessions], [sessions, dev.sessions]);
   const model = useMemo(
-    () => busolaModel(userId, all, decisions, now, (start) => speedAt(dev, start), dev.decisions),
+    () => offTrackModel(userId, all, decisions, now, (start) => speedAt(dev, start), dev.decisions),
     [userId, all, decisions, dev, now],
   );
 
   const previous = useRef(model.view);
   const eventId = useRef(0);
-  const [event, setEvent] = useState<Busola["event"]>(null);
+  const [event, setEvent] = useState<OffTrack["event"]>(null);
   useEffect(() => {
     const happened = eventFor(previous.current, model.view);
     previous.current = model.view;

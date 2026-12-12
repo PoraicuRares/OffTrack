@@ -1,36 +1,36 @@
-import { DECISIONS_PER_BUILDING } from "@busola/engine";
+import { DECISIONS_PER_BUILDING } from "@offtrack/engine";
 import { useState } from "react";
 import { Building2, Flame, Moon, Timer, X } from "lucide-react";
 import { buildingsText, dangerText, decisionWaitText, durationText, nextBuildingText, ruinProgress } from "../domain/viewModels";
-import type { Busola } from "../state/useBusola";
+import type { OffTrack } from "../state/useOffTrack";
 import { HealthRing } from "./HealthRing";
 import { card, soft } from "./theme";
 
 const chip = `${card} flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-[#2C2C2C]`;
 
 /** What sits over the city: health and today's Reels time on top; the next building as a small button that opens its card. */
-export function CityHud({ busola, speed, night, showNext }: { busola: Busola; speed: number; night: boolean; showNext: boolean }) {
-  const { view, today } = busola;
+export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTrack; speed: number; night: boolean; showNext: boolean }) {
+  const { view, today } = offTrack;
   const danger = ruinProgress(view);
   const [open, setOpen] = useState(false);
-  const wait = decisionWaitText(busola.nextGoodAt, busola.now);
+  const wait = decisionWaitText(offTrack.nextGoodAt, offTrack.now);
   return (
     <>
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-[max(0.75rem,env(safe-area-inset-top))] px-4">
-        <div className={`${card} flex shrink-0 items-center gap-3 py-1.5 pr-4 pl-1.5 whitespace-nowrap`}>
+        <div className={`${card} flex min-w-0 items-center gap-3 py-1.5 pr-4 pl-1.5`}>
           <HealthRing health={view.health} size={60} />
-          <div>
+          <div className="min-w-0">
             <p className="text-[15px] leading-tight font-bold text-[#2C2C2C]">Sănătatea orașului</p>
             <p className={`text-[13px] ${soft}`}>{buildingsText(view)}</p>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex shrink-0 flex-col items-end gap-2 whitespace-nowrap">
           <span className={chip}>
             <Timer size={15} aria-hidden className="text-[#D85A30]" />
             Azi {durationText(today.reelsSec)}
           </span>
           {today.streak > 0 && (
-            <span className={chip} aria-label={`${today.streak} zile bune la rând`}>
+            <span className={chip} aria-label={today.streak === 1 ? "1 zi bună la rând" : `${today.streak} zile bune la rând`}>
               <Flame size={15} aria-hidden className="text-[#F08A3C]" fill="currentColor" />
               {today.streak}
             </span>
@@ -38,7 +38,8 @@ export function CityHud({ busola, speed, night, showNext }: { busola: Busola; sp
           {night && (
             <span className={chip}>
               <Moon size={15} aria-hidden className="text-[#4B5DA8]" />
-              Noapte: Reels ×2
+              {/* Narrow phones: just the moon and ×2, so the chip stays on screen. */}
+              <span className="max-[379px]:hidden">Noapte: Reels</span> ×2
             </span>
           )}
         </div>

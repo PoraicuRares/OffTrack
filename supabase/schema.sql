@@ -1,4 +1,4 @@
--- Busola multiplayer: run once in Supabase → SQL Editor → Run. Safe to run again.
+-- OffTrack multiplayer: run once in Supabase → SQL Editor → Run. Safe to run again.
 -- Only a city's drawing numbers are stored (never Reels times). Every table has Row Level Security:
 -- you write only your own city and read only your friends' cities.
 

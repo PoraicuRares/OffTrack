@@ -1,4 +1,4 @@
-import { DAY_START_HOUR, TZ } from "@busola/engine";
+import { DAY_START_HOUR, TZ } from "@offtrack/engine";
 import type { ReelsSession } from "../hooks/useReelsSessions";
 import { GOOD_DAY_SEC, MAX_SESSION_SEC, MIN_SESSION_SEC, nightSeconds, type Decision } from "./cityFromReels";
 

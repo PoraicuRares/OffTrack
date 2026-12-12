@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CityConfig, CityViewFactory, City } from "@busola/engine";
+import { CityConfig, CityViewFactory, City } from "@offtrack/engine";
 import { islandRadius } from "../config";
 import { hexToWorld, pointKey, ringOf } from "../core/hex";
 import { planDecor } from "./decorPlan";

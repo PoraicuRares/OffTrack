@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { countdownText, type Guard } from "../hooks/useGuard";
 import { startDemo, stopDemo, useDemo } from "./demo";
-import { TZ } from "@busola/engine";
+import { TZ } from "@offtrack/engine";
 import { cityDayStart } from "../domain/cityDay";
-import type { Busola } from "../state/useBusola";
+import type { OffTrack } from "../state/useOffTrack";
 import { card, panelTitle, soft } from "../ui/theme";
 import { currentSpeed, EMPTY_DEV, setDev, useDev, type DevState } from "./devStore";
 
@@ -18,10 +18,10 @@ const jumpTo = (target: number, now: number) => setDev((s) => ({ ...s, clockOffs
  * Testing only: fake Reels time and decisions, move the clock, speed the city up. Everything here goes through
  * the same rules as the phone's data. Remove this folder and its tab before the launch.
  */
-export function DevTab({ busola, guard }: { busola: Busola; guard: Guard }) {
+export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }) {
   const dev = useDev();
   const demo = useDemo();
-  const { now, view } = busola;
+  const { now, view } = offTrack;
   // You scroll for `minutes` from now on: the clock moves on with you, so the visit comes after earlier taps.
   const addReels = (minutes: number) =>
     setDev((s) => ({
@@ -103,8 +103,8 @@ export function DevTab({ busola, guard }: { busola: Busola; guard: Guard }) {
 
       <Group title="Arată">
         <Row>
-          <Btn onClick={() => window.dispatchEvent(new Event("busola-talk"))}>Un omuleț vorbește acum</Btn>
-          <Btn onClick={() => window.dispatchEvent(new Event("busola-start"))}>Ecranul de pornire</Btn>
+          <Btn onClick={() => window.dispatchEvent(new Event("offtrack-talk"))}>Un omuleț vorbește acum</Btn>
+          <Btn onClick={() => window.dispatchEvent(new Event("offtrack-start"))}>Ecranul de pornire</Btn>
           <Btn onClick={() => setDev((d) => ({ ...d, testFriends: !d.testFriends }))}>{dev.testFriends ? "Ascunde prietenii de test" : "Prieteni de test"}</Btn>
         </Row>
       </Group>
@@ -118,7 +118,7 @@ export function DevTab({ busola, guard }: { busola: Busola; guard: Guard }) {
             ["Clădiri total", view.buildings_total],
             ["Decizii spre următoarea", `${view.decisions_progress}/3`],
             ["Sănătate", `${view.health}%`],
-            ["Vizite (telefon + dev)", busola.sessions.length],
+            ["Vizite (telefon + dev)", offTrack.sessions.length],
             ["Vizite dev", dev.sessions.length],
             ["Decizii dev", dev.decisions.length],
           ].map(([k, v]) => (
