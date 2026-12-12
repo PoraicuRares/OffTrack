@@ -33,7 +33,7 @@ export const brightness = (smog: number) => 1 - 0.16 * share(smog);
 export const lampGlow = (smog: number) => Math.min(1, Math.max(0, (85 - smog) / 25));
 
 /** Lamps shine brighter in the dark (above 1 on purpose: the night scene is dim). */
-export const lampBoost = (night: number) => 1 + 0.8 * night;
+export const lampBoost = (night: number) => 1 + 1.4 * night;
 
 export const MAX_SMOG_CLOUDS = 14;
 export const MAX_FAIR_CLOUDS = 6;
