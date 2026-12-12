@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The cards drawn over Instagram: "Ai terminat?" (a bottom sheet), the calm blocker "Paza" (full screen) and the
+ * The cards drawn over Instagram: "Ai terminat?" (a bottom sheet), the guard blocker "Paza" (full screen) and the
  * short warning on the way out of messages. All are accessibility overlays: no extra permission, and they only exist while the service runs.
  */
 class Overlays(private val service: AccessibilityService) {
@@ -30,7 +30,7 @@ class Overlays(private val service: AccessibilityService) {
     private val dismissWarning = Runnable { hideWarning() }
 
     val interventionShowing: Boolean get() = card != null
-    val calmShowing: Boolean get() = blocker != null
+    val guardShowing: Boolean get() = blocker != null
     val debugShowing: Boolean get() = debug != null
     val warningShowing: Boolean get() = warning != null
 
@@ -100,43 +100,52 @@ class Overlays(private val service: AccessibilityService) {
         }
     }
 
+    /** The debug banner stays readable above the full-screen blocker. */
+    private fun raiseDebug() {
+        val banner = debug ?: return
+        val params = banner.layoutParams
+        try {
+            windowManager.removeViewImmediate(banner)
+            windowManager.addView(banner, params)
+        } catch (e: Exception) {
+            debug = null
+        }
+    }
+
     fun hideDebug() {
         remove(debug)
         debug = null
     }
 
     /** "Ai terminat?" with its three answers. It goes away only when one is pressed (or Reels are left). */
-    fun showIntervention(minutes: Int?, onLeave: () -> Unit, onCalm: () -> Unit, onSnooze: () -> Unit) {
+    fun showIntervention(minutes: Int?, onLeave: () -> Unit, onGuard: () -> Unit, onSnooze: () -> Unit) {
         if (card != null) return
         val body = CityNumbers.cardBody(service, minutes)
         val view = column(topRounded = true).apply {
             addView(label("Ai terminat?", 22f, INK, bold = true))
             addView(label(body, 16f, INK_SOFT, topMargin = 8))
             addView(button("Gata, ies", Style.FILLED, onLeave), buttonParams(16))
-            addView(button("Mod calm", Style.TONAL, onCalm), buttonParams(8))
+            addView(button("Mod calm · Alege timpul", Style.TONAL, onGuard), buttonParams(8))
             addView(button("Mai stau 10 min", Style.TEXT, onSnooze), buttonParams(8))
         }
         card = add(view, fullScreen = false)
     }
 
-    /** The calm screen that covers the feed and Reels until the user leaves Instagram. */
-    fun showCalm(onMessages: () -> Unit, onLeaveInstagram: () -> Unit) {
+    /** The guard's screen over a blocked part of Instagram; its only way out is to messages. */
+    fun showGuard(text: String, onMessages: () -> Unit) {
         if (blocker != null) return
         val view = column(topRounded = false).apply {
             gravity = Gravity.CENTER
-            addView(label("Paza e activă", 24f, INK, bold = true, center = true))
-            addView(
-                label("Feedul și Reels sunt închise până ieși din Instagram.", 16f, INK_SOFT, topMargin = 8, center = true)
-            )
+            addView(label(text, 22f, INK, bold = true, center = true))
             addView(button("Du-mă la mesaje", Style.FILLED, onMessages), buttonParams(24))
-            addView(button("Ies din Instagram", Style.TEXT, onLeaveInstagram), buttonParams(8))
         }
         blocker = add(view, fullScreen = true)
-        Log.d(LOG_TAG, "calm blocker added=${blocker != null}")
+        Log.d(LOG_TAG, "guard blocker added=${blocker != null}: $text")
+        raiseDebug()
         view.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
             private var logged = false
             override fun onDraw() {
-                if (!logged) Log.d(LOG_TAG, "calm blocker drawn ${view.width}x${view.height}")
+                if (!logged) Log.d(LOG_TAG, "guard blocker drawn ${view.width}x${view.height}")
                 logged = true
             }
         })
@@ -147,8 +156,8 @@ class Overlays(private val service: AccessibilityService) {
         card = null
     }
 
-    fun hideCalm() {
-        if (blocker != null) Log.d(LOG_TAG, "calm blocker hidden")
+    fun hideGuard() {
+        if (blocker != null) Log.d(LOG_TAG, "guard blocker hidden")
         remove(blocker)
         blocker = null
     }

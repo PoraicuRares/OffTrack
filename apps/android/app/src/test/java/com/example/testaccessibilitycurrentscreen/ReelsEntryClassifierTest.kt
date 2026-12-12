@@ -7,10 +7,10 @@ class ReelsEntryClassifierTest {
 
     private val classifier = ReelsEntryClassifier()
 
-    private fun viewer(reel: String?, calmOn: Boolean = false) =
-        classifier.onScreen(Screen.DM_REEL_VIEWER, calmOn, reel)
+    private fun viewer(reel: String?, guardOn: Boolean = false) =
+        classifier.onScreen(Screen.DM_REEL_VIEWER, guardOn, reel)
 
-    private fun see(screen: Screen, calmOn: Boolean = false) = classifier.onScreen(screen, calmOn)
+    private fun see(screen: Screen, guardOn: Boolean = false) = classifier.onScreen(screen, guardOn)
 
     @Test
     fun firstReelFromDmIsNotCounted() {
@@ -37,37 +37,39 @@ class ReelsEntryClassifierTest {
     }
 
     @Test
-    fun calmAllowsTheFirstDmReel() {
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.DM_LIST, calmOn = true))
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.DM_THREAD, calmOn = true))
-        assertEquals(Verdict.NOT_COUNTED, viewer(null, calmOn = true))
-        assertEquals(Verdict.NOT_COUNTED, viewer("a", calmOn = true))
+    fun guardCoversTheFeedSearchProfileAndReels() {
+        listOf(Screen.FEED, Screen.SEARCH, Screen.PROFILE, Screen.OTHER_TAB, Screen.REELS_TAB, Screen.REELS_VIEWER)
+            .forEach { assertEquals(it.name, Verdict.COVER, see(it, guardOn = true)) }
     }
 
     @Test
-    fun calmCoversASwipeInADmReelAndFreesTheThread() {
-        viewer("a", calmOn = true)
-        assertEquals(Verdict.COVER, viewer("b", calmOn = true))
-        assertEquals(Verdict.COVER, viewer(null, calmOn = true))
-        assertEquals(Verdict.NOT_COUNTED, see(Screen.DM_THREAD, calmOn = true))
-        assertEquals(Verdict.NOT_COUNTED, viewer("b", calmOn = true))
+    fun guardLeavesMessagesAndOtherAppsFree() {
+        listOf(Screen.DM_LIST, Screen.DM_THREAD, Screen.OTHER_APP)
+            .forEach { assertEquals(it.name, Verdict.NOT_COUNTED, see(it, guardOn = true)) }
     }
 
     @Test
-    fun calmCoversTheFeedButNotAnUnknownScreen() {
-        assertEquals(Verdict.COVER, see(Screen.FEED, calmOn = true))
-        see(Screen.DM_THREAD, calmOn = true)
+    fun guardCoversEvenTheFirstDmReel() {
+        see(Screen.DM_THREAD, guardOn = true)
+        assertEquals(Verdict.COVER, viewer(null, guardOn = true))
+        assertEquals(Verdict.COVER, viewer("a", guardOn = true))
+    }
+
+    @Test
+    fun anExpiredGuardLeavesTheNormalRules() {
+        see(Screen.DM_THREAD, guardOn = true)
+        see(Screen.FEED, guardOn = true)
+        assertEquals(Verdict.NOT_COUNTED, see(Screen.FEED))
+        assertEquals(Verdict.COUNT, see(Screen.REELS_TAB))
+        assertEquals(Verdict.NOT_COUNTED, see(Screen.DM_THREAD))
+        assertEquals(Verdict.NOT_COUNTED, viewer("a"))
+    }
+
+    @Test
+    fun guardNeitherWarnsNorCoversAnUnknownScreen() {
+        see(Screen.DM_THREAD, guardOn = true)
         assertEquals(null, classifier.onScreen(null, true, now = 1_000))
         assertEquals(null, classifier.onScreen(null, true, now = 4_000))
-    }
-
-    @Test
-    fun calmNeverWarns() {
-        see(Screen.DM_THREAD, calmOn = true)
-        assertEquals(Verdict.COVER, see(Screen.FEED, calmOn = true))
-        assertEquals(Verdict.COVER, see(Screen.REELS_VIEWER, calmOn = true))
-        see(Screen.DM_LIST, calmOn = true)
-        assertEquals(Verdict.COVER, see(Screen.REELS_TAB, calmOn = true))
     }
 
     @Test

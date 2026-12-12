@@ -223,6 +223,8 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 | web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends both events (also on every resume) |
 | web → Kotlin | `AndroidBridge.onCardInfo(json)` `{minutesToRuin, decisions, perBuilding, nextGoodAt}` | the "Ai terminat?" text (Kotlin only words it, the rules stay in web) |
 | web → Kotlin | `AndroidBridge.permissions()` / `openSettings(which)` | the start screen: Accessibility (required) and notifications |
+| web → Kotlin | `AndroidBridge.startGuard(minutes)` / `guardUntil()` | "Paza", a timed block (max 4 h, cannot be ended early); `guardUntil` is epoch ms, 0 = none |
+| Kotlin → web | `CustomEvent("busola-guard")`, `detail` = `{ until, open }` | the guard changed; `open` = show the Paza screen (asked for over Instagram) |
 | Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
 - **The city is rebuilt from what happened** (`domain/cityFromReels.ts`, `replay`): every Reels visit becomes a

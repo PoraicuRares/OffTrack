@@ -23,13 +23,14 @@ Așa că nu măsurăm timpul, ci **intenția**.
 - Vede **unde** ajungi: DM, Feed, Reels, Explore. Doar tipul ecranului, nu citește niciodată conținutul.
 - Dacă ai deraiat (ai intrat pentru un mesaj și stai pe Reels), te întreabă **o singură dată** pe sesiune: „Ai terminat?”
   → Gata, ies / Mai stau 10 min / Mod calm
-- Mod calm: Reels și Explore sunt acoperite până ieși din Instagram, cu butonul „Du-mă la mesaje”.
+- Mod calm (Paza): alegi cât (15 min – 4 h); feedul, căutarea, profilul și Reels rămân acoperite până expiră, chiar
+  dacă închizi Instagram. Mesajele rămân libere.
 
 ### 🏙️ Orașul (feedback-ul)
 - Un oraș 3D colorat pe hexagoane, în stilul jocurilor cozy.
 - Timpul pe scop nu schimbă nimic: folosirea normală nu e pedepsită.
 - 2 minute fără scop = 1 punct (noaptea, 1 punct pe minut). La fiecare 10 puncte, o clădire se prăbușește.
-- „Gata, ies” scade 5 puncte; „Mod calm” oprește creșterea.
+- „Gata, ies” scade 5 puncte; cât ține Paza, punctele nu cresc.
 - Dimineața punctele scad la jumătate, iar clădirile se reconstruiesc (schele, apoi clădire): se strică încet, se repară repede.
 - 3 decizii bune („Gata, ies” sau „Mod calm”) = o clădire nouă. Clădirile câștigate nu se pierd niciodată.
 - Fără streak-uri, fără pedepse permanente, fără clasament public.
@@ -50,7 +51,7 @@ Așa că nu măsurăm timpul, ci **intenția**.
 ## 6. Demo (3 momente)
 1. Orașul tău: derularea din reflex crapă și dărâmă clădiri, cu smog; trei decizii bune ridică o schelă și o clădire nouă; noaptea costă dublu, iar la 05:00 orașul se repară.
 2. Telefon real: intrăm din mesaj → DM (nimic) → Reels → „Ai terminat?” → „Gata, ies” → pe proiector contorul crește spre o clădire nouă.
-3. Mod calm: Reels acoperite, „Du-mă la mesaje”.
+3. Paza: alegi durata, Instagram rămâne doar cu mesajele.
 
 ## 7. Business
 - Regula noastră: fără reclame și fără vânzare de date. Câștigăm când tu stai mai puțin fără scop.

@@ -19,6 +19,10 @@ npm run typecheck && npm test && npm run build
 | `apps/web` | Vite + React app (npm) |
 | `apps/android` | Kotlin app (Accessibility + overlays) |
 
+**Paza** (tab-ul Busola, sau **Mod calm · Alege timpul** pe cardul „Ai terminat?”): blocaj pe 15 min – 4 h pentru
+feed, căutare, profil și Reels în Instagram. Mesajele rămân libere. Nu se oprește din Instagram sau din aplicație,
+doar la expirare; ieșirea de urgență e oprirea serviciului de Accesibilitate.
+
 ## Rulare pe scenă
 Nu există server: orașul rulează în aplicație (și în browser, pe laptop). Pe laptop: `npm run dev` în `apps/web`,
 apoi `http://localhost:5173` și tab-ul **Dev** (viteză ×10, Reels, decizii, ceas). Pe telefon: `scripts/run-android.sh`.

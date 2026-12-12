@@ -7,6 +7,7 @@ import { DevTab } from "../dev/DevTab";
 import { currentSpeed, useDev } from "../dev/devStore";
 import { CityScene, sceneStateFrom } from "../scene";
 import { pickLine } from "../domain/townMessages";
+import { useGuard } from "../hooks/useGuard";
 import { usePermissions, type Permissions } from "../hooks/usePermissions";
 import { useBusola } from "../state/useBusola";
 import { StartScreen } from "../ui/StartScreen";
@@ -31,10 +32,11 @@ const TABS: TabItem<Tab>[] = [
 
 /** The app: the city always underneath, the other tabs as sheets over it. */
 export function MainPage() {
+  const [tab, setTab] = useState<Tab>("city");
+  const guard = useGuard(() => setTab("guide"));
   const busola = useBusola(userFrom(location.search));
   const dev = useDev();
   const overrides = useSceneOverrides();
-  const [tab, setTab] = useState<Tab>("city");
   const [selected, setSelected] = useState<number | null>(null);
   const { view, now, nextSlot } = busola;
 
@@ -97,7 +99,7 @@ export function MainPage() {
         <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
           <div className="mx-auto max-w-md">
             {tab === "today" && <TodayTab busola={busola} />}
-            {tab === "guide" && <GuideTab busola={busola} speed={currentSpeed(dev)} />}
+            {tab === "guide" && <GuideTab busola={busola} speed={currentSpeed(dev)} guard={guard} />}
             {tab === "dev" && <DevTab busola={busola} />}
           </div>
         </main>

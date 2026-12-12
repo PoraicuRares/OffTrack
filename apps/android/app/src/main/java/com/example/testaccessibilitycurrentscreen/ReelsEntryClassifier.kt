@@ -12,7 +12,7 @@ enum class Verdict { NOT_COUNTED, COUNT, WARN_THEN_COUNT, COVER }
  * - Reels tab and reels outside messages count at once.
  * - Messages are not counted, except a DM reel from the second one on (ARCHITECTURE §7).
  * - Stepping out of messages warns once, then everything counts until messages or another app.
- * - Calm mode covers the feed, Reels, and a DM reel from the second one on; the rest of messages stays free. Never warns.
+ * - While the guard ("Paza") runs, everything but the DM list and DM threads is covered, DM reels too. Never warns.
  * - A screen after messages that stays unrecognised for [UNKNOWN_AS_FEED_MS] counts as the feed.
  */
 class ReelsEntryClassifier {
@@ -42,13 +42,13 @@ class ReelsEntryClassifier {
      */
     fun onScreen(
         screen: Screen?,
-        calmOn: Boolean,
+        guardOn: Boolean,
         reel: String? = null,
         now: Long = 0,
         guessed: Boolean = false,
         dmVisible: Boolean = false
     ): Verdict? {
-        if (screen == null) return onUnknown(calmOn, now, dmVisible)
+        if (screen == null) return onUnknown(guardOn, now, dmVisible)
         unknownSince = if (guessed) unknownSince ?: now else null
         if (screen != Screen.OTHER_APP) dmNotificationAt = null
         this.screen = screen
@@ -60,30 +60,35 @@ class ReelsEntryClassifier {
         }
 
         val inDm = screen == Screen.DM_LIST || screen == Screen.DM_THREAD || screen == Screen.DM_REEL_VIEWER
-        val leftDm = cameFromDm && !inDm && screen != Screen.OTHER_APP && !calmOn
+        val leftDm = cameFromDm && !inDm && screen != Screen.OTHER_APP && !guardOn
         cameFromDm = inDm
-        if (inDm || screen == Screen.OTHER_APP || calmOn) countingAfterDm = false else if (leftDm) countingAfterDm = true
+        if (inDm || screen == Screen.OTHER_APP || guardOn) countingAfterDm = false else if (leftDm) countingAfterDm = true
 
         val reels = screen == Screen.REELS_TAB || screen == Screen.REELS_VIEWER
         return when {
-            calmOn -> if (reels || swiped || screen == Screen.FEED) Verdict.COVER else Verdict.NOT_COUNTED
+            guardOn ->
+                if (screen == Screen.DM_LIST || screen == Screen.DM_THREAD || screen == Screen.OTHER_APP) {
+                    Verdict.NOT_COUNTED
+                } else {
+                    Verdict.COVER
+                }
             leftDm -> Verdict.WARN_THEN_COUNT
             reels || swiped || countingAfterDm -> Verdict.COUNT
             else -> Verdict.NOT_COUNTED
         }
     }
 
-    private fun onUnknown(calmOn: Boolean, now: Long, dmVisible: Boolean): Verdict? {
+    private fun onUnknown(guardOn: Boolean, now: Long, dmVisible: Boolean): Verdict? {
         // Instagram just came up, right after a DM notification: the user is on the way out of a message.
         val opening = screen == null || screen == Screen.OTHER_APP
         if (opening && dmNotificationAt?.let { now - it <= NOTIFICATION_MEMORY_MS } == true) cameFromDm = true
-        // Calm never covers a screen it cannot name: a story opened from messages is one.
-        if (calmOn || !cameFromDm || dmVisible) {
+        // The guard never covers a screen it cannot name: a story opened from messages is one.
+        if (guardOn || !cameFromDm || dmVisible) {
             unknownSince = null
             return null
         }
         val since = unknownSince ?: now.also { unknownSince = it }
-        return if (now - since < UNKNOWN_AS_FEED_MS) null else onScreen(Screen.FEED, calmOn, now = now)
+        return if (now - since < UNKNOWN_AS_FEED_MS) null else onScreen(Screen.FEED, guardOn, now = now)
     }
 
     /** The visit was ended from outside (locked phone, "Gata, ies"): the screen stays known, counting does not. */

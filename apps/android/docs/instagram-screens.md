@@ -24,15 +24,16 @@ Notes:
 ## Entry rules (`ReelsEntryClassifier`, pure Kotlin, `ReelsEntryClassifierTest`)
 
 1. **Normal entry** (Reels tab, or a reel opened from the feed): counting starts at once; after 10 s (demo value)
-   "Ai terminat?" comes up once: **Gata, ies** / **Mod calm** / **Mai stau 10 min**.
+   "Ai terminat?" comes up once: **Gata, ies** / **Mod calm · Alege timpul** / **Mai stau 10 min**.
 2. **Coming from messages**: DM list, DM thread and a DM reel are not counted and show nothing. The first
    screen outside messages shows a 3 s warning and counting starts there, **feed, search and profile
    included**, until the user is back in messages or leaves Instagram (lock and "Gata, ies" end it too). The 10 s
    card follows. No new warning until the user has been in messages again.
    A DM reel is still free only for the first one: after a swipe to another it counts.
-3. **Calm mode**: the feed, the Reels tab and reels outside messages are covered until the user leaves Instagram. The DM
-   list, chats and the first DM reel are free; a swipe to another reel is covered (back in the chat the cover goes).
-   No warning, no counting.
+3. **Paza** (`GuardStore`, a timed block of at most 4 h picked in the app): the feed, search, profile, Reels tab and
+   every reel viewer, DM reels included, are covered. The DM list and threads are free. No warning, no counting, and
+   an unrecognised screen keeps whatever is on screen. The end time is in SharedPreferences (`guardUntilMs`), so it
+   survives leaving Instagram, screen-off and service restarts; a finished one is recorded as a `calm` decision.
 
 An unrecognised screen (share sheet, a dialog, loading, a search or hashtag page without a selected tab) keeps the
 current state: "was in messages" survives it, and so does an open Reels visit. **After messages** it does so for 2 s
@@ -87,7 +88,7 @@ by anything that only draws on top of Instagram:
 | Event | Effect on the visit |
 |---|---|
 | Volume panel, status bar, notification shade (`com.android.systemui`) | stays open |
-| Our own card / calm blocker (`com.example.testaccessibilitycurrentscreen`) | stays open |
+| Our own card / guard blocker (`com.example.testaccessibilitycurrentscreen`) | stays open |
 | Keyboard | stays open |
 | Window change from a background app (One UI's launcher sends these while Instagram is in front) | ignored |
 | Another app's window is active for > 1.5 s (`LEAVE_AFTER_MS`) | ends |

@@ -3,12 +3,14 @@ import { Building2, CloudFog, Compass, Hammer, Moon, Smartphone, Sunrise, Triang
 import { DECISIONS_PER_BUILDING, LEAVE_BONUS, MIN_PER_POINT_DAY, POINTS_PER_RUIN } from "@busola/engine";
 import { buildingsText, decisionWaitText, minutesToNextRuin } from "../domain/viewModels";
 import type { Busola } from "../state/useBusola";
+import type { Guard } from "../hooks/useGuard";
+import { GuardCard } from "./GuardCard";
 import { card, panelTitle, soft } from "./theme";
 
 const RUIN_MIN = POINTS_PER_RUIN * MIN_PER_POINT_DAY;
 
 /** "Busola": how the city works, each rule with its live number, and the "Ai terminat?" card explained. */
-export function GuideTab({ busola, speed }: { busola: Busola; speed: number }) {
+export function GuideTab({ busola, speed, guard }: { busola: Busola; speed: number; guard: Guard }) {
   const { view, onPhone } = busola;
   const next = minutesToNextRuin(view, speed);
   const wait = decisionWaitText(busola.nextGoodAt, busola.now);
@@ -18,6 +20,8 @@ export function GuideTab({ busola, speed }: { busola: Busola; speed: number }) {
         <h1 className={panelTitle}>Busola</h1>
         <p className={`text-[14px] ${soft}`}>Orașul ești tu: crește când alegi tu, se strică când derulezi din reflex.</p>
       </header>
+
+      <GuardCard guard={guard} />
 
       <section className={`${card} flex items-center gap-3 p-4`}>
         <span className={`grid size-10 place-items-center rounded-2xl ${onPhone ? "bg-[#D6EFE6] text-[#0F6E56]" : "bg-[#FFF1DC] text-[#B5651D]"}`}>
@@ -63,7 +67,7 @@ export function GuideTab({ busola, speed }: { busola: Busola; speed: number }) {
           <b>Gata, ies</b>: te duce acasă. Decizie bună și {LEAVE_BONUS * MIN_PER_POINT_DAY} minute iertate.
         </p>
         <p>
-          <b>Mod calm</b>: acoperă Reels până ieși din Instagram. Mesajele rămân deschise. Decizie bună.
+          <b>Mod calm</b>: alegi cât ține Paza de mai sus. Mesajele rămân libere. Decizie bună când expiră.
         </p>
         <p>
           <b>Mai stau 10 min</b>: te mai întreabă o dată peste 10 minute.

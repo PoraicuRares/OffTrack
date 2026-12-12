@@ -24,6 +24,9 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
+    private var pageReady = false
+    /** Set by "Alege timpul" over Instagram; sent to the page once it listens. */
+    private var openGuardRequested = false
 
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
@@ -46,6 +49,8 @@ class MainActivity : ComponentActivity() {
             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
+        openGuardRequested = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_GUARD, false)
+
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -67,12 +72,18 @@ class MainActivity : ComponentActivity() {
         setContentView(webView)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_GUARD, false)) openGuardRequested = true
+    }
+
     override fun onResume() {
         super.onResume()
         pushEvents()
     }
 
     private fun pushEvents() {
+        GuardStore.settle(this)
         val sessions = ReelsEventStore.sessions(this)
         val payload = JSONArray().apply {
             sessions.forEach { session ->
@@ -90,6 +101,12 @@ class MainActivity : ComponentActivity() {
                 })
             }
         }
+        val open = openGuardRequested && pageReady
+        if (open) openGuardRequested = false
+        val guard = JSONObject().apply {
+            put("until", GuardStore.of(this@MainActivity).until(System.currentTimeMillis()))
+            put("open", open)
+        }
         webView.post {
             // Decisions first: the page counts both together.
             webView.evaluateJavascript(
@@ -100,13 +117,35 @@ class MainActivity : ComponentActivity() {
                 "window.dispatchEvent(new CustomEvent('reels-events', { detail: $payload }))",
                 null
             )
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('busola-guard', { detail: $guard }))",
+                null
+            )
         }
     }
 
     private inner class Bridge {
         @JavascriptInterface
         fun onAppReady() {
+            runOnUiThread {
+                pageReady = true
+                pushEvents()
+            }
+        }
+
+        /** Starts "Paza" for [minutes] (at most 4 h); does nothing while one is running. */
+        @JavascriptInterface
+        fun startGuard(minutes: Int) {
+            GuardStore.settle(this@MainActivity)
+            GuardStore.of(this@MainActivity).start(minutes, System.currentTimeMillis())
             runOnUiThread { pushEvents() }
+        }
+
+        /** When the running guard ends, epoch ms; 0 = none. */
+        @JavascriptInterface
+        fun guardUntil(): Long {
+            if (GuardStore.settle(this@MainActivity)) runOnUiThread { pushEvents() }
+            return GuardStore.of(this@MainActivity).until(System.currentTimeMillis())
         }
 
         /** The city's numbers in words for the "Ai terminat?" card (see [CityNumbers.save]). */
@@ -153,6 +192,7 @@ class MainActivity : ComponentActivity() {
         NotificationManagerCompat.from(this).areNotificationsEnabled()
 
     companion object {
+        const val EXTRA_OPEN_GUARD = "open_guard"
         private const val ASSET_HOST = "appassets.androidplatform.net"
         private const val ASSET_ORIGIN = "https://appassets.androidplatform.net"
     }

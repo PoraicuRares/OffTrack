@@ -25,14 +25,13 @@ import androidx.core.content.ContextCompat
  * the notification shade, the keyboard and our own card open over it without splitting it ([VisitWindowRules]);
  * another app, leaving Reels, or a locked phone ends it.
  * After [INTERVENTION_AFTER_MS] in one visit it asks "Ai terminat?" once; "Gata, ies" sends the user home, "Mod calm"
- * covers the feed and Reels until they leave Instagram. What counts, and the warning on the way out of messages, is decided by
+ * opens the app to pick how long the guard ([GuardStore]) runs. What counts, and the warning on the way out of messages, is decided by
  * [ReelsEntryClassifier].
  */
 class InstagramInterceptorService : AccessibilityService() {
 
     private var activeStart: Long? = null
     private var lastNotifiedAt = 0L
-    private var calmOn = false
     private var ignoreReelsUntil = 0L
     private val entry = ReelsEntryClassifier()
     private var lastLoggedScreen: String? = null
@@ -42,6 +41,10 @@ class InstagramInterceptorService : AccessibilityService() {
     private var checkPending = false
     private val handler = Handler(Looper.getMainLooper())
     private val overlays by lazy { Overlays(this) }
+    private val guard by lazy { GuardStore.of(this) }
+
+    /** The blocker may sit over a still screen that sends no events: look at the clock ourselves. */
+    private val guardTick = Runnable { onGuardTick() }
 
     /** A recognised screen and the Instagram id (or app) that proved it; shown in the debug toast. */
     private data class Detected(val screen: Screen, val signature: String?)
@@ -50,11 +53,13 @@ class InstagramInterceptorService : AccessibilityService() {
     private val recheckUnknown = Runnable { onInstagramScreen() }
 
     private val askUser = Runnable {
-        if (activeStart == null || calmOn || overlays.interventionShowing) return@Runnable
+        if (activeStart == null || guard.until(System.currentTimeMillis()) > 0 || overlays.interventionShowing) {
+            return@Runnable
+        }
         overlays.showIntervention(
             CityNumbers.minutesToNextRuin(this),
             { answerLeave() },
-            { answerCalm() },
+            { chooseGuardTime() },
             { answerSnooze() }
         )
     }
@@ -63,7 +68,6 @@ class InstagramInterceptorService : AccessibilityService() {
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != Intent.ACTION_SCREEN_OFF) return
-            calmOn = false
             entry.stopCounting()
             handler.removeCallbacks(recheckUnknown)
             exitReels()
@@ -74,8 +78,7 @@ class InstagramInterceptorService : AccessibilityService() {
     /** Another app (or our own) took the screen: the visit is over unless Instagram comes straight back. */
     private val leaveSoon = Runnable {
         exitReels()
-        entry.onScreen(Screen.OTHER_APP, calmOn)
-        calmOn = false
+        entry.onScreen(Screen.OTHER_APP, guard.until(System.currentTimeMillis()) > 0)
         // The banner would stay on top of whatever app is open now.
         overlays.hideDebug()
         lastScreenShown = null
@@ -102,6 +105,7 @@ class InstagramInterceptorService : AccessibilityService() {
 
         // An interval left open by a stopped service has no known end: close it with zero length.
         ReelsEventStore.openSession(this)?.let { ReelsEventStore.closeOpen(this, it.start) }
+        GuardStore.settle(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -163,15 +167,19 @@ class InstagramInterceptorService : AccessibilityService() {
         showScreen(detected, comments, lastWindowClass)
 
         val previous = entry.screen
+        val guardUntil = guard.until(System.currentTimeMillis())
+        val guardOn = guardUntil > 0
+        if (!guardOn) GuardStore.settle(this)
+        watchGuard(guardUntil)
         val now = SystemClock.elapsedRealtime()
         val dmVisible = screen == null && DM_ONLY_IDS.any { visibleNodes(root, it).isNotEmpty() }
         // The only screen without a signature is the conversation assumed after a DM reel.
         val guessed = detected != null && detected.signature == null
-        val verdict = entry.onScreen(screen, calmOn, reel, now, guessed, dmVisible)
+        val verdict = entry.onScreen(screen, guardOn, reel, now, guessed, dmVisible)
         handler.removeCallbacks(recheckUnknown)
         entry.unknownDeadline?.let { handler.postDelayed(recheckUnknown, it - now) }
         if (verdict == null) return
-        val transition = "$previous -> ${entry.screen} cameFromDm=${entry.cameFromDm} calmOn=$calmOn verdict=$verdict"
+        val transition = "$previous -> ${entry.screen} cameFromDm=${entry.cameFromDm} guardOn=$guardOn verdict=$verdict"
         if (transition != lastTransition) {
             // The step after a warning repeats the screen with COUNT: logged once too.
             lastTransition = transition
@@ -180,10 +188,15 @@ class InstagramInterceptorService : AccessibilityService() {
         when (verdict) {
             Verdict.NOT_COUNTED -> exitReels()
             Verdict.WARN_THEN_COUNT -> {
+                overlays.hideGuard()
                 overlays.showWarning()
                 enterReels("Left messages")
             }
-            Verdict.COUNT, Verdict.COVER -> enterReels("Reels screen open")
+            Verdict.COUNT -> {
+                overlays.hideGuard()
+                enterReels("Reels screen open")
+            }
+            Verdict.COVER -> cover(guardUntil)
         }
     }
 
@@ -198,7 +211,7 @@ class InstagramInterceptorService : AccessibilityService() {
         if (active != null && VisitWindowRules.isOverlay(
                 active,
                 this.packageName,
-                overlays.interventionShowing || overlays.calmShowing || overlays.warningShowing ||
+                overlays.interventionShowing || overlays.guardShowing || overlays.warningShowing ||
                     overlays.debugShowing,
                 keyboardPackage()
             )
@@ -279,11 +292,6 @@ class InstagramInterceptorService : AccessibilityService() {
 
     private fun enterReels(reason: String) {
         if (System.currentTimeMillis() < ignoreReelsUntil) return
-        if (calmOn) {
-            // Calm mode: the screen is covered and no time is recorded.
-            if (!overlays.calmShowing) overlays.showCalm({ goToMessages() }, { leaveInstagram() })
-            return
-        }
         if (activeStart != null) return
         val now = System.currentTimeMillis()
         activeStart = now
@@ -296,8 +304,36 @@ class InstagramInterceptorService : AccessibilityService() {
         handler.removeCallbacks(askUser)
         overlays.hideWarning()
         overlays.hideIntervention()
-        overlays.hideCalm()
+        overlays.hideGuard()
         closeSession()
+    }
+
+    /** Guarded screen: the blocker goes over it and no time is recorded. */
+    private fun cover(until: Long) {
+        if (System.currentTimeMillis() < ignoreReelsUntil) return
+        handler.removeCallbacks(askUser)
+        overlays.hideWarning()
+        overlays.hideIntervention()
+        closeSession()
+        overlays.showGuard(GuardStore.blockedText(until)) { goToMessages() }
+    }
+
+    private fun watchGuard(until: Long) {
+        handler.removeCallbacks(guardTick)
+        if (until > 0) {
+            handler.postDelayed(guardTick, (until - System.currentTimeMillis()).coerceIn(0, GUARD_TICK_MS))
+        }
+    }
+
+    private fun onGuardTick() {
+        val until = guard.until(System.currentTimeMillis())
+        if (until > 0) {
+            watchGuard(until)
+            return
+        }
+        GuardStore.settle(this)
+        overlays.hideGuard()
+        onInstagramScreen()
     }
 
     private fun closeSession() {
@@ -317,18 +353,20 @@ class InstagramInterceptorService : AccessibilityService() {
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
-    /** "Mod calm": the visit ends, the feed and Reels are covered until the user leaves Instagram. */
-    private fun answerCalm() {
-        DecisionStore.add(this, DECISION_CALM)
-        calmOn = true
-        handler.removeCallbacks(askUser)
-        overlays.hideIntervention()
+    /** "Mod calm": leave Instagram for our app, where the user picks how long the guard runs. */
+    private fun chooseGuardTime() {
+        ignoreReelsUntil = System.currentTimeMillis() + LEAVE_GRACE_MS
         entry.stopCounting()
-        overlays.hideWarning()
-        closeSession()
-        if (entry.screen in COVERED_SCREENS) {
-            overlays.showCalm({ goToMessages() }, { leaveInstagram() })
-        }
+        // Our own window counts as an overlay while the debug banner shows, so end the visit here.
+        leaveSoon.run()
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                .putExtra(MainActivity.EXTRA_OPEN_GUARD, true)
+        )
     }
 
     /** "Mai stau 10 min": ask once more later if the visit goes on. */
@@ -337,23 +375,13 @@ class InstagramInterceptorService : AccessibilityService() {
         handler.postDelayed(askUser, SNOOZE_MS)
     }
 
-    /** "Du-mă la mesaje": press Instagram's messages tab (the calm screen goes away when Reels are left). */
+    /** "Du-mă la mesaje": press Instagram's messages tab (the blocker goes away on the messages screens). */
     private fun goToMessages() {
         // A tab hidden behind the reel viewer would take the click and change nothing: go back instead.
         var node = rootInActiveWindow?.let { visibleNodes(it, DIRECT_TAB_ID).firstOrNull() }
         while (node != null && !node.isClickable) node = node.parent
         val clicked = node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         if (!clicked) performGlobalAction(GLOBAL_ACTION_BACK)
-    }
-
-    /** "Ies din Instagram": calm ends and the user goes home. */
-    private fun leaveInstagram() {
-        calmOn = false
-        // Instagram still reports Reels while it goes away: do not start a visit.
-        ignoreReelsUntil = System.currentTimeMillis() + LEAVE_GRACE_MS
-        entry.stopCounting()
-        overlays.hideCalm()
-        performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     private fun isTabSelected(root: AccessibilityNodeInfo, viewId: String): Boolean {
@@ -394,10 +422,10 @@ class InstagramInterceptorService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        calmOn = false
         unregisterScreenOff()
         handler.removeCallbacks(checkScreen)
         handler.removeCallbacks(recheckUnknown)
+        handler.removeCallbacks(guardTick)
         handler.removeCallbacks(leaveSoon)
         exitReels()
         overlays.hideDebug()
@@ -405,11 +433,11 @@ class InstagramInterceptorService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        calmOn = false
         overlays.hideDebug()
         unregisterScreenOff()
         handler.removeCallbacks(checkScreen)
         handler.removeCallbacks(recheckUnknown)
+        handler.removeCallbacks(guardTick)
         handler.removeCallbacks(leaveSoon)
         exitReels()
         super.onDestroy()
@@ -446,15 +474,13 @@ class InstagramInterceptorService : AccessibilityService() {
         )
 
         private const val DECISION_LEAVE = "leave"
-        private const val DECISION_CALM = "calm"
+        private const val GUARD_TICK_MS = 10_000L
         private const val INTERVENTION_AFTER_MS = 10_000L // demo: ask after 10 s on Reels (ARCHITECTURE §7 says 75 s)
         private const val SNOOZE_MS = 10 * 60_000L
         private const val LEAVE_AFTER_MS = 1_500L
         private const val LEAVE_GRACE_MS = 2_000L
         private const val COMMENT_COMPOSER_ID = "$INSTAGRAM_PACKAGE:id/layout_comment_thread_edittext_multiline"
         private const val CHECK_DELAY_MS = 100L
-
-        private val COVERED_SCREENS = setOf(Screen.FEED, Screen.REELS_TAB, Screen.REELS_VIEWER, Screen.DM_REEL_VIEWER)
 
         private val TAB_SCREENS = mapOf(
             "$INSTAGRAM_PACKAGE:id/feed_tab" to Screen.FEED,

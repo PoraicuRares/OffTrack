@@ -10,6 +10,10 @@ declare global {
             permissions?: () => string;
             /** Opens the system settings for "accessibility" or "notifications". */
             openSettings?: (which: "accessibility" | "notifications") => void;
+            /** Starts "Paza"; ignored while one is running. */
+            startGuard?: (minutes: number) => void;
+            /** When the running "Paza" ends, epoch ms; 0 = none. */
+            guardUntil?: () => number;
         };
     }
 }
