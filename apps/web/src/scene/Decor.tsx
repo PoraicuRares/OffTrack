@@ -2,13 +2,15 @@ import { useMemo, type ReactElement } from "react";
 import type * as THREE from "three";
 import type { SlotView } from "@busola/engine";
 import { makeBench, makeFlowers, makeLamp, makeTree } from "./geometry/props";
-import { hexRing, hexToWorld, ringOf } from "./layout/hex";
+import { hexRing, hexToWorld, ringOf, type Axial } from "./layout/hex";
 import { hashInts, mulberry32 } from "./layout/random";
 
 type Item = { key: string; object: THREE.Object3D; x: number; z: number; ry: number };
 
+type Props = { slots: SlotView[]; rings: number; taken: Axial[] };
+
 /** Empty slots become flower patches; the outer decor ring gets trees, lamps and benches. */
-export function Decor({ slots, rings }: { slots: SlotView[]; rings: number }): ReactElement {
+export function Decor({ slots, rings, taken }: Props): ReactElement {
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const s of slots) {
@@ -38,9 +40,12 @@ export function Decor({ slots, rings }: { slots: SlotView[]; rings: number }): R
     });
     return out;
   }, [slots, rings]);
+  // Tool buildings stand on decor hexes; hide what was there.
+  const blocked = taken.map((h) => hexToWorld(h.q, h.r));
+  const free = items.filter((it) => blocked.every((b) => Math.hypot(it.x - b.x, it.z - b.z) > 1));
   return (
     <group>
-      {items.map((it) => (
+      {free.map((it) => (
         <primitive key={it.key} object={it.object} position={[it.x, 0.02, it.z]} rotation={[0, it.ry, 0]} />
       ))}
     </group>

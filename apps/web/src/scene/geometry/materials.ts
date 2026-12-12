@@ -1,6 +1,30 @@
 import * as THREE from "three";
+import { palette } from "./palette";
 
 const cache = new Map<string, THREE.MeshStandardMaterial>();
+
+const FOLIAGE: ReadonlySet<string> = new Set([palette.leaf, palette.leafLight, palette.grass]);
+const base = new THREE.Color();
+const grey = new THREE.Color();
+let smogLevel = 0;
+
+/** Lamps go out between 60 and 80 smog. */
+export const lampGlow = (smog: number) => Math.min(1, Math.max(0, (80 - smog) / 20));
+
+/** Desaturates one shared material for the current smog; foliage loses the most colour. */
+function tint(key: string, m: THREE.MeshStandardMaterial): void {
+  const [color, emissive] = key.split("|") as [string, string];
+  base.set(color);
+  grey.setScalar(base.r * 0.3 + base.g * 0.59 + base.b * 0.11);
+  m.color.copy(base).lerp(grey, (smogLevel / 100) * (FOLIAGE.has(color) ? 0.9 : 0.5));
+  if (emissive) m.emissiveIntensity = 0.9 * lampGlow(smogLevel);
+}
+
+/** Applies a smog level 0..100 to every material, including those created later. */
+export function applySmog(smog: number): void {
+  smogLevel = smog;
+  for (const [key, m] of cache) tint(key, m);
+}
 
 /** One flat-shaded material per colour, created once and shared (never per frame). */
 export function mat(color: string, emissive?: string): THREE.MeshStandardMaterial {
@@ -8,10 +32,8 @@ export function mat(color: string, emissive?: string): THREE.MeshStandardMateria
   let m = cache.get(k);
   if (!m) {
     m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.95, metalness: 0 });
-    if (emissive) {
-      m.emissive = new THREE.Color(emissive);
-      m.emissiveIntensity = 0.9;
-    }
+    if (emissive) m.emissive = new THREE.Color(emissive);
+    tint(k, m);
     cache.set(k, m);
   }
   return m;

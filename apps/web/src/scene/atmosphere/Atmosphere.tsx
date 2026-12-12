@@ -1,25 +1,37 @@
-import { useMemo, type ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { applySmog } from "../geometry/materials";
+import type { Mood } from "../sceneState";
+import { damp } from "../transitions/timing";
+import { Clouds } from "./Clouds";
+import { Lights } from "./Lights";
+import { fogRange, skyColor } from "./smog";
 
-const CLEAR = new THREE.Color("#bfe8f7");
-const GREY = new THREE.Color("#9aa3a8");
-const DARK = new THREE.Color("#4b4f55");
+type Props = { smog: number; mood: Mood; paza: boolean; reduced: boolean };
 
-/** Sky and fog colour for a smog level 0..100: light blue → grey → dark grey. */
-export function skyColor(smog: number): THREE.Color {
-  const t = Math.min(100, Math.max(0, smog)) / 100;
-  return t < 0.5 ? CLEAR.clone().lerp(GREY, t * 2) : GREY.clone().lerp(DARK, (t - 0.5) * 2);
-}
-
-/** Background + fog driven by smog. M2 adds clouds, desaturation, lamps off. */
-export function Atmosphere({ smog }: { smog: number }): ReactElement {
-  const color = useMemo(() => skyColor(smog), [smog]);
-  const t = Math.min(100, Math.max(0, smog)) / 100;
-  const k = (1 - t) ** 4; // fog starts gently and thickens fast; the island is ~32–48 units from the camera
+/** Sky, fog, clouds, colours and light. Everything eases towards the new values. */
+export function Atmosphere({ smog, mood, paza, reduced }: Props): ReactElement {
+  const level = useRef(smog);
+  const applied = useRef(-1);
+  const background = useRef<THREE.Color>(null);
+  const fog = useRef<THREE.Fog>(null);
+  useFrame((_, dt) => {
+    level.current = damp(level.current, smog, Math.min(dt, 0.1), 1.5);
+    if (level.current === applied.current || !background.current || !fog.current) return;
+    applied.current = level.current;
+    const sky = skyColor(level.current);
+    background.current.copy(sky);
+    fog.current.color.copy(sky);
+    [fog.current.near, fog.current.far] = fogRange(level.current);
+    applySmog(level.current);
+  });
   return (
     <>
-      <color attach="background" args={[color]} />
-      <fog attach="fog" args={[color, 5 + 295 * k, 55 + 245 * k]} />
+      <color ref={background} attach="background" args={[skyColor(0)]} />
+      <fog ref={fog} attach="fog" args={[skyColor(0), ...fogRange(0)]} />
+      <Lights mood={mood} />
+      <Clouds level={level} paza={paza} reduced={reduced} />
     </>
   );
 }
