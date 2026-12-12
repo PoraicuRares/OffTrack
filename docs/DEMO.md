@@ -6,7 +6,7 @@ notificări active · în tab-ul **Dev**: **Șterge datele de test**, apoi vitez
 
 Ca serviciul de Accesibilitate să revină singur dacă Android îl oprește (o dată, după instalare):
 `adb shell pm grant com.watermelonwere.offtrack android.permission.WRITE_SECURE_SETTINGS`
-Verificare: oprești serviciul din setări, deschizi Busola, serviciul e pornit la loc.
+Verificare: oprești serviciul din setări, deschizi OffTrack, serviciul e pornit la loc.
 
 ## ① Orașul tău (≈ 40 s, doar proiectorul)
 1. „Orașul ești tu.” Tab-ul **Oraș**: un oraș întreg, 100%. Apeși pe o clădire: își spune povestea.

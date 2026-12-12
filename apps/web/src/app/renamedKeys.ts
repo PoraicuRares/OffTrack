@@ -9,6 +9,11 @@ export function moveOldKeys(storage: Pick<Storage, "getItem" | "setItem" | "remo
     if (storage.getItem(`offtrack.${key}`) === null) storage.setItem(`offtrack.${key}`, old);
     storage.removeItem(`busola.${key}`);
   }
+  const wasOn = storage.getItem("busola-was-on");
+  if (wasOn !== null) {
+    if (storage.getItem("offtrack-was-on") === null) storage.setItem("offtrack-was-on", wasOn);
+    storage.removeItem("busola-was-on");
+  }
 }
 
 try {

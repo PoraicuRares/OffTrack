@@ -6,7 +6,7 @@ Hermes Hackathon 2026 · Digital wellbeing
 
 ## Ideea
 
-Busola este o aplicație Android (pe telefon apare cu numele **OffTrack**) care nu numără minutele petrecute pe telefon,
+**OffTrack** este o aplicație Android care nu numără minutele petrecute pe telefon,
 ci momentele în care te pierzi în Instagram. Mesajele sunt libere. Timpul pe feed și pe Reels se cronometrează, iar după
 câteva secunde apare o singură întrebare: **„Ai terminat?”**. Poți ieși, mai sta 10 minute sau porni **Paza**, un blocaj
 de 15 min – 4 h care lasă doar mesajele.
@@ -66,7 +66,7 @@ adb shell pm grant com.watermelonwere.offtrack android.permission.WRITE_SECURE_S
 
 Îl repornește când deschizi aplicația și după repornirea telefonului. Cât timp permisiunea e dată, și un serviciu
 oprit de tine din setări revine, deci pentru ieșirea de urgență din Paza retrage-o întâi (`pm revoke`, aceleași
-argumente). Fără permisiune, aplicația arată cardul „Busola e oprită” cu buton spre setări.
+argumente). Fără permisiune, aplicația arată cardul „OffTrack e oprită” cu buton spre setări.
 
 ## Rulare pe scenă
 Nu există server: orașul rulează în aplicație (și în browser, pe laptop). Pe laptop: `npm run dev` în `apps/web`,

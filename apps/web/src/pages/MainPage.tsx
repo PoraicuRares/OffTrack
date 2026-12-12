@@ -33,7 +33,7 @@ type Tab = "city" | "today" | "friends" | "guard" | "dev";
 /** Testing only: set to false (and delete `dev/`) before the launch. */
 const SHOW_DEV = true;
 
-const WAS_ON_KEY = "busola-was-on";
+const WAS_ON_KEY = "offtrack-was-on";
 
 const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
