@@ -41,7 +41,7 @@ export const DEMO: readonly { say: string; step: Step }[] = [
   { say: "…încă o oră", step: reels(60) },
   { say: "…și noaptea, la 23:30", step: (s) => ({ ...s, clockOffsetMs: s.clockOffsetMs + cityDayStart(devNow(s)) + 18.5 * HOUR - devNow(s) }) },
   { say: "Noaptea costă dublu", step: reels(30) },
-  { say: "Ziua 5: dimineața se ridică o clădire", step: nextDay() },
+  { say: "Ziua 5: dimineața se ridică o parte din oraș", step: nextDay() },
   { say: "Ziua 5: din nou o oră pe Reels", step: reels(60) },
   { say: "Ziua 6: o zi bună", step: nextDay() },
   { say: "Ziua 6: „Gata, ies” de trei ori", step: (s) => decide()(decide()(decide()(s))) },
