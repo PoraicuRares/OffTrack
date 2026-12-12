@@ -42,13 +42,13 @@ Normal, on-purpose use never changes the city. Only drifting does.
 │ ┌──────────────────────────────────────────────────┴───────────────┐    │
 │ │ apps/web build, bundled in the app assets (Vite + React + R3F)   │    │
 │ │ engine (apps/web/src/engine) computes the city locally           │    │
-│ │ / = the city · /demo = stage control panel                       │    │
+│ │ tabs: Oraș · Azi · Busola (+ Dev while testing)                  │    │
 │ └──────────────────────────────────────────────────────────────────┘    │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 **No server, no accounts, no multiplayer (for now).** Everything runs on the phone. The same web build also runs in
-any browser (`npm run dev`) with the in-memory `LocalCityClient`, which is how the stage demo works on a laptop.
+any browser (`npm run dev`); there the Dev tab feeds test data through the same rules.
 
 **Privacy by design (say it in the pitch, keep it true in code):** nothing leaves the phone, there is no backend.
 Raw screen events are reduced on the phone to one summary per session (app, entry source, seconds on purpose /
@@ -79,7 +79,7 @@ The engine is imported as `@busola/engine`: a Vite + tsconfig alias to `apps/web
 Scripts (run inside `apps/web`; no eslint/prettier, no CI workflow):
 ```
 npm install
-npm run dev        # web dev server on :5173 (/ = city, /demo = stage panel, /sandbox = scene dev panel)
+npm run dev        # web dev server on :5173 (/ = the app with its tabs, /sandbox = scene dev panel)
 npm run typecheck  # tsc
 npm test           # vitest (engine + scene)
 npm run build      # web → apps/web/dist
@@ -217,7 +217,7 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 
 | From → to | How | What |
 |---|---|---|
-| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels visits `{start, end}`: history button, the **score**, and the city (below) |
+| Kotlin → web | `CustomEvent("reels-events")` on `window` (exists, see AGENTS.md §4) | the Reels visits `{start, end}`: the city (below), the "Azi" tab and its history |
 | Kotlin → web | `CustomEvent("busola-decisions")`, `detail` = `[{ at, kind: "leave" \| "calm" }]` | the buttons pressed on "Ai terminat?" (the full list, like `reels-events`) |
 | web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends both events (also on every resume) |
 | web → Kotlin | `AndroidBridge.onCityChanged(points, buildings)` | the city's numbers, for the "Ai terminat?" text |
@@ -229,12 +229,12 @@ The server was removed (no multiplayer for now). One place owns the city: the we
   session with that `response`. The engine then applies them in order with its own rules: 1 point per 2 min (1 per
   night minute), 10 points ruin a building, the 05:00 halving, 3 good decisions build a house, "Gata, ies" −5.
   The same input always gives the same city, so it survives a reload: Kotlin stores the visits and decisions.
-- **The score badge** (`apps/web/src/score`, `web-app`) is separate and simpler: `max(0, 100 − Reels seconds / 90)`.
-  It only shows a number; it does not drive the city.
-- `LocalCityClient` (`apps/web/src/services`) is the only city source: engine in the browser, state in memory,
-  `setSessions` for the phone and `simulate`, `decision`, `reset` for the stage demo (`/demo`, not saved).
-- What the server used to do (points per session, 05:00 rollover, the events "O clădire s-a prăbușit" /
-  "Clădire nouă în oraș!" / "Orașul se reconstruiește") lives in the engine and in `LocalCityClient`.
+- **One number on screen**: the city's health (the old score badge was removed, it measured the same Reels time
+  in a second, unrelated way).
+- `state/useBusola.ts` is the only data source of the screens: phone visits + decisions (+ Dev tab test data) →
+  `domain/busolaModel.ts` → the city (`CityView`), each building's story (`cityHistory`), the next building's slot
+  (scaffolding) and today's numbers (`cityDay.ts`). The toasts ("O clădire s-a prăbușit" / "Clădire nouă în oraș!" /
+  "Orașul se reconstruiește") come from comparing two cities.
 
 ---
 
@@ -356,14 +356,19 @@ that move the numbers gradually. URL params `user`, `buildings`, `points`, `smog
 One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, lamps…); geometries and materials created once and reused
 (never per frame); one shadow-casting light with a moderate shadow map; no post-processing.
 
-### Pages
-- `/` (`?user=` param, default `demo`): canvas full screen + HUD:
-  top: "Sănătatea orașului {health}" and "{buildings_total - ruins}/{buildings_total} clădiri";
-  bottom: "Clădirea următoare: {decisions_progress}/3 decizii"; toast for `event` messages.
-- `/demo`: stage control panel (big buttons, projector-friendly) next to/below the city:
-  **Derulează o lună de doomscroll** (simulates 30 days in 15 s), **Recuperare** (7 days in 8 s),
-  **+20 min fără scop**, **Gata, ies**, **Mod calm**, **Reset**; shows the demo progress.
-- Data: `LocalCityClient` (engine in the browser). On `/` the city is rebuilt from the phone's sessions and decisions; `/demo` is a free playground. No network.
+### Pages (one page, bottom tabs; `/sandbox` = the scene dev panel)
+- **Oraș**: the city full screen. Top: health ring + "{standing}/{total} clădiri", "Azi {Reels time}", "Noapte ×2" at
+  night. Bottom card: the next building (3 dots, "Încă n decizii bune…") and a bar towards the next ruin ("cade după
+  încă ~n min de Reels"). Tap a building: its name and story ("Construită azi la 14:02, după «Gata, ies»").
+  The city shows every number: smog = points, decor (flowers, lamps, benches) grows with every new building
+  (complete after 12), cracks on the next building to fall, scaffolding on the next slot after 1–2 good decisions,
+  night sky with stars and brighter lamps 23:00–05:00 (Bucharest clock), warmer light when healthy.
+- **Azi**: today's Reels time / night time / good decisions, the day as a 05:00→05:00 timeline (visits, decisions,
+  night), the last 7 days against a 15-minute line with a streak of good days, and the full Reels history.
+- **Busola**: phone connection, every rule with its live number, the "Ai terminat?" buttons explained.
+- **Dev** (testing only, `src/dev/`, `SHOW_DEV` in `pages/MainPage.tsx`): fake Reels time (the clock moves on),
+  decisions, clock jumps (23:30, tomorrow 05:01), demo speed ×10/×30 (only for visits started after it is set),
+  day/night sky, raw numbers, clear test data. Saved in `localStorage`.
 
 ---
 
@@ -374,7 +379,7 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
 
 1. **Scaffold**: npm app in `apps/web` with the engine inside, tsconfig, vitest. ✅ `npm run typecheck && npm test`.
 2. **Engine**: types, constants, `city.ts`, `slot-planner.ts`, `simulator.ts` + tests from §5. ✅ all tests pass.
-3. **Web city**: scene, slots, transitions, HUD, `/demo` buttons wired to `LocalCityClient`.
+3. **Web city**: scene, slots, transitions, HUD, tabs, Dev tab.
    ✅ "Derulează o lună" visibly ruins buildings; "Recuperare" rebuilds with scaffolding; 3× "Gata, ies" builds one.
 4. **(removed)** There is no server phase: the city runs on the phone (§6).
 5. **Android**: Debug screen → NotificationListener → AccessibilityService + ScreenRules → SessionTracker
@@ -384,8 +389,8 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
 6. **Polish**: README with screenshots and run instructions, demo script, 60-second backup video.
 
 ## 10. Acceptance — the 3 demo flows
-1. **Simulated month**: on `/demo`, "Derulează o lună de doomscroll" → within 15 s buildings collapse one by one;
-   "Recuperare" → scaffolding appears and the city is rebuilt faster than it fell.
+1. **Fast city**: in the Dev tab, speed ×10 and "+5 min" a few times → buildings crack and collapse one by one;
+   "Gata, ies" ×3 → scaffolding rises and a new building appears; "Mâine 05:01" → the city repairs itself.
 2. **Real phone**: notification → DM (no change) → Reels → after 75 s "Ai terminat?" → "Gata, ies" → the city
    in the app shows 1/3; staying aimless instead makes a building collapse live.
 3. **Calm mode**: "Mod calm" → Reels covered by the Paza screen → "Du-mă la mesaje" goes to DMs.
@@ -471,31 +476,30 @@ SimulationProfile (interface)     sessionsForDay(day, rng): SessionSummary[]
 
 ### apps/web (React)
 ```
-domain/            re-exports engine types; viewModels (HUD numbers, formatted Romanian strings)
-services/
-  CityClient (interface)          getCity(userId), subscribe(userId, onMessage) → unsubscribe, simulate/decision/reset
-  LocalCityClient                 the engine in the browser, state in memory (the only implementation)
-state/useCity.ts                  hook: CityView + last event + demo progress, from the injected CityClient
+domain/            cityFromReels (visits → sessions, replay, cityHistory, nextBuildSlot), cityDay (05:00 days, today
+                   and 7-day stats), busolaModel (all of it together), viewModels (Romanian strings), cityEvents
+hooks/             useReelsSessions, useDecisions (the phone bridge)
+state/useBusola.ts                hook: the model + toast event + onCityChanged back to Kotlin
+dev/                              Dev tab + its localStorage test data (testing only, remove before launch)
 app/androidBridge.ts              window.updateCity(partial SceneState) overrides (owned by web-app)
 scene/                            (owned by web-scene; full map + "how to add" in scene/README.md)
   index.ts                        public API: CityScene, SceneState, sceneStateFrom, DEFAULT_SCENE_STATE, MOODS
-  sceneState.ts                   SceneState { smog, beauty, mood } + sceneStateFrom(view) (pure, tested)
+  sceneState.ts                   SceneState { smog, beauty, mood, night } + sceneStateFrom(view, now) (pure, tested)
   CityScene                       <CityScene view={CityView} scene?={SceneState}>: canvas, effects, rig, world
   core/                           seeded random, hex maths, Builder (low-poly parts), geometry merge, 2 shared materials
   catalog/                        building types (by group) + kit, skins, ruin styles (damage 0..15), decor kinds, palette
   plan/                           island shape/profile, streets (door → plaza), decor rules (beauty thresholds); pure, tested
   world/                          Terrain (island + lagoon), Streets, Decor (instanced), BuildingSlot (+ its animations)
-  effects/                        registry: Sky (fog), Lights (mood), Colour (saturation/lamps), Clouds
+  effects/                        registry: Sky (fog, night), Lights (mood, moon), Colour (saturation/lamps), Clouds, Stars
   transitions/                    pure timing (appear, rebuild, collapse, crack, upgrade) + reduced motion
   debug/SceneSandbox              leva panel on real engine views (hidden with ?demo=0)
 ui/
-  Hud, NextBuildingCounter, EventToast, DemoPanel
+  CityHud, HealthRing, BuildingStory, EventToast, TabBar, TodayTab, GuideTab, theme
 pages/
-  CityPage (/), DemoPage (/demo)
-app/ClientProvider.tsx            provides the LocalCityClient (React context = DI)
+  MainPage (the tabs)
 ```
-Components are presentational where possible (props in, JSX out); data access only through `useCity` /
-`CityClient`. No fetch calls inside scene components.
+Components are presentational where possible (props in, JSX out); data access only through `useBusola`.
+No fetch calls inside scene components.
 
 ### apps/android (clean architecture, packages under `ro.hermes.busola`)
 ```

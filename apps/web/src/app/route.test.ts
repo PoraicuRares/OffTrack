@@ -4,11 +4,10 @@ import { pageFor, userFrom } from "./route";
 describe("routes", () => {
   it("picks the page", () => {
     expect(pageFor("/")).toBe("city");
-    expect(pageFor("/demo")).toBe("demo");
-    expect(pageFor("/demo/")).toBe("demo");
     expect(pageFor("/sandbox")).toBe("sandbox");
+    expect(pageFor("/sandbox/")).toBe("sandbox");
     expect(pageFor("/android_asset/web/index.html")).toBe("city");
-    expect(pageFor("/android_asset/web/index.html", "#/demo")).toBe("demo");
+    expect(pageFor("/android_asset/web/index.html", "#/sandbox")).toBe("sandbox");
   });
 
   it("reads ?user= and defaults to demo", () => {

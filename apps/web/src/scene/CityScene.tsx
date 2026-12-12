@@ -1,15 +1,17 @@
 import { useMemo, type ReactElement } from "react";
 import { Canvas } from "@react-three/fiber";
-import type { CityView } from "@busola/engine";
+import type { CityView, SlotView } from "@busola/engine";
 import { islandRadius } from "./config";
 import { EFFECTS } from "./effects";
 import { planDecor } from "./plan/decorPlan";
+import { ringOf } from "./core/hex";
 import { islandShape, ringsInUse } from "./plan/island";
 import { planStreets } from "./plan/streets";
 import { Rig } from "./Rig";
 import { sceneStateFrom, type SceneState } from "./sceneState";
 import { useReducedMotion } from "./transitions/useReducedMotion";
 import { BuildingSlot } from "./world/BuildingSlot";
+import { ConstructionSite } from "./world/ConstructionSite";
 import { Decor } from "./world/Decor";
 import { Streets } from "./world/Streets";
 import { Terrain } from "./world/Terrain";
@@ -18,6 +20,10 @@ export type CityProps = {
   view: CityView;
   /** Visual knobs; derived from `view` when left out. */
   scene?: SceneState;
+  /** Called with the building the user tapped. */
+  onSelect?: (slot: SlotView) => void;
+  /** The empty slot of the next building and how far it is (good decisions 1..2): scaffolding stands there. */
+  construction?: { index: number; progress: number } | null;
 };
 
 /** Streets change only when a slot gets built, not on every city update. */
@@ -33,10 +39,12 @@ function useStreets(view: CityView, rings: number) {
 }
 
 /** The 3D city: a procedural low-poly island seen from an isometric camera. Pure display, no data access. */
-export function CityScene({ view, scene }: CityProps): ReactElement {
+export function CityScene({ view, scene, onSelect, construction }: CityProps): ReactElement {
   const knobs = scene ?? sceneStateFrom(view);
+  const site = construction ? view.slots[construction.index] : undefined;
   const reduced = useReducedMotion();
-  const rings = ringsInUse(view.slots);
+  // The island already reaches the slot being built, so the scaffolding never stands in the sea.
+  const rings = Math.max(ringsInUse(view.slots), site ? ringOf(site) : 0);
   const radius = islandRadius(rings);
   const shape = useMemo(() => islandShape(view.user_id), [view.user_id]);
   const streets = useStreets(view, rings);
@@ -57,8 +65,11 @@ export function CityScene({ view, scene }: CityProps): ReactElement {
       <Streets segments={streets} />
       <Decor items={decor} />
       {view.slots.map((s) => (
-        <BuildingSlot key={s.index} slot={s} reduced={reduced} />
+        <BuildingSlot key={s.index} slot={s} reduced={reduced} onSelect={onSelect} />
       ))}
+      {site && site.state === "empty" && construction!.progress > 0 && (
+        <ConstructionSite q={site.q} r={site.r} progress={construction!.progress} reduced={reduced} />
+      )}
     </Canvas>
   );
 }

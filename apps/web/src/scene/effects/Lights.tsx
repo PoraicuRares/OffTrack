@@ -12,20 +12,31 @@ const MOODS: Record<Mood, { sun: string; fill: string; ground: string; intensity
   sad: { sun: "#cfd8e6", fill: "#d3d9e2", ground: "#86948a", intensity: 1.7 },
 };
 
-/** One shadow-casting sun sized to the island and a soft sky/ground fill, warmer on a happy city. */
+const MOON = new THREE.Color("#9fb4e8");
+const NIGHT_GROUND = new THREE.Color("#2c3550");
+
+/** One shadow-casting sun sized to the island and a soft sky/ground fill, warmer on a happy city, moonlit at night. */
 export function Lights({ scene, radius }: EffectProps): ReactElement {
   const sun = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.HemisphereLight>(null);
   const target = useMemo(() => {
     const m = MOODS[scene.mood];
-    return { sun: new THREE.Color(m.sun), fill: new THREE.Color(m.fill), ground: new THREE.Color(m.ground), intensity: m.intensity };
-  }, [scene.mood]);
+    const n = scene.night;
+    return {
+      sun: new THREE.Color(m.sun).lerp(MOON, n),
+      fill: new THREE.Color(m.fill).lerp(MOON, 0.7 * n),
+      ground: new THREE.Color(m.ground).lerp(NIGHT_GROUND, 0.8 * n),
+      intensity: m.intensity * (1 - 0.6 * n),
+      fillIntensity: 1 - 0.55 * n,
+    };
+  }, [scene.mood, scene.night]);
   useFrame((_, dt) => {
     const k = Math.min(1, dt * 2);
     sun.current?.color.lerp(target.sun, k);
     fill.current?.color.lerp(target.fill, k);
     fill.current?.groundColor.lerp(target.ground, k);
     if (sun.current) sun.current.intensity += (target.intensity - sun.current.intensity) * k;
+    if (fill.current) fill.current.intensity += (target.fillIntensity - fill.current.intensity) * k;
   });
   const r = radius + 2;
   return (

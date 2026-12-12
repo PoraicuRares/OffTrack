@@ -1,0 +1,35 @@
+import { CityConfig, CityViewFactory, type CityView } from "@busola/engine";
+import type { ReelsSession } from "../hooks/useReelsSessions";
+import { todayStats, type TodayStats } from "./cityDay";
+import { cityHistory, decisionSummary, nextBuildSlot, reelsSummary, type Decision, type SlotStory } from "./cityFromReels";
+
+const config = new CityConfig();
+const views = new CityViewFactory(config);
+
+/** Everything the screens show, computed from what happened. Pure: the same input gives the same model. */
+export type BusolaModel = {
+  view: CityView;
+  stories: Map<number, SlotStory>;
+  /** Where the next building's scaffolding stands, or null when the city is full. */
+  nextSlot: number | null;
+  today: TodayStats;
+};
+
+/**
+ * The city follows the engine rules over every visit and decision (see `replay`); `speedAt(start)` > 1 is the
+ * demo mode, which makes a visit cost more points. The "Azi" numbers always use the real time.
+ */
+export function busolaModel(
+  userId: string,
+  sessions: ReelsSession[],
+  decisions: Decision[],
+  nowMs: number,
+  speedAt: (start: number) => number = () => 1,
+): BusolaModel {
+  const summaries = [
+    ...sessions.flatMap((s) => reelsSummary(userId, s, nowMs, speedAt(s.start)) ?? []),
+    ...decisions.map((d) => decisionSummary(userId, d)),
+  ];
+  const { city, stories } = cityHistory(userId, summaries, nowMs, config);
+  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, decisions, nowMs) };
+}

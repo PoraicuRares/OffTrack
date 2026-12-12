@@ -1,32 +1,60 @@
 import { describe, expect, it } from "vitest";
 import { City, CityConfig, CityViewFactory, MAX_SLOTS } from "@busola/engine";
-import { buildingsText, healthText, nextBuildingText, progressText } from "./viewModels";
+import {
+  buildingName,
+  buildingsText,
+  dangerText,
+  durationText,
+  minutesToNextRuin,
+  nextBuildingText,
+  storyText,
+  whenText,
+} from "./viewModels";
 
 const config = new CityConfig();
 const viewOf = (overrides: object) =>
   new CityViewFactory(config).create(City.fromState({ ...City.create("u", config).toState(), ...overrides }, config));
+const at = (d: number, h: number, min = 0) => Date.UTC(2026, 11, d, h - 2, min); // Bucharest winter time
 
 describe("viewModels", () => {
-  it("describes a fresh city", () => {
-    const view = viewOf({});
-    expect(healthText(view)).toBe("Sănătatea orașului 100");
-    expect(buildingsText(view)).toBe("6/6 clădiri");
-    expect(nextBuildingText(view)).toBe("Clădirea următoare: 0/3 decizii");
-  });
-
   it("counts standing buildings, not ruins", () => {
-    const view = viewOf({ points: 20 });
-    expect(buildingsText(view)).toBe("4/6 clădiri");
-    expect(healthText(view)).toBe("Sănătatea orașului 67");
+    expect(buildingsText(viewOf({}))).toBe("6/6 clădiri");
+    expect(buildingsText(viewOf({ points: 20 }))).toBe("4/6 clădiri");
   });
 
-  it("shows decision progress and a complete city", () => {
-    expect(nextBuildingText(viewOf({ decisions_progress: 2 }))).toBe("Clădirea următoare: 2/3 decizii");
+  it("says how many good decisions are left", () => {
+    expect(nextBuildingText(viewOf({}))).toBe("Încă 3 decizii bune și apare o clădire nouă");
+    expect(nextBuildingText(viewOf({ decisions_progress: 2 }))).toBe("Încă o decizie bună și apare o clădire nouă");
     expect(nextBuildingText(viewOf({ buildings_total: MAX_SLOTS }))).toBe("Orașul e complet");
   });
 
-  it("names the demo progress", () => {
-    expect(progressText({ day: 12, days: 30, profile: "doomscroll" })).toBe("Ziua 12 din 30 · doomscroll");
-    expect(progressText({ day: 3, days: 7, profile: "recovery" })).toBe("Ziua 3 din 7 · recuperare");
+  it("counts down to the next ruin, faster in demo mode", () => {
+    expect(minutesToNextRuin(viewOf({ points: 6 }))).toBe(8);
+    expect(minutesToNextRuin(viewOf({ points: 6 }), 10)).toBe(1);
+    expect(minutesToNextRuin(viewOf({ points: 60 }))).toBeNull();
+    expect(dangerText(viewOf({}))).toBe("Orașul e întreg. Fiecare minut pe Reels îl macină.");
+    expect(dangerText(viewOf({ points: 15 }))).toBe("Următoarea clădire cade după încă ~10 min de Reels");
+  });
+
+  it("formats durations", () => {
+    expect(durationText(45)).toBe("45 s");
+    expect(durationText(12 * 60)).toBe("12 min");
+    expect(durationText(65 * 60)).toBe("1 h 5 min");
+    expect(durationText(120 * 60)).toBe("2 h");
+  });
+
+  it("tells a building's story", () => {
+    const now = at(12, 15);
+    expect(whenText(at(12, 14, 2), now)).toBe("azi la 14:02");
+    expect(whenText(at(11, 1, 13), now)).toBe("ieri la 01:13");
+    expect(storyText(undefined, now)).toContain("primele clădiri");
+    expect(storyText({ kind: "built", at: at(12, 14, 2), by: "leave" }, now)).toBe(
+      "Construită azi la 14:02, după ce ai ales „Gata, ies”.",
+    );
+    expect(storyText({ kind: "fell", at: at(11, 1, 13), reelsSec: 1200, night: true }, now)).toBe(
+      "S-a prăbușit ieri la 01:13, după 20 min de Reels, noaptea.",
+    );
+    expect(buildingName("bakery")).toBe("Brutăria");
+    expect(buildingName("???")).toBe("Clădirea");
   });
 });

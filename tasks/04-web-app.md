@@ -28,3 +28,11 @@
 - Routing without a router: `app/route.ts` (`/demo` or `#/demo` = stage panel, `/sandbox` = the scene dev panel, else the city).
 - On `/` the city is a pure function of the stored Reels visits and decisions; `/demo` state lives in memory and is lost on reload (it is a playground).
 - On a narrow screen the counter sits bottom-right so it does not cover the Reels history button.
+
+## M4 — App v3 (tabs, one number, Dev tab)
+- [x] One page with bottom tabs (`pages/MainPage.tsx`): **Oraș**, **Azi**, **Busola**, **Dev** (testing only)
+- [x] One data source `state/useBusola.ts` → `domain/busolaModel.ts`; removed `services/`, `ClientProvider`, `useCity`, `/demo`, the score badge and `score/`
+- [x] Building stories (`cityHistory`), scaffolding on the next slot (`nextBuildSlot`), today/7-day stats (`domain/cityDay.ts`)
+- [x] Scene: `night` knob (Bucharest clock: sky, moonlight, stars, brighter lamps), decor grows with every new building, tap a building, `ConstructionSite`
+- [x] Dev tab (`src/dev/`): Reels time (clock moves on), decisions, clock jumps, demo speed (only for later visits), sky, raw numbers
+- [x] Checked in Firefox: every tab, decisions → scaffolding → new building, ruins, smog, night, story card

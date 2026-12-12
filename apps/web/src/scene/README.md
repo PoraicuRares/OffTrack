@@ -5,13 +5,13 @@ Pure display: `<CityScene view={CityView} scene?={SceneState} />`. No data acces
 
 ```
 CityScene.tsx      canvas: effects + camera rig + terrain + streets + decor + one BuildingSlot per slot
-sceneState.ts      SceneState { smog, beauty, mood } + sceneStateFrom(view) (the default derivation)
+sceneState.ts      SceneState { smog, beauty, mood, night } + sceneStateFrom(view, now) (the default derivation)
 config.ts          sizes: hex, yard, streets, island radius per ring, water level
 core/              random (seeded), hex maths, Builder (low-poly parts), mergeGeometry, the 2 shared materials
 catalog/           WHAT things look like: building types, skins, ruin styles, decor kinds, palette
 plan/              WHERE things go: island shape, streets (door → plaza), decor rules
 world/             React meshes: Terrain (island + lagoon), Streets, Decor (instanced), BuildingSlot (+ animations)
-effects/           React components that read SceneState: Sky (fog), Lights (mood), Colour (saturation), Clouds
+effects/           React components that read SceneState: Sky (fog, night), Lights (mood, moon), Colour (saturation, lamps), Clouds, Stars
 transitions/       pure animation timing (tested) + reduced-motion hook
 debug/             SceneSandbox (leva) on real engine views: seed, buildings, points, smog/beauty/mood, stories
 ```

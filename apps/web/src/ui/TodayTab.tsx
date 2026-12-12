@@ -1,0 +1,154 @@
+import type { ReactNode } from "react";
+import { CheckCircle2, Flame, Leaf, Moon, Timer } from "lucide-react";
+import { GOOD_DAY_SEC } from "../domain/cityDay";
+import { durationText, weekdayText } from "../domain/viewModels";
+import { formatSession } from "../sessionFormat";
+import type { Busola } from "../state/useBusola";
+import { card, panelTitle, soft } from "./theme";
+
+const HOURS = [
+  { at: 0, label: "05" },
+  { at: 6 / 24, label: "11" },
+  { at: 12 / 24, label: "17" },
+  { at: 18 / 24, label: "23" },
+  { at: 1, label: "05" },
+];
+
+/** "Azi": today's Reels time, the day as a timeline, the last 7 days and the full Reels history. */
+export function TodayTab({ busola }: { busola: Busola }) {
+  const { today, now, sessions } = busola;
+  const max = Math.max(GOOD_DAY_SEC * 1.5, ...today.week.map((d) => d.reelsSec));
+  const history = [...sessions].sort((a, b) => b.start - a.start);
+  return (
+    <div className="flex flex-col gap-4">
+      <header>
+        <h1 className={panelTitle}>Azi</h1>
+        <p className={`text-[14px] ${soft}`}>Ziua orașului începe la 05:00, când se repară.</p>
+      </header>
+
+      <section className="grid grid-cols-3 gap-2" aria-label="Pe scurt">
+        <Stat icon={<Timer size={18} className="text-[#D85A30]" />} value={durationText(today.reelsSec)} label="pe Reels" />
+        <Stat icon={<Moon size={18} className="text-[#4B5DA8]" />} value={durationText(today.nightSec)} label="noaptea" />
+        <Stat icon={<CheckCircle2 size={18} className="text-[#1D9E75]" />} value={String(today.leave + today.calm)} label="decizii bune" />
+      </section>
+
+      <section className={`${card} p-4`} aria-label="Ziua de azi">
+        <h2 className="text-[15px] font-bold text-[#2C2C2C]">Ziua ta</h2>
+        <p className={`mb-4 text-[13px] ${soft}`}>
+          {today.visits === 0 ? "Nicio vizită pe Reels azi." : `${today.visits} ${today.visits === 1 ? "vizită" : "vizite"} pe Reels`}
+          {today.leave > 0 && ` · ${today.leave} × „Gata, ies”`}
+          {today.calm > 0 && ` · ${today.calm} × Mod calm`}
+        </p>
+        <div className="relative h-12">
+          <div className="absolute inset-x-0 top-4 h-5 rounded-full bg-[#2C2C2C]/6" />
+          <div
+            className="absolute top-4 right-0 h-5 rounded-r-full bg-[#4B5DA8]/15"
+            style={{ left: `${(18 / 24) * 100}%` }}
+            title="Noaptea (23:00–05:00) costă dublu"
+          />
+          {today.timeline.map((v, i) => (
+            <div
+              key={i}
+              className="absolute top-4 h-5 rounded bg-[#D85A30]"
+              style={{ left: `${v.from * 100}%`, width: `max(3px, ${(v.to - v.from) * 100}%)` }}
+            />
+          ))}
+          {today.pins.map((p, i) => (
+            <span
+              key={i}
+              className="absolute top-0 size-3 -translate-x-1/2 rounded-full bg-[#1D9E75] ring-2 ring-[#FAF8F3]"
+              style={{ left: `${p.at * 100}%` }}
+              title={p.kind === "leave" ? "Gata, ies" : "Mod calm"}
+            />
+          ))}
+          <span className="absolute top-2.5 h-8 w-0.5 rounded bg-[#2C2C2C]" style={{ left: `${today.now * 100}%` }} title="Acum" />
+        </div>
+        <div className={`relative mt-1 h-4 text-[11px] ${soft}`}>
+          {HOURS.map((h, i) => (
+            <span key={i} className="absolute -translate-x-1/2" style={{ left: `${h.at * 100}%` }}>
+              {h.label}
+            </span>
+          ))}
+        </div>
+        <div className={`mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] ${soft}`}>
+          <Legend className="rounded-sm bg-[#D85A30]" text="Reels" />
+          <Legend className="rounded-full bg-[#1D9E75]" text="decizie bună" />
+          <Legend className="rounded-sm bg-[#4B5DA8]/30" text="noapte, costă dublu" />
+        </div>
+      </section>
+
+      <section className={`${card} p-4`} aria-label="Ultimele 7 zile">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-[15px] font-bold text-[#2C2C2C]">Ultimele 7 zile</h2>
+          {today.streak > 0 && (
+            <span className="flex items-center gap-1 rounded-full bg-[#FFF1DC] px-2.5 py-1 text-[12px] font-bold text-[#B5651D]">
+              <Flame size={14} aria-hidden />
+              {today.streak} {today.streak === 1 ? "zi bună" : "zile bune"} la rând
+            </span>
+          )}
+        </div>
+        <div className="relative flex h-32 items-end gap-2">
+          <div
+            className="absolute inset-x-0 border-t border-dashed border-[#1D9E75]/60"
+            style={{ bottom: `${(GOOD_DAY_SEC / max) * 100}%` }}
+          />
+          {today.week.map((d, i) => (
+            <div key={d.start} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <span className={`text-[10px] tabular-nums ${soft}`}>{d.reelsSec >= 60 ? Math.round(d.reelsSec / 60) : ""}</span>
+              <div
+                className={`w-full rounded-t-lg ${d.reelsSec < GOOD_DAY_SEC ? "bg-[#1D9E75]" : "bg-[#D85A30]"} ${i === 6 ? "" : "opacity-75"}`}
+                style={{ height: `${Math.max(3, (d.reelsSec / max) * 100)}%` }}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 flex gap-2">
+          {today.week.map((d, i) => (
+            <span key={d.start} className={`flex-1 text-center text-[11px] ${i === 6 ? "font-bold text-[#2C2C2C]" : soft}`}>
+              {i === 6 ? "azi" : weekdayText(d.start)}
+            </span>
+          ))}
+        </div>
+        <p className={`mt-3 flex items-center gap-1.5 text-[12px] ${soft}`}>
+          <Leaf size={14} aria-hidden className="text-[#1D9E75]" />
+          Linia punctată: 15 min. Sub ea e o zi bună.
+        </p>
+      </section>
+
+      <section className={`${card} p-4`} aria-label="Istoric Reels">
+        <h2 className="text-[15px] font-bold text-[#2C2C2C]">Istoric Reels</h2>
+        <p className={`mb-2 text-[13px] ${soft}`}>
+          {history.length} {history.length === 1 ? "vizită înregistrată" : "vizite înregistrate"} de telefon
+        </p>
+        {history.length === 0 ? (
+          <p className={`text-[14px] ${soft}`}>Nicio vizită încă. Când intri pe Reels, apare aici.</p>
+        ) : (
+          <ul className="divide-y divide-black/5">
+            {history.slice(0, 50).map((s) => (
+              <li key={s.start} className="py-2 text-[14px] text-[#2C2C2C]">
+                {formatSession(s, now)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Stat({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
+  return (
+    <div className={`${card} flex flex-col gap-1 p-3`}>
+      <span aria-hidden>{icon}</span>
+      <span className="text-[20px] leading-none font-bold tabular-nums text-[#2C2C2C]">{value}</span>
+      <span className={`text-[12px] ${soft}`}>{label}</span>
+    </div>
+  );
+}
+
+const Legend = ({ className, text }: { className: string; text: string }) => (
+  <span className="flex items-center gap-1.5">
+    <span className={`inline-block size-2.5 ${className}`} aria-hidden />
+    {text}
+  </span>
+);

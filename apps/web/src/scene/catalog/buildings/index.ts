@@ -1,3 +1,4 @@
+import { ringOf } from "../../core/hex";
 import { pick, pickWeighted, rndFor } from "../../core/random";
 import { SKINS, type Skin } from "../skins";
 import type { BuildingType } from "../types";
@@ -17,5 +18,9 @@ export function typeFor(seed: number, ring: number): BuildingType {
   const allowed = BUILDING_TYPES.filter((t) => ring >= t.rings[0] && ring <= t.rings[1]);
   return pickWeighted(allowed, rndFor(seed, "type"));
 }
+
+/** Which building type stands on a slot (`landmark`, `bakery`, …): for naming it in the UI. */
+export const buildingKind = (slot: { seed: number; q: number; r: number }): string =>
+  typeFor(slot.seed, ringOf(slot)).key;
 
 export const skinFor = (seed: number): Skin => pick(SKINS, rndFor(seed, "skin"));
