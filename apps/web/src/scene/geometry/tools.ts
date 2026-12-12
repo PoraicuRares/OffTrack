@@ -1,6 +1,6 @@
 /** The three tool buildings, visible only while their tool is on (ARCHITECTURE §8). */
 import * as THREE from "three";
-import { boxGeo, coneGeo, cylGeo, mat, part } from "./materials";
+import { boxGeo, coneGeo, cylGeo, geo, mat, part } from "./materials";
 import { palette as p } from "./palette";
 
 export function makePostOffice(): THREE.Group {
@@ -13,6 +13,15 @@ export function makePostOffice(): THREE.Group {
   return g;
 }
 
+const beamGeo = () =>
+  geo("beam", () => new THREE.ConeGeometry(0.7, 4, 8, 1, true).rotateZ(Math.PI / 2).translate(2, 0, 0));
+const beamMaterial = new THREE.MeshBasicMaterial({
+  color: p.lampLight,
+  transparent: true,
+  opacity: 0.3,
+  depthWrite: false,
+});
+
 /** Striped tower; the mesh named "beam" is what turns. */
 export function makeLighthouse(): THREE.Group {
   const g = new THREE.Group();
@@ -21,10 +30,7 @@ export function makeLighthouse(): THREE.Group {
   });
   part(g, cylGeo(0.17, 0.17, 0.25, 8), mat(p.lampLight, p.lampLight), 0, 2);
   part(g, coneGeo(0.3, 0.35, 8), mat(p.blue), 0, 2.25);
-  const beam = new THREE.Mesh(
-    new THREE.ConeGeometry(0.7, 4, 8, 1, true).rotateZ(Math.PI / 2).translate(2, 0, 0),
-    new THREE.MeshBasicMaterial({ color: p.lampLight, transparent: true, opacity: 0.3, depthWrite: false }),
-  );
+  const beam = new THREE.Mesh(beamGeo(), beamMaterial);
   beam.position.y = 2.12;
   beam.name = "beam";
   g.add(beam);
