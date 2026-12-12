@@ -1,7 +1,7 @@
 import { userFrom } from "../app/route";
 import { useCity } from "../state/useCity";
 import { CityStage } from "../ui/CityStage";
-import { ReelsHistoryButton } from "../ui/ReelsHistoryButton";
+import { ReelsOverlay } from "../components/ReelsOverlay";
 
 /** `/`: the city full screen with its HUD (`?user=`, default `demo`). */
 export function CityPage() {
@@ -9,7 +9,7 @@ export function CityPage() {
   return (
     <div className="fixed inset-0">
       <CityStage city={city} />
-      <ReelsHistoryButton />
+      <ReelsOverlay />
     </div>
   );
 }
