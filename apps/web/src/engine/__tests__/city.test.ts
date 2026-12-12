@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { City, CityConfig, DomainError } from "..";
+import { City, CityConfig, DomainError, MAX_SLOTS } from "..";
 import { cityWith, config, session } from "./fixtures";
 
 const newCity = () => City.create("u1", config);
@@ -49,9 +49,9 @@ describe("Engine — City", () => {
   });
 
   it("8. Build cap", () => {
-    const full = cityWith({ buildings_total: 19, decisions_progress: 2 });
+    const full = cityWith({ buildings_total: MAX_SLOTS, decisions_progress: 2 });
     const city = full.applySession(session({ response: "calm" }));
-    expect(city.toState()).toMatchObject({ buildings_total: 19, decisions_progress: 0 });
+    expect(city.toState()).toMatchObject({ buildings_total: MAX_SLOTS, decisions_progress: 0 });
   });
 
   it("9. Clamp", () => {

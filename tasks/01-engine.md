@@ -1,8 +1,8 @@
-# Lane 01 — engine (`packages/engine`)
+# Lane 01 — engine (`apps/web/src/engine`)
 
-**Owns:** `packages/engine/**` except the frozen `src/types.ts` and `src/constants.ts` (AGENTS.md §3.2).
+**Owns:** `apps/web/src/engine/**` except the frozen `types.ts` and `constants.ts` (AGENTS.md §3.2).
 **Spec:** ARCHITECTURE §4, §5, §13, §14 (engine), §15 specs 1–12.
-**Provides to others:** everything exported from `src/index.ts`. Keep the names from §14 exactly — `server`,
+**Provides to others:** everything exported from `index.ts` (imported as `@busola/engine`). Keep the names from §14 exactly — `server`,
 `web-app` code against them before you are done.
 **Rules:** pure TypeScript, no I/O, no `Date.now()` (inject `Clock`), immutable `City`, coverage ≥ 90 %.
 
@@ -14,9 +14,9 @@
 
 ## M2 — Days, layout, view (unblocks `server` + `web-app`)
 - [x] `DayBoundary` (Europe/Bucharest, day starts 05:00) + `City.rollover` — specs 10, 11
-- [x] `SeededRandom` (mulberry32), `HexLayout`, `SlotPlanner` (variant keys from §8 "Look"), `CityViewFactory` — spec 12
+- [x] `SeededRandom` (mulberry32), `HexLayout`, `SlotPlanner` (seed, level, damage per slot, §5 rule 6), `CityViewFactory` — spec 12
 - [x] Scenario test: "2 h aimless day 1 → 60 pts (6 ruins of 6), next morning 30 pts (3 ruins)"
-- [x] Export all of the above from `src/index.ts`
+- [x] Export all of the above from `index.ts`
 
 ## M3 — Simulator
 - [x] `SimulationProfile`, `DoomscrollProfile`, `RecoveryProfile`, `Simulator.run` — deterministic per seed

@@ -6,7 +6,7 @@
 
 ## Checklist
 - [ ] Behaviour specs from ARCHITECTURE §15 for this task are tests and pass
-- [ ] `pnpm typecheck && pnpm lint && pnpm test` green (Android: `./gradlew ktlintCheck detekt test`)
+- [ ] `npm run typecheck && npm test && npm run build` green in `apps/web` (Android: `./gradlew ktlintCheck detekt test`)
 - [ ] Boxes ticked in my `tasks/0X-*.md` in this PR
 - [ ] UI text follows §16 (Romanian, no shaming)
 
