@@ -36,6 +36,15 @@ android {
     }
 }
 
+tasks.matching { it.name in setOf("mergeDebugAssets", "mergeReleaseAssets") }.configureEach {
+    val webIndex = layout.projectDirectory.file("src/main/assets/web/index.html").asFile
+    doFirst {
+        check(webIndex.exists()) {
+            "Missing web assets. Run scripts/build-android.sh to build apps/web into the APK."
+        }
+    }
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
