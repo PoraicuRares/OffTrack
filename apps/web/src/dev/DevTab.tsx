@@ -44,7 +44,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
       <section className={`${card} p-4`}>
         <h2 className="text-[15px] font-bold text-[#2C2C2C]">Demo pentru juriu</h2>
         <p className={`mb-3 text-[13px] ${soft}`}>
-          {demo ? `Rulează: ${demo.say}` : "Nouă zile în ~1 minut, pe tab-ul Oraș, cu o bară care spune ce se întâmplă. Pornește de la un oraș nou."}
+          {demo ? `Pasul ${demo.step}/${demo.total}: ${demo.say}. Treci mai departe cu „Următorul” din bara de pe Oraș.` : "Nouă zile, pas cu pas, pe tab-ul Oraș: o bară spune ce se întâmplă și treci la pasul următor când vrei. Pornește de la un oraș nou."}
         </p>
         <button
           type="button"

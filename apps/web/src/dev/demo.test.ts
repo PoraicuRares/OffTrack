@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offTrackModel } from "../domain/offTrackModel";
-import { DEMO } from "./demo";
+import { DEMO, getDemo, nextDemo, startDemo } from "./demo";
 import { devNow, EMPTY_DEV, speedAt, type DevState } from "./devStore";
 
 describe("demo story", () => {
@@ -18,5 +18,20 @@ describe("demo story", () => {
     expect(Math.min(...seen.map((x) => x.health))).toBeLessThan(50); // the fall
     expect(seen[seen.length - 2]!.health).toBe(100); // back on its feet
     expect(seen[seen.length - 1]!.total).toBeGreaterThan(9); // and growing
+  });
+});
+
+describe("demo player", () => {
+  it("moves only on next and ends after the last beat", async () => {
+    startDemo();
+    expect(getDemo()?.step).toBe(1);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(getDemo()?.step).toBe(1); // no timer moves it
+    nextDemo();
+    expect(getDemo()?.step).toBe(2);
+    for (let i = 2; i < DEMO.length; i++) nextDemo();
+    expect(getDemo()?.step).toBe(DEMO.length);
+    nextDemo();
+    expect(getDemo()).toBeNull(); // and does not start over
   });
 });
