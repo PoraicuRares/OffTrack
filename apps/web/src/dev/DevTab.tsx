@@ -30,6 +30,14 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
       clockOffsetMs: s.clockOffsetMs + minutes * MIN,
     }));
   const decide = (kind: "leave") => setDev((s) => ({ ...s, decisions: [...s.decisions, { at: now, kind }] }));
+  // Also the phone's own history, so the city really starts over; that cannot be undone, hence the question.
+  const clearAll = () => {
+    const phone = window.AndroidBridge?.clearHistory;
+    if (phone && !window.confirm("Ștergi și istoricul Reels și deciziile de pe telefon? Nu se mai pot recupera.")) return;
+    stopDemo();
+    setDev(() => EMPTY_DEV);
+    phone?.();
+  };
   const set = (patch: Partial<DevState>) => setDev((s) => ({ ...s, ...patch }));
   const day = cityDayStart(now);
   const speed = currentSpeed(dev);
@@ -113,7 +121,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
         <summary className="min-h-6 cursor-pointer text-[15px] font-bold text-[#2C2C2C]">Starea orașului (numere)</summary>
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] tabular-nums">
           {[
-            ["Puncte", view.points],
+            ["Puncte", Math.floor(view.points)],
             ["Ruine", view.ruins],
             ["Clădiri total", view.buildings_total],
             ["Decizii spre următoarea", `${view.decisions_progress}/3`],
@@ -132,7 +140,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
 
       <button
         type="button"
-        onClick={() => (stopDemo(), setDev(() => EMPTY_DEV))}
+        onClick={clearAll}
         className="min-h-12 rounded-2xl border-2 border-[#B3261E]/30 text-[15px] font-semibold text-[#B3261E]"
       >
         Șterge datele de test

@@ -171,21 +171,15 @@ export function cityHistory(
   for (const s of ordered) {
     step(repair(city, s.started_at), morning(s.started_at));
     step(city.applySession(s), (changes) => {
-      // The newest buildings are the ruins: a new house next to a ruin takes the ruin's place in the order,
-      // so the ruin (and its story) moves to the new slot and the old ruin stands again.
-      const repaired = changes.filter((c) => c.from === "ruin" && c.to === "intact");
-      const moved = repaired.map((c) => stories.get(c.index));
       for (const c of changes) {
-        if (c.from === "empty" && c.to === "ruin" && moved.length) {
-          const story = moved.shift();
-          if (story) stories.set(c.index, story);
-        } else if (c.from === "empty" && (s.response === "leave" || s.response === "calm")) {
+        if (c.from === "empty" && (s.response === "leave" || s.response === "calm")) {
           stories.set(c.index, { kind: "built", at: s.started_at, by: s.response });
         } else if (c.to === "ruin") {
           stories.set(c.index, { kind: "fell", at: s.updated_at, reelsSec: s.aimless_sec, night: s.night_aimless_sec > 0 });
+        } else if (c.from === "ruin" && c.to === "intact") {
+          stories.set(c.index, { kind: "rebuilt", at: s.started_at, by: "decision" });
         }
       }
-      for (const c of repaired) stories.set(c.index, { kind: "rebuilt", at: s.started_at, by: "decision" });
     });
   }
   step(repair(city, nowMs), morning(nowMs));

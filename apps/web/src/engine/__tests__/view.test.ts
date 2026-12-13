@@ -24,9 +24,11 @@ describe("Engine — City", () => {
     const first = view(state);
     expect(view(state).slots).toEqual(first.slots);
     const ruined = indices(first.slots, "ruin");
-    const builtBefore = indices(view({ buildings_total: 7 }).slots, "intact");
-    expect(ruined).toHaveLength(3);
-    expect(indices(first.slots, "intact")).toEqual(builtBefore);
+    expect(ruined).toEqual(indices(view({ buildings_total: 3 }).slots, "intact")); // the three oldest
+    // A new building stands and the ruins stay where they were.
+    const grown = view({ points: 45, buildings_total: 11 }).slots;
+    expect(indices(grown, "ruin")).toEqual(ruined);
+    expect(indices(grown, "intact")).toHaveLength(8);
   });
 });
 

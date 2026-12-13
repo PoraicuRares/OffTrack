@@ -150,6 +150,14 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
             runOnUiThread { pushEvents() }  // refresh the page
         }  // end of: fun stopGuard()
 
+        /** Dev tab only (testing): forgets the phone's Reels visits and decisions, so the city starts over. */
+        @JavascriptInterface  // callable from JavaScript
+        fun clearHistory() {  // testing only: wipe the history
+            ReelsEventStore.clear(this@MainActivity)  // the visits
+            DecisionStore.clear(this@MainActivity)  // the decisions
+            runOnUiThread { pushEvents() }  // send the empty lists to the page
+        }  // end of: fun clearHistory()
+
         /** When the running guard ends, epoch ms; 0 = none. */
         @JavascriptInterface  // callable from JavaScript
         fun guardUntil(): Long {  // returns the end time of the block

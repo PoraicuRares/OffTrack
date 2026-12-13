@@ -8,8 +8,7 @@ export class PointsPolicy {
   pointsFor(s: SessionSummary): number {
     const dayMin = (s.aimless_sec - s.night_aimless_sec) / 60;
     const nightMin = s.night_aimless_sec / 60;
-    return (
-      Math.floor(dayMin / this.config.minPerPointDay) + Math.floor(nightMin / this.config.minPerPointNight)
-    );
+    // Not rounded per visit: three 5-minute visits must weigh as much as one of 15 minutes.
+    return dayMin / this.config.minPerPointDay + nightMin / this.config.minPerPointNight;
   }
 }

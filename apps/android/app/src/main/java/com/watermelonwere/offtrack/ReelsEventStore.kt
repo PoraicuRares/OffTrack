@@ -51,6 +51,12 @@ object ReelsEventStore {  // reads and writes visits on the phone
         write(context, current.map { if (it.end == null) it.copy(end = end) else it })  // sets the end time and saves
     }  // end of: fun closeOpen(context: Context, end: Long)
 
+    /** Dev tab only (testing): forgets every visit. */
+    @Synchronized  // one thread at a time
+    fun clear(context: Context) {  // deletes all visits
+        File(context.filesDir, FILE_NAME).delete()  // no file = no visits
+    }  // end of: fun clear(context: Context)
+
     private fun write(context: Context, sessions: List<ReelsSession>) {  // writes the whole list to disk
         val array = JSONArray()  // new JSON array
         sessions.forEach { session ->  // one object per visit

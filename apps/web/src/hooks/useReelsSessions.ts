@@ -16,6 +16,8 @@ declare global {
             guardUntil?: () => number;
             /** Dev only: ends the running guard now (it then counts as a good decision). */
             stopGuard?: () => void;
+            /** Dev only: forgets the phone's Reels visits and decisions. */
+            clearHistory?: () => void;
         };
     }
 }

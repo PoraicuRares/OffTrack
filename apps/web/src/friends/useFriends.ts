@@ -50,7 +50,7 @@ export function useFriends(view: CityView, seed: string, streak: number): Friend
   }, []);
 
   // Our numbers, sent when they change but not more than once a minute.
-  const mine = JSON.stringify({ name, seed, points: view.points, buildings_total: view.buildings_total, decisions_progress: view.decisions_progress, streak });
+  const mine = JSON.stringify({ name, seed, points: Math.floor(view.points), buildings_total: view.buildings_total, decisions_progress: view.decisions_progress, streak });
   const lastSent = useRef({ at: 0, body: "" });
   useEffect(() => {
     if (!friendsEnabled || !name) return;

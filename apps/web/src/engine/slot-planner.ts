@@ -25,16 +25,16 @@ export class SlotPlanner {
       .map((slot) => slot.index);
     const built = buildOrder.slice(0, buildings_total);
     const order = new Map(built.map((index, n) => [index, n]));
-    const firstRuin = built.length - city.ruins;
     return coords.map((coord, index) => {
       const n = order.get(index);
       const slotSeed = seeds[index]!;
       if (n === undefined) return { index, ...coord, state: "empty", seed: slotSeed, level: 0, damage: 0 };
       const level = Math.min(this.config.maxLevel, Math.floor((built.length - 1 - n) / this.config.levelEvery));
-      if (n >= firstRuin) {
+      // The oldest buildings fall first: a new house never takes a ruin's place, so ruins stay put as the city grows.
+      if (n < city.ruins) {
         return { index, ...coord, state: "ruin", seed: slotSeed, level, damage: this.ruinDamage(slotSeed) };
       }
-      const damage = n === firstRuin - 1 ? this.crackDamage(points) : 0;
+      const damage = n === city.ruins ? this.crackDamage(points) : 0;
       return { index, ...coord, state: "intact", seed: slotSeed, level, damage };
     });
   }

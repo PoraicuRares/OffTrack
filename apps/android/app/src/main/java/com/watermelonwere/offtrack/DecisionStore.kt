@@ -39,4 +39,10 @@ object DecisionStore {  // reads and writes decisions on the phone
         }  // end of: (decisions(context) + Decision(at, kind)).for
         File(context.filesDir, FILE_NAME).writeText(array.toString())  // overwrites the file with the new list
     }  // end of: fun add(context: Context, kind: String, at: L
+
+    /** Dev tab only (testing): forgets every decision. */
+    @Synchronized  // one thread at a time
+    fun clear(context: Context) {  // deletes all decisions
+        File(context.filesDir, FILE_NAME).delete()  // no file = no decisions
+    }  // end of: fun clear(context: Context)
 }  // end of: object DecisionStore

@@ -45,6 +45,9 @@ describe("replay", () => {
 
   it("gives 1 point per 2 aimless minutes and ruins a building per 15 (30 min)", () => {
     expect(view(replay("u", [reels(noon - 60 * MIN, 40)], noon))).toMatchObject({ points: 20, ruins: 1 });
+    // Short visits add up: 20 + 5 + 5 minutes weigh as much as one visit of 30.
+    const split = [reels(noon - 30 * MIN, 20), reels(noon - 10 * MIN, 5), reels(noon - 5 * MIN, 5)];
+    expect(view(replay("u", split, noon))).toMatchObject({ points: 15, ruins: 1 });
     expect(view(replay("u", [reels(noon - 70 * MIN, 60)], noon))).toMatchObject({ points: 30, ruins: 2 });
   });
 
@@ -110,8 +113,9 @@ describe("cityHistory", () => {
     expect(view(city)).toEqual(view(replay("u", sessions, now, config)));
     const told = [...stories.values()];
     expect(told).toContainEqual({ kind: "fell", at: at(2026, 12, 12, 9, 30), reelsSec: 1800, night: false });
-    // The third decision builds a house; the ruin moves to it (the newest building) and the old one stands again.
-    expect(told).toContainEqual({ kind: "rebuilt", at: at(2026, 12, 12, 12), by: "decision" });
+    // The third decision builds a house where the scaffolding was; the ruin stays a ruin.
+    expect(told).toContainEqual({ kind: "built", at: at(2026, 12, 12, 12), by: "calm" });
+    expect(view(city).ruins).toBe(1);
   });
 
   it("tells who built a house", () => {
