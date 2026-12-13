@@ -8,7 +8,7 @@ Hermes Hackathon 2026 · Digital wellbeing
 
 **OffTrack** este o aplicație Android care nu numără minutele petrecute pe telefon,
 ci momentele în care te pierzi în Instagram. Mesajele sunt libere. Timpul pe feed și pe Reels se cronometrează, iar după
-câteva secunde apare o singură întrebare: **„Ai terminat?”**. Poți ieși, mai sta 10 minute sau porni **Paza**, un blocaj
+câteva secunde apare o singură întrebare: **„Ai terminat?”**. Poți ieși, mai sta 10 minute sau porni **Modul calm**, un blocaj
 de 15 min – 4 h care lasă doar mesajele.
 
 Feedbackul este un **oraș 3D**: deciziile bune construiesc clădiri, derularea din reflex le crapă și le dărâmă, iar
@@ -30,7 +30,7 @@ pe server doar numele și cifrele care desenează orașul, niciodată timpii de 
 
 **API-uri:**
 - Android Accessibility Service: recunoaște ecranele din Instagram
-- Accessibility overlays (`WindowManager`): cardul „Ai terminat?” și ecranul Pazei
+- Accessibility overlays (`WindowManager`): cardul „Ai terminat?” și ecranul Modului calm
 - `WebView`, `WebViewAssetLoader` și o punte JavaScript (`AndroidBridge`) între Kotlin și React
 - Notificări Android, `BroadcastReceiver` (ecran stins, pornirea telefonului), `SharedPreferences`
 - Supabase REST API și Auth (cont anonim, Row Level Security), pentru Prieteni, fără SDK
@@ -44,11 +44,11 @@ pe server doar numele și cifrele care desenează orașul, niciodată timpii de 
 | **Oraș** | orașul 3D: sănătatea, clădirea următoare (3 decizii bune), smog, zi și noapte; butonul **Prieteni** arată insulele lor |
 | **Azi** | minutele de azi, seria de zile bune 🔥 cu statistici, ziua pe ore, ultimele 7 zile, istoricul Reels și **Cum funcționează orașul?** (regulile) |
 | **Prieteni** | numele tău, codul de 6 caractere, adaugi un prieten cu codul lui; orașele se actualizează la 5 secunde |
-| **Paza** | pornești blocajul pentru cât alegi (15 min – 4 h) |
-| **Dev** | doar pentru testare: demo pentru juriu, Reels și decizii simulate, oprirea Pazei, ceas, viteză, cer, prieteni de test |
+| **Mod calm** | pornești blocajul pentru cât alegi (15 min – 4 h) |
+| **Dev** | doar pentru testare: demo pentru juriu, Reels și decizii simulate, oprirea Modului calm, ceas, viteză, cer, prieteni de test |
 
 Regulile pe scurt: 30 de minute pe Reels dărâmă o clădire (noaptea, 23:00–05:00, doar 15). Trei decizii bune
-(„Gata, ies” sau o Pază terminată) ridică una nouă. La 05:00 se repară o treime din oraș după o zi bună (sub 15 minute)
+(„Gata, ies” sau un Mod calm terminat) ridică una nouă. La 05:00 se repară o treime din oraș după o zi bună (sub 15 minute)
 și o șesime după o zi grea.
 
 ## Rulare pe laptop
@@ -60,7 +60,7 @@ npm run dev        # orașul la http://localhost:5173 (panoul leva: seed, clădi
 npm run typecheck && npm test && npm run build
 ```
 
-În browser nu vin date de pe telefon: folosește tab-ul **Dev**. Paza se poate porni și aici, dar doar se simulează.
+În browser nu vin date de pe telefon: folosește tab-ul **Dev**. Modul calm se poate porni și aici, dar doar se simulează.
 
 **Prieteni (multiplayer):** copiază `apps/web/.env.example` în `apps/web/.env.local` și pune cheia publishable din
 Supabase (Project Settings → API Keys). Schema bazei de date e în `supabase/schema.sql` (rulată o dată în SQL Editor).
@@ -77,7 +77,7 @@ scripts/run-android.sh     # îl construiește, îl instalează și îl porneșt
 Pornește apoi OffTrack la Setări → Accesibilitate. Dacă ai avut versiunea veche (de dinainte de numele OffTrack),
 dezinstaleaz-o: altfel cardul „Ai terminat?” apare de două ori.
 
-**Paza** (tab-ul Paza, sau **Mod calm · Alege timpul** pe cardul „Ai terminat?”): blocaj pe 15 min – 4 h pentru
+**Mod calm** (tab-ul Mod calm, sau **Mod calm · Alege timpul** pe cardul „Ai terminat?”): blocaj pe 15 min – 4 h pentru
 feed, căutare, profil și Reels în Instagram. Mesajele rămân libere. Nu se oprește din Instagram sau din aplicație,
 doar la expirare (sau din tab-ul Dev, la testare); ieșirea de urgență e oprirea serviciului de Accesibilitate.
 
@@ -89,7 +89,7 @@ adb shell pm grant com.watermelonwere.offtrack android.permission.WRITE_SECURE_S
 ```
 
 Îl repornește când deschizi aplicația și după repornirea telefonului. Cât timp permisiunea e dată, și un serviciu
-oprit de tine din setări revine, deci pentru ieșirea de urgență din Paza retrage-o întâi (`pm revoke`, aceleași
+oprit de tine din setări revine, deci pentru ieșirea de urgență din Modul calm retrage-o întâi (`pm revoke`, aceleași
 argumente). Fără permisiune, aplicația arată cardul „OffTrack e oprită” cu buton spre setări.
 
 ## Demo pe scenă
@@ -107,7 +107,7 @@ Script complet și plan B: [`docs/DEMO.md`](docs/DEMO.md).
 | `apps/web/src/scene` | orașul 3D (React Three Fiber, 100 % procedural); cum îl extinzi: `src/scene/README.md` |
 | `apps/web/src/friends` | Prietenii: cont anonim, coduri, sincronizare cu Supabase |
 | `apps/web` | aplicația Vite + React (npm) |
-| `apps/android` | aplicația Kotlin (Accesibilitate, carduri peste Instagram, Paza) |
+| `apps/android` | aplicația Kotlin (Accesibilitate, carduri peste Instagram, Mod calm) |
 | `supabase/schema.sql` | tabelele și regulile de acces pentru Prieteni |
 
 Lucru în paralel (agenți): [`AGENTS.md`](AGENTS.md) §3 și [`tasks/`](tasks/README.md).

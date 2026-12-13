@@ -223,8 +223,8 @@ The server was removed (no multiplayer for now). One place owns the city: the we
 | web → Kotlin | `AndroidBridge.onAppReady()` (exists) | the page is ready: Kotlin sends both events (also on every resume) |
 | web → Kotlin | `AndroidBridge.onCardInfo(json)` `{minutesToRuin, decisions, perBuilding, nextGoodAt}` | the "Ai terminat?" text (Kotlin only words it, the rules stay in web) |
 | web → Kotlin | `AndroidBridge.permissions()` / `openSettings(which)` | the start screen: Accessibility (required) and notifications |
-| web → Kotlin | `AndroidBridge.startGuard(minutes)` / `guardUntil()` | "Paza", a timed block (max 4 h, cannot be ended early); `guardUntil` is epoch ms, 0 = none |
-| Kotlin → web | `CustomEvent("offtrack-guard")`, `detail` = `{ until, open }` | the guard changed; `open` = show the Paza screen (asked for over Instagram) |
+| web → Kotlin | `AndroidBridge.startGuard(minutes)` / `guardUntil()` | "Mod calm", a timed block (max 4 h, cannot be ended early); `guardUntil` is epoch ms, 0 = none |
+| Kotlin → web | `CustomEvent("offtrack-guard")`, `detail` = `{ until, open }` | the guard changed; `open` = show the Mod calm tab (asked for over Instagram) |
 | Kotlin → web | `window.updateCity(partial)` (optional) | overrides of `SceneState` (smog, beauty, mood) |
 
 - **The city is rebuilt from what happened** (`domain/cityFromReels.ts`, `replay`): every Reels visit becomes a
@@ -279,7 +279,7 @@ Target package: **`com.instagram.android` only**.
    next ruin given current points, from the last `onCityChanged`), buttons **Gata, ies** (→ `response = leave`,
    then `GLOBAL_ACTION_HOME`), **Mai stau 10 min** (`snooze10`, dismiss), **Mod calm** (`calm`, enable blocker).
 6. **`CalmBlocker`** (`TYPE_ACCESSIBILITY_OVERLAY`, full screen over Reels/Explore while calm is on):
-   text "Paza: Reels sunt închise până ieși din Instagram", button **Du-mă la mesaje** (click the DM/Home tab
+   text "Mod calm: Reels sunt închise până ieși din Instagram", button **Du-mă la mesaje** (click the DM/Home tab
    node via `ACTION_CLICK`; fallback `GLOBAL_ACTION_BACK`). Calm turns off when the session ends.
 7. **`WebBridge`**: `addJavascriptInterface(…, "AndroidBridge")` + `evaluateJavascript`. Sends the stored Reels
    sessions and every `SessionSummary` snapshot to the page, receives `onCityChanged` (points, buildings) and keeps
@@ -398,7 +398,7 @@ One merged mesh per building, `InstancedMesh` per decor kind (trees, flowers, la
    "Gata, ies" ×3 → scaffolding rises and a new building appears; "Mâine 05:01" → the city repairs itself.
 2. **Real phone**: notification → DM (no change) → Reels → after 75 s "Ai terminat?" → "Gata, ies" → the city
    in the app shows 1/3; staying aimless instead makes a building collapse live.
-3. **Calm mode**: "Mod calm" → Reels covered by the Paza screen → "Du-mă la mesaje" goes to DMs.
+3. **Calm mode**: "Mod calm" → Reels covered by the calm-mode screen → "Du-mă la mesaje" goes to DMs.
 
 ## 11. Out of scope for the MVP (roadmap slide only)
 Other apps (YouTube Shorts, TikTok), friends / shared districts, Poșta (notification batching), Primarul (mayor messages), focus sessions, prediction,
@@ -625,9 +625,9 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 - Never covers the system navigation; dismiss by tapping a button only (no accidental swipe-away).
 - After "Gata, ies": brief toast "Ai ieșit la timp. +1 spre o clădire nouă 🏗️", then go Home.
 
-### Calm mode blocker ("Paza")
+### Calm mode blocker ("Mod calm")
 - Full-screen calm card (not an error screen): soft background, shield icon,
-  "Paza e activă. Reels sunt închise până ieși din Instagram.", primary button **Du-mă la mesaje**,
+  "Modul calm e activ. Reels sunt închise până ieși din Instagram.", primary button **Du-mă la mesaje**,
   secondary text button **Ies din Instagram**.
 
 ### Web city & demo panel
@@ -638,7 +638,7 @@ user's attention, not minutes. Every screen must be understandable in **3 second
 
 ### Microcopy rules (Romanian)
 - Short, warm, second person singular ("tu"), sentence case, no exclamation marks except celebrations.
-- Name things consistently: **OffTrack**, **Orașul**, **Mod calm / Paza**, **decizie bună**, **fără scop**.
+- Name things consistently: **OffTrack**, **Orașul**, **Mod calm** (never "Paza"), **decizie bună**, **fără scop**.
 - Numbers always with a word: "2/3 decizii", "35 min fără scop", never a bare "35".
 
 ### Accessibility

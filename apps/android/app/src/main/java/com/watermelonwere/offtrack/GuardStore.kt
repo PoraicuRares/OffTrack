@@ -6,7 +6,7 @@ import java.util.Date  // import Date
 import java.util.Locale  // import Locale
 
 /**
- * "Paza": a block that ends only when its time passes. The end time is all the state there is, so it survives
+ * "Mod calm": a block that ends only when its time passes. The end time is all the state there is, so it survives
  * Instagram, the app and the service being closed. [load] and [save] hold it (0 = none).
  */
 class GuardStore(private val load: () -> Long, private val save: (Long) -> Unit) {  // the guard logic, storage is passed in so tests can fake it
@@ -51,6 +51,6 @@ class GuardStore(private val load: () -> Long, private val save: (Long) -> Unit)
         }  // end of: fun settle(context: Context): Boolean
 
         fun blockedText(until: Long): String =  // text shown on the blocking screen
-            "Paza activă până ${SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(until))}. Mesajele rămân libere."  // includes the end time as hours and minutes
+            "Mod calm activ până ${SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(until))}. Mesajele rămân libere."  // includes the end time as hours and minutes
     }  // end of: companion object
 }  // end of: class GuardStore(private val load: () -> Long

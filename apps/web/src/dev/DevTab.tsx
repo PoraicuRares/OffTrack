@@ -66,15 +66,15 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
         </Row>
       </Group>
 
-      <Group title="Paza (Mod calm)">
+      <Group title="Mod calm">
         <Row
           label={
             guard.until > guard.now
-              ? `Activă${guard.onPhone ? "" : " (simulată)"}: mai are ${countdownText(guard.until - guard.now)}. Oprită de aici contează ca decizie bună, ca la final.`
-              : "Nu e pornită. O pornești din tab-ul Paza (ex. 1 minut); când se termină, contează ca decizie bună."
+              ? `Activ${guard.onPhone ? "" : " (simulat)"}: mai are ${countdownText(guard.until - guard.now)}. Oprit de aici contează ca decizie bună, ca la final.`
+              : "Nu e pornit. Îl pornești din tab-ul Mod calm (ex. 1 minut); când se termină, contează ca decizie bună."
           }
         >
-          <Btn tone="good" disabled={guard.until <= guard.now} onClick={guard.stop}>Termină Paza acum</Btn>
+          <Btn tone="good" disabled={guard.until <= guard.now} onClick={guard.stop}>Termină Modul calm acum</Btn>
         </Row>
       </Group>
 

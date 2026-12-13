@@ -46,10 +46,10 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
     private var checkPending = false  // a screen check is already scheduled
     private val handler = Handler(Looper.getMainLooper())  // runs tasks on the main thread
     private val overlays by lazy { Overlays(this) }  // our overlay windows
-    private val guard by lazy { GuardStore.of(this) }  // the Paza block state
+    private val guard by lazy { GuardStore.of(this) }  // the calm-mode block state
 
     /** The blocker may sit over a still screen that sends no events: look at the clock ourselves. */
-    private val guardTick = Runnable { onGuardTick() }  // task that checks whether Paza ended
+    private val guardTick = Runnable { onGuardTick() }  // task that checks whether calm mode ended
 
     /** A recognised screen and the Instagram id (or app) that proved it; shown in the debug toast. */
     private data class Detected(val screen: Screen, val signature: String?)  // a screen plus what proved it
@@ -59,7 +59,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
 
     private val askUser = Runnable {  // task that shows "Ai terminat?"
         askAt = null  // it is no longer pending
-        if (activeStart == null || guard.until(System.currentTimeMillis()) > 0 || overlays.interventionShowing) {  // no visit, Paza running or card already up
+        if (activeStart == null || guard.until(System.currentTimeMillis()) > 0 || overlays.interventionShowing) {  // no visit, calm mode running or card already up
             return@Runnable  // then do nothing
         }  // end of: if (activeStart == null || guard.until(System
         overlays.showIntervention(  // show the card
@@ -177,7 +177,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
 
         val previous = entry.screen  // screen before this one
         val guardUntil = guard.until(System.currentTimeMillis())  // end of the block, 0 if none
-        val guardOn = guardUntil > 0  // is Paza running
+        val guardOn = guardUntil > 0  // is calm mode running
         if (!guardOn) GuardStore.settle(this)  // record a block that just ended
         watchGuard(guardUntil)  // keep checking the block's clock
         val now = SystemClock.elapsedRealtime()  // monotonic time
@@ -205,7 +205,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
                 overlays.hideGuard()  // remove the blocker
                 enterReels("Reels screen open")  // start counting
             }  // end of: Verdict.COUNT
-            Verdict.COVER -> cover(guardUntil)  // Paza is on: block the screen
+            Verdict.COVER -> cover(guardUntil)  // calm mode is on: block the screen
         }  // end of: when (verdict)
     }  // end of: private fun onInstagramScreen()
 
@@ -332,7 +332,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
     }  // end of: private fun exitReels()
 
     /** Guarded screen: the blocker goes over it and no time is recorded. */
-    private fun cover(until: Long) {  // blocks the screen while Paza runs
+    private fun cover(until: Long) {  // blocks the screen while calm mode runs
         if (System.currentTimeMillis() < ignoreReelsUntil) return  // just left on purpose, ignore
         handler.removeCallbacks(askUser)  // no question during a block
         overlays.hideWarning()  // remove the warning
@@ -389,7 +389,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or  // new task and clear what is above it
                         Intent.FLAG_ACTIVITY_SINGLE_TOP  // do not create a second copy
                 )  // end of: .addFlags
-                .putExtra(MainActivity.EXTRA_OPEN_GUARD, true)  // ask it to open the Paza tab
+                .putExtra(MainActivity.EXTRA_OPEN_GUARD, true)  // ask it to open the Mod calm tab
         )  // end of: startActivity
     }  // end of: private fun chooseGuardTime()
 

@@ -55,7 +55,7 @@ export function RulesSheet({ offTrack, speed, onClose }: { offTrack: OffTrack; s
           <b>Gata, ies</b>: te duce acasă. Decizie bună și {LEAVE_BONUS * MIN_PER_POINT_DAY} minute iertate.
         </p>
         <p>
-          <b>Mod calm</b>: pornește Paza (tab-ul Paza) pentru cât alegi. Mesajele rămân libere. Decizie bună când expiră.
+          <b>Mod calm</b>: pornește-l din tab-ul Mod calm, pentru cât alegi. Mesajele rămân libere. Decizie bună când expiră.
         </p>
         <p>
           <b>Mai stau 10 min</b>: te mai întreabă o dată peste 10 minute.

@@ -7,7 +7,7 @@ const CHOICES = [15, 30, 60, 120];
 const clock = (ms: number) =>
   new Intl.DateTimeFormat("ro-RO", { hour: "2-digit", minute: "2-digit" }).format(ms);
 
-/** "Paza": pick a duration and start; while it runs, only the countdown (it cannot be stopped from here). */
+/** "Mod calm": pick a duration and start; while it runs, only the countdown (it cannot be stopped from here). */
 export function GuardCard({ guard }: { guard: Guard }) {
   const [minutes, setMinutes] = useState(30);
   const [custom, setCustom] = useState("");
@@ -15,20 +15,20 @@ export function GuardCard({ guard }: { guard: Guard }) {
   const active = guard.until > guard.now;
 
   return (
-    <section className={`${card} flex flex-col gap-3 p-4`} aria-label="Paza">
+    <section className={`${card} flex flex-col gap-3 p-4`} aria-label="Mod calm">
 
       {active ? (
         <>
           <p role="timer" className="text-center text-[40px] leading-none font-bold tabular-nums text-[#0F6E56]">
             {countdownText(guard.until - guard.now)}
           </p>
-          <p className="text-center text-[15px] font-semibold text-[#2C2C2C]">Paza activă până {clock(guard.until)}</p>
-          <p className={`text-center text-[13px] ${soft}`}>Mesajele rămân libere. Se oprește singură.</p>
+          <p className="text-center text-[15px] font-semibold text-[#2C2C2C]">Mod calm activ până {clock(guard.until)}</p>
+          <p className={`text-center text-[13px] ${soft}`}>Mesajele rămân libere. Se oprește singur.</p>
         </>
       ) : (
         <>
           <p className={`text-[14px] ${soft}`}>
-            Închide feedul, căutarea, profilul și Reels din Instagram. Mesajele rămân libere. După ce pornește, nu o poți
+            Închide feedul, căutarea, profilul și Reels din Instagram. Mesajele rămân libere. După ce pornește, nu-l poți
             opri până expiră.
           </p>
           <div className="grid grid-cols-4 gap-2" role="group" aria-label="Durată">
@@ -67,7 +67,7 @@ export function GuardCard({ guard }: { guard: Guard }) {
           >
             Pornește
           </button>
-          {!guard.onPhone && <p className={`text-[13px] ${soft}`}>În browser Paza doar se simulează: nu blochează nimic.</p>}
+          {!guard.onPhone && <p className={`text-[13px] ${soft}`}>În browser Modul calm doar se simulează: nu blochează nimic.</p>}
         </>
       )}
     </section>

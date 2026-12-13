@@ -31,7 +31,7 @@ Notes:
    included**, until the user is back in messages or leaves Instagram (lock and "Gata, ies" end it too). The 10 s
    card follows. No new warning until the user has been in messages again.
    A DM reel is still free only for the first one: after a swipe to another it counts.
-3. **Paza** (`GuardStore`, a timed block of at most 4 h picked in the app): the feed, search, profile, Reels tab and
+3. **calm mode** (`GuardStore`, a timed block of at most 4 h picked in the app): the feed, search, profile, Reels tab and
    every reel viewer, DM reels included, are covered. The DM list and threads are free. No warning, no counting, and
    an unrecognised screen keeps whatever is on screen. The end time is in SharedPreferences (`guardUntilMs`), so it
    survives leaving Instagram, screen-off and service restarts; a finished one is recorded as a `calm` decision.

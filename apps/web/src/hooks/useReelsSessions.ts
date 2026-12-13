@@ -10,9 +10,9 @@ declare global {
             permissions?: () => string;
             /** Opens the system settings for "accessibility" or "notifications". */
             openSettings?: (which: "accessibility" | "notifications") => void;
-            /** Starts "Paza"; ignored while one is running. */
+            /** Starts "Mod calm"; ignored while one is running. */
             startGuard?: (minutes: number) => void;
-            /** When the running "Paza" ends, epoch ms; 0 = none. */
+            /** When the running "Mod calm" ends, epoch ms; 0 = none. */
             guardUntil?: () => number;
             /** Dev only: ends the running guard now (it then counts as a good decision). */
             stopGuard?: () => void;

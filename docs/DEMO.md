@@ -23,11 +23,11 @@ Verificare: oprești serviciul din setări, deschizi OffTrack, serviciul e porni
 3. **Gata, ies** → în aplicație: „Clădirea următoare: 1/3 decizii”.
 4. (opțional) A doua rundă și rămâi fără scop: o clădire se prăbușește live.
 
-## ③ Paza (≈ 90 s, din care 60 s de blocaj)
-1. Din nou mesaj → Reels → „Ai terminat?” → **Mod calm · Alege timpul**: se deschide aplicația pe tab-ul Paza.
-2. Scrii **1** la „Altă durată” → **Pornește**: numărătoarea inversă și „Paza activă până HH:MM”.
-3. Instagram: „Paza activă până HH:MM. Mesajele rămân libere.” peste feed. **Du-mă la mesaje** → DM.
-4. Lista și chaturile merg; un reel primit în chat e acoperit. Închizi Instagram și revii: Paza e tot acolo.
+## ③ Mod calm (≈ 90 s, din care 60 s de blocaj)
+1. Din nou mesaj → Reels → „Ai terminat?” → **Mod calm · Alege timpul**: se deschide aplicația pe tab-ul Mod calm.
+2. Scrii **1** la „Altă durată” → **Pornește**: numărătoarea inversă și „Mod calm activ până HH:MM”.
+3. Instagram: „Mod calm activ până HH:MM. Mesajele rămân libere.” peste feed. **Du-mă la mesaje** → DM.
+4. Lista și chaturile merg; un reel primit în chat e acoperit. Închizi Instagram și revii: Modul calm e tot acolo.
 5. După expirare ecranul dispare singur, iar în aplicație apare o decizie bună.
 
 ## Plan B (dacă ceva nu merge)

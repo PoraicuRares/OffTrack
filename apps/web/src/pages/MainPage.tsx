@@ -39,7 +39,7 @@ const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
   { key: "today", label: "Azi", icon: CalendarDays },
   { key: "friends", label: "Prieteni", icon: Users },
-  { key: "guard", label: "Paza", icon: Shield },
+  { key: "guard", label: "Mod calm", icon: Shield },
   ...(SHOW_DEV ? [{ key: "dev" as const, label: "Dev", icon: Wrench }] : []),
 ];
 

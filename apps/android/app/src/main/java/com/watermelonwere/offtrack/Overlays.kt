@@ -17,14 +17,14 @@ import android.widget.LinearLayout  // import LinearLayout
 import android.widget.TextView  // import TextView
 
 /**
- * The cards drawn over Instagram: "Ai terminat?" (a bottom sheet), the guard blocker "Paza" (full screen) and the
+ * The cards drawn over Instagram: "Ai terminat?" (a bottom sheet), the guard blocker "Mod calm" (full screen) and the
  * short warning on the way out of messages. All are accessibility overlays: no extra permission, and they only exist while the service runs.
  */
 class Overlays(private val service: AccessibilityService) {  // draws our cards on top of other apps, on behalf of the service
 
     private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager  // system service that adds windows
     private var card: View? = null  // the "Ai terminat?" card, null while hidden
-    private var blocker: View? = null  // the Paza blocker, null while hidden
+    private var blocker: View? = null  // the calm-mode blocker, null while hidden
     private var debug: View? = null  // the debug banner, null while hidden
     private var warning: View? = null  // the warning strip, null while hidden
     private val dismissWarning = Runnable { hideWarning() }  // task that removes the warning later

@@ -15,7 +15,7 @@ export type DevState = {
   sky: "auto" | "day" | "night";
   /** Four made-up friends on the map, to try the archipelago without a second phone. */
   testFriends: boolean;
-  /** "Paza" in a browser, where no phone can block anything: when it ends, real time (epoch ms); 0 = none. */
+  /** "Mod calm" in a browser, where no phone can block anything: when it ends, real time (epoch ms); 0 = none. */
   guardUntil: number;
 };
 

@@ -12,7 +12,7 @@ enum class Verdict { NOT_COUNTED, COUNT, WARN_THEN_COUNT, COVER }  // what to do
  * - The feed, the Reels tab and reels outside messages count at once.
  * - Messages are not counted, except a DM reel from the second one on (ARCHITECTURE §7).
  * - Stepping out of messages warns once, then everything counts until messages or another app.
- * - While the guard ("Paza") runs, everything but the DM list and DM threads is covered, DM reels too. Never warns.
+ * - While calm mode ("Mod calm") runs, everything but the DM list and DM threads is covered, DM reels too. Never warns.
  * - A screen after messages that stays unrecognised for [UNKNOWN_AS_FEED_MS] counts as the feed.
  */
 class ReelsEntryClassifier {  // decides whether a screen counts, remembering the path
@@ -42,7 +42,7 @@ class ReelsEntryClassifier {  // decides whether a screen counts, remembering th
      */
     fun onScreen(  // main entry: a screen was seen
         screen: Screen?,  // which screen, or null
-        guardOn: Boolean,  // whether Paza is running
+        guardOn: Boolean,  // whether calm mode is running
         reel: String? = null,  // which reel is shown
         now: Long = 0,  // current time in ms
         guessed: Boolean = false,  // the screen was assumed
@@ -66,7 +66,7 @@ class ReelsEntryClassifier {  // decides whether a screen counts, remembering th
 
         val reels = screen == Screen.REELS_TAB || screen == Screen.REELS_VIEWER  // is this a Reels screen
         return when {  // picks the verdict, first match wins
-            guardOn ->  // while Paza runs
+            guardOn ->  // while calm mode runs
                 if (screen == Screen.DM_LIST || screen == Screen.DM_THREAD || screen == Screen.OTHER_APP) {  // chats and other apps are left alone
                     Verdict.NOT_COUNTED  // nothing is counted there
                 } else {  // every other screen

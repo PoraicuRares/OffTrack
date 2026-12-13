@@ -3,14 +3,14 @@ import type { Guard } from "../hooks/useGuard";
 import { GuardCard } from "./GuardCard";
 import { card, panelTitle, soft } from "./theme";
 
-/** "Paza": the guard alone and whether the phone is connected. */
+/** "Mod calm": the guard alone and whether the phone is connected. */
 export function GuardTab({ guard, onPhone }: { guard: Guard; onPhone: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <header>
         <h1 className={`${panelTitle} flex items-center gap-2`}>
           <Shield size={24} aria-hidden className="text-[#1D9E75]" />
-          Paza
+          Mod calm
         </h1>
         <p className={`text-[14px] ${soft}`}>O pauză de Instagram, pentru cât alegi tu.</p>
       </header>

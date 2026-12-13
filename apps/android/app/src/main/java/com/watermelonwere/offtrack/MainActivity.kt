@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
     private lateinit var webView: WebView  // the view that shows the web app
     private var pageReady = false  // true once the page is listening
     /** Set by "Alege timpul" over Instagram; sent to the page once it listens. */
-    private var openGuardRequested = false  // asks the page to open the Paza tab
+    private var openGuardRequested = false  // asks the page to open the Mod calm tab
 
     private val assetLoader by lazy {  // serves files from the APK as https
         WebViewAssetLoader.Builder()  // builder for the loader
@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
 
     override fun onNewIntent(intent: Intent) {  // the activity was already open and got a new intent
         super.onNewIntent(intent)  // default handling
-        if (intent.getBooleanExtra(EXTRA_OPEN_GUARD, false)) openGuardRequested = true  // remember the request to open Paza
+        if (intent.getBooleanExtra(EXTRA_OPEN_GUARD, false)) openGuardRequested = true  // remember the request to open calm mode
     }  // end of: override fun onNewIntent(intent: Intent)
 
     override fun onResume() {  // every time the user comes back
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
         if (open) openGuardRequested = false  // ask only once
         val guard = JSONObject().apply {  // guard state object
             put("until", GuardStore.of(this@MainActivity).until(System.currentTimeMillis()))  // when the guard ends, 0 if none
-            put("open", open)  // whether to show the Paza tab
+            put("open", open)  // whether to show the Mod calm tab
         }  // end of: val guard = JSONObject().apply
         webView.post {  // run on the web view's thread
             // Decisions first: the page counts both together.
@@ -134,7 +134,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
             }  // end of: runOnUiThread
         }  // end of: fun onAppReady()
 
-        /** Starts "Paza" for [minutes] (at most 4 h); does nothing while one is running. */
+        /** Starts "Mod calm" for [minutes] (at most 4 h); does nothing while one is running. */
         @JavascriptInterface  // callable from JavaScript
         fun startGuard(minutes: Int) {  // starts the block
             GuardStore.settle(this@MainActivity)  // record an old finished guard first
@@ -201,7 +201,7 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
         NotificationManagerCompat.from(this).areNotificationsEnabled()  // asks the system
 
     companion object {  // constants
-        const val EXTRA_OPEN_GUARD = "open_guard"  // intent flag that opens Paza
+        const val EXTRA_OPEN_GUARD = "open_guard"  // intent flag that opens calm mode
         private const val ASSET_HOST = "appassets.androidplatform.net"  // fake host for local files
         private const val ASSET_ORIGIN = "https://appassets.androidplatform.net"  // base address of the app
     }  // end of: companion object
