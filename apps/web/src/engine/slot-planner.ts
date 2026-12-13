@@ -30,11 +30,13 @@ export class SlotPlanner {
       const slotSeed = seeds[index]!;
       if (n === undefined) return { index, ...coord, state: "empty", seed: slotSeed, level: 0, damage: 0 };
       const level = Math.min(this.config.maxLevel, Math.floor((built.length - 1 - n) / this.config.levelEvery));
-      // The oldest buildings fall first: a new house never takes a ruin's place, so ruins stay put as the city grows.
-      if (n < city.ruins) {
+      // The oldest houses fall first and the plaza at the centre last: it is low, so its fall would hardly show.
+      // A new house never takes a ruin's place, so ruins stay put as the city grows.
+      const fall = (n + built.length - 1) % built.length;
+      if (fall < city.ruins) {
         return { index, ...coord, state: "ruin", seed: slotSeed, level, damage: this.ruinDamage(slotSeed) };
       }
-      const damage = n === city.ruins ? this.crackDamage(points) : 0;
+      const damage = fall === city.ruins ? this.crackDamage(points) : 0;
       return { index, ...coord, state: "intact", seed: slotSeed, level, damage };
     });
   }

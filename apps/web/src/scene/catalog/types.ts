@@ -20,7 +20,7 @@ export interface BuildingType {
 
 export interface RuinContext {
   parts: Part[]; // the standing building
-  t: number; // 0..1 = damage / MAX_DAMAGE
+  t: number; // 0..1, how broken it looks: light for cracks, heavy for ruins
   /** Random streams fixed by the slot seed and `keys` (not by the damage), so stage n+1 continues stage n. */
   rand: (...keys: (string | number)[]) => Rnd;
   /** Stable number of a part in the undamaged building, to give each part its own random values. */

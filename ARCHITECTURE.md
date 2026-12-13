@@ -194,11 +194,11 @@ Rules (fully unit-tested; implemented by the classes in §14, e.g. `City`, `Poin
    - Every slot gets a **seed** drawn from the user's seeded PRNG (mulberry32 of a string hash), fixed forever.
    - Build order = ring by ring, shuffled **inside each ring** by the same PRNG: the city grows outwards, organic
      but stable. Occupied slots = the first `buildings_total` of that order.
-   - Ruined slots = the **oldest** `ruins` occupied slots (build order), so a building added by good decisions
-     stands where its scaffolding was and the ruins stay put.
+   - Ruined slots = the **oldest** `ruins` occupied slots (build order), except that the plaza at the centre falls
+     last; a building added by good decisions stands where its scaffolding was and the ruins stay put.
    - `level = min(MAX_LEVEL, floor((built - 1 - order) / LEVEL_EVERY))`: older buildings are more developed.
    - `damage`: a ruin gets a stage `RUIN_DAMAGE..MAX_DAMAGE` from its own seed (fixed); the next intact building
-     to fall (the oldest standing one) cracks `floor((points % POINTS_PER_RUIN) / POINTS_PER_RUIN * RUIN_DAMAGE)`; the others are 0.
+     to fall (next in that order) cracks `floor((points % POINTS_PER_RUIN) / POINTS_PER_RUIN * RUIN_DAMAGE)`; the others are 0.
 
 Tests (vitest) must cover: idempotent re-send of the same summary, leave bonus counted once, 3 decisions → new
 building, points clamp, rollover halves once per day, `toView` deterministic for the same user, and the scenario
@@ -562,7 +562,7 @@ di/AppContainer    manual DI, created in OffTrackApplication
     When rollover runs again the same day, Then points stay 30.
 11. **Several days** — Given points = 80 and 3 day boundaries crossed, Then points = 10.
 12. **Stable layout** — `toView` for the same user and state returns identical slots; ruins are the oldest
-    buildings, so a new building never moves a ruin. The city fills ring by ring; older buildings have a higher
+    houses (the plaza falls last), so a new building never moves a ruin. The city fills ring by ring; older buildings have a higher
     level; each ruin's damage stage is fixed; the next building to fall cracks as points rise.
 
 ### Android — SessionTracker (fake Clock)

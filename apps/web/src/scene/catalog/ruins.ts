@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { MAX_DAMAGE } from "@offtrack/engine";
+import { MAX_DAMAGE, RUIN_DAMAGE } from "@offtrack/engine";
 import { Builder, colour, placeMatrix, type Part } from "../core/parts";
 import { pick, pickWeighted, range, rndFor, type Rnd } from "../core/random";
 import { nature, ruin } from "./palette";
@@ -156,6 +156,12 @@ export const RUIN_STYLES: readonly RuinStyle[] = [crumble, burnt, collapsed, ove
 
 export const ruinStyleFor = (seed: number): RuinStyle => pickWeighted(RUIN_STYLES, rndFor(seed, "ruin-style"));
 
+/** How broken a building looks (0..1). Cracks stay light and ruins start heavy, so the fall itself shows. */
+function breakage(damage: number): number {
+  if (damage < RUIN_DAMAGE) return (0.5 * damage) / MAX_DAMAGE;
+  return Math.min(1, 0.85 + (0.15 * (damage - RUIN_DAMAGE)) / (MAX_DAMAGE - RUIN_DAMAGE));
+}
+
 /** The standing parts of a building at `damage` (0..MAX_DAMAGE) plus the debris around it. */
 export function applyDamage(parts: Part[], damage: number, seed: number): { parts: Part[]; debris: Builder } {
   const debris = new Builder();
@@ -163,7 +169,7 @@ export function applyDamage(parts: Part[], damage: number, seed: number): { part
   const ids = new Map(parts.map((p, i) => [p, i]));
   const ctx = {
     parts,
-    t: Math.min(1, damage / MAX_DAMAGE),
+    t: breakage(damage),
     rand: (...keys: (string | number)[]): Rnd => rndFor(seed, ...keys),
     id: (p: Part) => ids.get(p) ?? -1,
     debris,
