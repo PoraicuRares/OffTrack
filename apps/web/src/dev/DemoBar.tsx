@@ -14,12 +14,9 @@ export function DemoBar({ now }: { now: number }) {
       className="pointer-events-auto absolute inset-x-3 bottom-[calc(9rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-md rounded-3xl bg-[#2C2C2C]/90 p-3 text-white shadow-lg backdrop-blur"
     >
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-white/70 tabular-nums">
-            Demo · pas {demo.step}/{demo.total} · ceas {clock.format(now)}
-          </p>
-          <p className="truncate text-[17px] font-bold">{demo.say}</p>
-        </div>
+        <p className="min-w-0 flex-1 text-[12px] text-white/70 tabular-nums">
+          Demo · pas {demo.step}/{demo.total} · ceas {clock.format(now)}
+        </p>
         <button
           type="button"
           onClick={nextDemo}
@@ -32,6 +29,7 @@ export function DemoBar({ now }: { now: number }) {
           <Square size={18} aria-hidden fill="currentColor" />
         </button>
       </div>
+      <p className="mt-2 text-[15px] leading-snug font-bold">{demo.say}</p>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
         <div className="h-full rounded-full bg-[#5DCAA5] transition-[width] duration-500" style={{ width: `${(demo.step / demo.total) * 100}%` }} />
       </div>
