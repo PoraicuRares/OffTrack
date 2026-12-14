@@ -1,113 +1,179 @@
-# OffTrack
+<h1 align="center">OffTrack</h1>
 
-> „Orașul tău se strică doar când telefonul te fură de la ce voiai să faci.”
+<p align="center">
+  <em>Your city only falls apart when your phone steals you from what you meant to do.</em>
+</p>
 
-Hermes Hackathon 2026 · Digital wellbeing
+<p align="center">
+  <a href="#"><img alt="3rd place, Hermes Hackathon 2026" src="https://img.shields.io/badge/%F0%9F%A5%89%20Hermes%20Hackathon%202026-3rd%20place-CD7F32?style=for-the-badge"></a>
+  <img alt="Android 7.0+" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-Android-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
+  <img alt="React + three.js" src="https://img.shields.io/badge/React%20%2B%20three.js-3D%20city-149ECA?style=flat-square&logo=react&logoColor=white">
+</p>
 
-## Ideea
+<p align="center">
+  <img src="docs/images/hero.png" alt="OffTrack: a healthy city, a damaged city, a city at night and the daily summary" width="100%">
+</p>
 
-**OffTrack** este o aplicație Android care nu numără minutele petrecute pe telefon,
-ci momentele în care te pierzi în Instagram. Mesajele sunt libere. Timpul pe feed și pe Reels se cronometrează, iar după
-câteva secunde apare o singură întrebare: **„Ai terminat?”**. Poți ieși, mai sta 10 minute sau porni **Modul calm**, un blocaj
-de 15 min – 4 h care lasă doar mesajele.
+**OffTrack** is an Android app that does not count the minutes you spend on your phone. It notices the moments when you get lost in Instagram, asks you one question, and shows the answer as a living 3D city.
 
-Feedbackul este un **oraș 3D**: deciziile bune construiesc clădiri, derularea din reflex le crapă și le dărâmă, iar
-peste noapte orașul se repară. Cu prietenii poți vedea orașele unii altora.
+It won **3rd place at Hermes Hackathon 2026** (UBB Cluj, 11–13 December 2026, theme: *Digital wellbeing*).
 
-Aplicația vede tipul ecranului și ora, nu conținutul mesajelor. Istoricul rămâne pe telefon; pentru Prieteni se trimit
-pe server doar numele și cifrele care desenează orașul, niciodată timpii de pe Reels.
+## The idea
 
-## Tehnologii folosite
+Most screen-time tools block you or shame you with a number. OffTrack works differently:
 
-**Limbaje:** Kotlin (aplicația Android), TypeScript / TSX (orașul și interfața), SQL (baza de date), Bash (scripturi).
+- **Messages are free.** Talking to friends is the point of a phone. Only feed and Reels time is counted.
+- **It asks, it does not block.** After a few seconds of aimless scrolling, a single card appears: *"Are you done?"*
+- **The feedback is a city, not a score.** Good decisions build houses. Reflexive scrolling cracks and collapses them. Overnight the city repairs itself, so there is no permanent punishment.
+- **Friends see your island, not your habits.** You can visit each other's cities, but the Reels time is never shared.
 
-**Framework-uri și biblioteci:**
-- React 19 + Vite 7: interfața web, împachetată în APK
-- Three.js cu React Three Fiber și drei: orașul 3D, generat 100 % din cod
-- Tailwind CSS 4: stiluri · lucide-react: iconițe · leva: panou de reglaje pentru dezvoltare
-- AndroidX (core-ktx, activity, lifecycle, webkit), Jetpack Compose (doar tema)
-- Teste: Vitest (web), JUnit 4 (Android)
+<p align="center">
+  <img src="docs/images/intervention-card.png" alt="The 'Are you done?' card shown over Instagram with three options" width="320">
+</p>
 
-**API-uri:**
-- Android Accessibility Service: recunoaște ecranele din Instagram
-- Accessibility overlays (`WindowManager`): cardul „Ai terminat?” și ecranul Modului calm
-- `WebView`, `WebViewAssetLoader` și o punte JavaScript (`AndroidBridge`) între Kotlin și React
-- Notificări Android, `BroadcastReceiver` (ecran stins, pornirea telefonului), `SharedPreferences`
-- Supabase REST API și Auth (cont anonim, Row Level Security), pentru Prieteni, fără SDK
+The card offers **Done, I'm leaving** (takes you home and counts as a good decision), **Calm mode** (a timed block of feed and Reels) and **Stay 10 more minutes**.
 
-**Unelte de build:** Gradle 9.6 cu Android Gradle Plugin 9.5, npm. Android minim: 7.0 (API 24).
+## How it works
 
-## Ce găsești în aplicație
+1. An Android **Accessibility Service** recognises which Instagram screen is open (feed, Reels, DM list, DM thread, a reel opened from a DM…). It reads only element ids, never the content.
+2. A small set of **entry rules** decides what counts. Messages do not. The first reel opened from a DM does not. Leaving messages for the feed or Reels shows a one-time warning, then counting starts.
+3. When you have been scrolling long enough, an **overlay card** asks *"Are you done?"*.
+4. Visits and decisions are sent to the web app inside the same APK, which **rebuilds the city** from that history: same input, same city.
 
-| Tab | Ce face |
+## The rules of the city
+
+| Rule | Value |
 |---|---|
-| **Oraș** | orașul 3D: sănătatea, clădirea următoare (3 decizii bune), smog, zi și noapte; butonul **Prieteni** arată insulele lor |
-| **Azi** | minutele de azi, seria de zile bune 🔥 cu statistici, ziua pe ore, ultimele 7 zile, istoricul Reels și **Cum funcționează orașul?** (regulile) |
-| **Prieteni** | numele tău, codul de 6 caractere, adaugi un prieten cu codul lui; orașele se actualizează la 5 secunde |
-| **Mod calm** | pornești blocajul pentru cât alegi (15 min – 4 h) |
-| **Dev** | doar pentru testare: demo pentru juriu, Reels și decizii simulate, oprirea Modului calm, ceas, viteză, cer, prieteni de test |
+| Counting | 1 point per 2 minutes of feed/Reels during the day, **1 point per minute at night** (23:00–05:00) |
+| A building falls | every 15 points (30 minutes by day, 15 at night) |
+| A building is built | every 3 good decisions (at most one counts per 30 minutes) |
+| "Done, I'm leaving" | also removes 5 points |
+| Sessions | under 10 seconds are ignored, a single visit counts at most 4 hours |
+| Overnight repair (05:00) | one third of the damage after a good day (under 15 minutes), one sixth after a heavy day |
+| The city | starts with 6 buildings, grows up to 61 |
 
-Regulile pe scurt: 30 de minute pe Reels dărâmă o clădire (noaptea, 23:00–05:00, doar 15). Trei decizii bune
-(„Gata, ies” sau un Mod calm terminat) ridică una nouă. La 05:00 se repară o treime din oraș după o zi bună (sub 15 minute)
-și o șesime după o zi grea.
+**Calm mode** blocks feed, search, profile and Reels for 15 minutes to 4 hours (or a custom time). Messages stay free. A finished calm session counts as a good decision.
 
-## Rulare pe laptop
+## Screens
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/city-damaged.png" width="210" alt="City with damage and smoke"><br><sub><b>City</b><br>damage, smoke, repairs</sub></td>
+    <td align="center"><img src="docs/images/today.png" width="210" alt="Daily summary screen"><br><sub><b>Today</b><br>minutes, streak, last 7 days</sub></td>
+    <td align="center"><img src="docs/images/calm-mode.png" width="210" alt="Calm mode screen"><br><sub><b>Calm mode</b><br>a break you choose</sub></td>
+    <td align="center"><img src="docs/images/friends.png" width="210" alt="Friends screen with a friend code"><br><sub><b>Friends</b><br>6-character codes</sub></td>
+  </tr>
+</table>
+
+> The app interface is in Romanian.
+
+## Architecture
+
+Everything runs on the phone. The only server is optional (multiplayer).
+
+```mermaid
+flowchart LR
+  subgraph Android["Android · Kotlin"]
+    A[Accessibility service] --> B[Entry rules]
+    B --> C[(Local store)]
+    C --> D[MainActivity + WebView]
+  end
+  subgraph Web["Web app · React + three.js"]
+    E[Hooks] --> F[Domain] --> G[Engine] --> H[3D scene]
+  end
+  D -- "events (JS)" --> E
+  E -- AndroidBridge --> D
+```
+
+| Direction | Message | Carries |
+|---|---|---|
+| Kotlin → web | `reels-events` | feed and Reels visits (`start`, `end`) |
+| Kotlin → web | `offtrack-decisions` | buttons pressed on the card (`leave`, `calm`) |
+| Kotlin → web | `offtrack-guard` | when calm mode ends |
+| web → Kotlin | `AndroidBridge.onAppReady()` | the page is ready, Kotlin sends the history |
+| web → Kotlin | `AndroidBridge.onCardInfo()` | the text of the "Are you done?" card |
+| web → Kotlin | `AndroidBridge.startGuard(minutes)` | starts calm mode |
+
+The rules of the city live only in the web app (`apps/web/src/engine`, pure TypeScript). Kotlin transports data and shows the text the page gives it. The full design is in [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
+The 3D city is **100% procedural**: no model files. Houses, trees, ruins and decorations are generated from Three.js geometry, with about 20 building types, 12 skins and 5 ruin styles chosen deterministically from a seed.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Android | Kotlin, Accessibility Service, `WindowManager` overlays, `WebView` + `WebViewAssetLoader`, `SharedPreferences` |
+| Web | React 19, Vite 7, TypeScript, Tailwind CSS 4 |
+| 3D | Three.js, React Three Fiber, drei |
+| Multiplayer (optional) | Supabase REST and Auth (anonymous accounts, Row Level Security), no SDK |
+| Tests | Vitest (web), JUnit 4 (Android) |
+| Build | Gradle 9.6 with Android Gradle Plugin 9.5, npm |
+
+## Privacy
+
+- The app sees the **type of screen and the time**, not message content.
+- History stays on the phone.
+- For Friends, only a name and the numbers that draw your city are sent. **Reels time is never sent.**
+
+## Getting started
+
+### Web (laptop)
 
 ```bash
 cd apps/web
 npm install
-npm run dev        # orașul la http://localhost:5173 (panoul leva: seed, clădiri, puncte, smog/frumusețe/stare)
+npm run dev          # http://localhost:5173
 npm run typecheck && npm test && npm run build
 ```
 
-În browser nu vin date de pe telefon: folosește tab-ul **Dev**. Modul calm se poate porni și aici, dar doar se simulează.
+In the browser there is no phone data: use the **Dev** tab, which feeds simulated visits and decisions through the same rules.
 
-**Prieteni (multiplayer):** copiază `apps/web/.env.example` în `apps/web/.env.local` și pune cheia publishable din
-Supabase (Project Settings → API Keys). Schema bazei de date e în `supabase/schema.sql` (rulată o dată în SQL Editor).
-Fără `.env.local`, tab-ul Prieteni spune că serverul nu e configurat; restul aplicației merge. Pe același laptop, un al
-doilea utilizator înseamnă alt browser sau o fereastră incognito.
-
-## Rulare pe telefon
+### Android
 
 ```bash
-scripts/build-android.sh   # doar construiește APK-ul, cu orașul web inclus
-scripts/run-android.sh     # îl construiește, îl instalează și îl pornește pe telefonul conectat prin USB
+scripts/build-android.sh   # builds the debug APK with the web app inside
+scripts/run-android.sh     # builds, installs and launches on the connected phone
 ```
 
-Pornește apoi OffTrack la Setări → Accesibilitate. Dacă ai avut versiunea veche (de dinainte de numele OffTrack),
-dezinstaleaz-o: altfel cardul „Ai terminat?” apare de două ori.
+Then enable **OffTrack** in *Settings → Accessibility*. If you have an older build from before the rename, uninstall it first, otherwise the card appears twice.
 
-**Mod calm** (tab-ul Mod calm, sau **Mod calm · Alege timpul** pe cardul „Ai terminat?”): blocaj pe 15 min – 4 h pentru
-feed, căutare, profil și Reels în Instagram. Mesajele rămân libere. Nu se oprește din Instagram sau din aplicație,
-doar la expirare (sau din tab-ul Dev, la testare); ieșirea de urgență e oprirea serviciului de Accesibilitate.
-
-**Self-heal (opțional):** dacă Android oprește serviciul de Accesibilitate, aplicația îl poate porni singură, numai
-după ce primește o permisiune prin adb (o dată; rămâne până la dezinstalare):
+**Optional self-heal.** If Android stops the accessibility service, the app can restart it after one adb grant (it lasts until uninstall). Use it on test devices only:
 
 ```bash
 adb shell pm grant com.watermelonwere.offtrack android.permission.WRITE_SECURE_SETTINGS
 ```
 
-Îl repornește când deschizi aplicația și după repornirea telefonului. Cât timp permisiunea e dată, și un serviciu
-oprit de tine din setări revine, deci pentru ieșirea de urgență din Modul calm retrage-o întâi (`pm revoke`, aceleași
-argumente). Fără permisiune, aplicația arată cardul „OffTrack e oprită” cu buton spre setări.
+### Friends (multiplayer)
 
-## Demo pe scenă
+Copy `apps/web/.env.example` to `apps/web/.env.local` and add your Supabase publishable key. Run `supabase/schema.sql` once in the SQL editor. Without it everything works except the Friends tab.
 
-Orașul și Prietenii merg de pe laptop (`npm run dev`) sau de pe telefon. În tab-ul **Dev**, **▶ Pornește demo** joacă
-nouă zile în ~70 de secunde pe tab-ul Oraș, cu o bară care spune ce se întâmplă. Prietenii folosesc Supabase: planul
-Free pune proiectul pe pauză după 7 zile fără activitate, deci verifică în panou înainte de demo.
-Script complet și plan B: [`docs/DEMO.md`](docs/DEMO.md).
+### Demo
 
-## Structura
+In the **Dev** tab, *Start demo* plays nine days in about 70 seconds on the City tab. The script and backup plan are in [`docs/DEMO.md`](docs/DEMO.md) (Romanian).
 
-| Folder | Ce conține |
+## Repository layout
+
+| Folder | Contents |
 |---|---|
-| `apps/web/src/engine` | regulile orașului, TypeScript pur (contracte în `types.ts`, `constants.ts`), importat ca `@offtrack/engine` |
-| `apps/web/src/scene` | orașul 3D (React Three Fiber, 100 % procedural); cum îl extinzi: `src/scene/README.md` |
-| `apps/web/src/friends` | Prietenii: cont anonim, coduri, sincronizare cu Supabase |
-| `apps/web` | aplicația Vite + React (npm) |
-| `apps/android` | aplicația Kotlin (Accesibilitate, carduri peste Instagram, Mod calm) |
-| `supabase/schema.sql` | tabelele și regulile de acces pentru Prieteni |
+| `apps/web/src/engine` | the rules of the city, pure TypeScript (contracts in `types.ts` and `constants.ts`) |
+| `apps/web/src/scene` | the procedural 3D city |
+| `apps/web/src/friends` | anonymous accounts, friend codes, sync |
+| `apps/web` | the Vite + React app |
+| `apps/android` | the Kotlin app: accessibility service, overlays, calm mode |
+| `supabase/schema.sql` | tables and access rules for Friends |
 
-Lucru în paralel (agenți): [`AGENTS.md`](AGENTS.md) §3 și [`tasks/`](tasks/README.md).
+## Testing
+
+```bash
+cd apps/web && npm test         # 128 tests
+cd apps/android && ./gradlew test   # 45 unit tests
+```
+
+## How we built it
+
+Five people built OffTrack in about 18 hours. We split the work into six lanes (engine, 3D scene, web app, Android core, Android platform, integration), each owning its own folders, with two AI coding agents working on each lane in separate git worktrees. One document, [`ARCHITECTURE.md`](ARCHITECTURE.md), was the source of truth, and the shared contracts (`types.ts`, `constants.ts`, the bridge table) changed only through the integration lane. The working rules are in [`AGENTS.md`](AGENTS.md) and [`tasks/`](tasks/README.md).
+
+## Team
+
+Cezar, Andrei, Rareș, Danci and Chirilă.
