@@ -95,9 +95,9 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
         activeInstance = this  // remember the running service instance
         val channel = NotificationChannel(  // notification channel for our alerts
             CHANNEL_ID,  // its id
-            "Alerte feed",  // its name in settings
+            "Feed alerts",  // its name in settings
             NotificationManager.IMPORTANCE_DEFAULT  // normal importance
-        ).apply { description = "Te anunță când se numără timpul pe feed" }  // its description
+        ).apply { description = "Notifies you when feed time starts counting" }  // its description
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)  // registers the channel
 
         if (!screenOffRegistered) {  // register the screen-off receiver once
@@ -439,8 +439,8 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)  // builds the notification
             .setSmallIcon(R.drawable.ic_notification)  // small icon
-            .setContentTitle("Ai terminat cu feedul?")  // title
-            .setContentText("Acum se numără timpul pe feed.")  // text
+            .setContentTitle("Done with the feed?")  // title
+            .setContentText("Feed time is counting now.")  // text
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)  // normal priority
             .setAutoCancel(true)  // disappears when tapped
             .build()  // finish building

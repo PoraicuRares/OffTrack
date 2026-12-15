@@ -26,7 +26,7 @@ export function parseFriend(row: unknown): FriendCity | null {
   const progress = int(r.decisions_progress, 0, config.decisionsPerBuilding - 1);
   const streak = int(r.streak ?? 0, 0, 10_000);
   if (typeof r.user_id !== "string" || buildings === null || points === null || progress === null || streak === null) return null;
-  const name = typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 24) : "Prieten";
+  const name = typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 24) : "Friend";
   const seed = typeof r.seed === "string" && r.seed && r.seed !== "demo" ? r.seed.slice(0, 64) : r.user_id;
   return {
     id: r.user_id,

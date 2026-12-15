@@ -20,17 +20,17 @@ export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTra
         <div className={`${card} flex min-w-0 items-center gap-3 py-1.5 pr-4 pl-1.5`}>
           <HealthRing health={view.health} size={60} />
           <div className="min-w-0">
-            <p className="text-[15px] leading-tight font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Sănătatea orașului</p>
+            <p className="text-[15px] leading-tight font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">City health</p>
             <p className={`text-[13px] ${soft}`}>{buildingsText(view)}</p>
           </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2 whitespace-nowrap">
           <span className={chip}>
             <Timer size={15} aria-hidden className="text-[#D85A30]" />
-            Azi {durationText(today.reelsSec)}
+            Today {durationText(today.reelsSec)}
           </span>
           {today.streak > 0 && (
-            <span className={chip} aria-label={today.streak === 1 ? "1 zi bună la rând" : `${today.streak} zile bune la rând`}>
+            <span className={chip} aria-label={today.streak === 1 ? "1 good day in a row" : `${today.streak} good days in a row`}>
               <Flame size={15} aria-hidden className="text-[#F08A3C]" fill="currentColor" />
               {today.streak}
             </span>
@@ -39,7 +39,7 @@ export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTra
             <span className={chip}>
               <Moon size={15} aria-hidden className="text-[#4B5DA8]" />
               {/* Narrow phones: just the moon and ×2, so the chip stays on screen. */}
-              <span className="max-[379px]:hidden">Noapte: Reels</span> ×2
+              <span className="max-[379px]:hidden">Night: Reels</span> ×2
             </span>
           )}
         </div>
@@ -49,7 +49,7 @@ export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTra
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={`Clădirea următoare: ${view.decisions_progress} din ${DECISIONS_PER_BUILDING} decizii. Deschide`}
+          aria-label={`Next building: ${view.decisions_progress} of ${DECISIONS_PER_BUILDING} decisions. Open`}
           className={`${chip} absolute right-4 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-10 min-h-11 min-w-11 justify-center py-2 active:scale-95`}
         >
           <Building2 size={16} aria-hidden className="text-[#0F6E56] dark:text-[#5DCAA5]" />
@@ -59,7 +59,7 @@ export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTra
       )}
       {showNext && open && (
       <section
-        aria-label="Clădirea următoare"
+        aria-label="Next building"
         className={`${card} absolute inset-x-3 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-20 mx-auto max-w-md p-4`}
       >
         <div className="flex items-center gap-3">
@@ -67,10 +67,10 @@ export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTra
             <Building2 size={20} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Clădirea următoare</p>
+            <p className="text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Next building</p>
             <p className={`text-[13px] leading-snug ${soft}`}>{nextBuildingText(view)}</p>
           </div>
-          <span aria-label={`${view.decisions_progress} din ${DECISIONS_PER_BUILDING} decizii`} className="flex gap-1.5">
+          <span aria-label={`${view.decisions_progress} of ${DECISIONS_PER_BUILDING} decisions`} className="flex gap-1.5">
             {Array.from({ length: DECISIONS_PER_BUILDING }, (_, i) => (
               <span
                 key={i}
@@ -78,7 +78,7 @@ export function CityHud({ offTrack, speed, night, showNext }: { offTrack: OffTra
               />
             ))}
           </span>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Închide" className="-mr-1 grid size-9 place-items-center rounded-full text-[#5F5E5A] active:bg-black/5 dark:text-[#B3B8B4] dark:active:bg-white/10">
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="-mr-1 grid size-9 place-items-center rounded-full text-[#5F5E5A] active:bg-black/5 dark:text-[#B3B8B4] dark:active:bg-white/10">
             <X size={18} aria-hidden />
           </button>
         </div>

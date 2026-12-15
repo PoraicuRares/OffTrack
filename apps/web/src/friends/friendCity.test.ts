@@ -16,7 +16,7 @@ describe("parseFriend", () => {
   });
   it("gives every friend their own island, even with the default city id", () => {
     expect(parseFriend({ ...row, seed: "demo" })!.seed).toBe("a1");
-    expect(parseFriend({ ...row, name: "" })!.name).toBe("Prieten");
+    expect(parseFriend({ ...row, name: "" })!.name).toBe("Friend");
   });
 });
 

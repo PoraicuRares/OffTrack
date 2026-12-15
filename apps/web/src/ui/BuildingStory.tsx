@@ -35,17 +35,17 @@ export function BuildingStory({
         <div className="min-w-0 flex-1">
           <p className="text-[17px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">
             {name}
-            {ruin && <span className="ml-2 text-[13px] font-semibold text-[#B3261E] dark:text-[#F29B7E]">în ruine</span>}
+            {ruin && <span className="ml-2 text-[13px] font-semibold text-[#B3261E] dark:text-[#F29B7E]">in ruins</span>}
           </p>
           <p className={`mt-0.5 text-[14px] leading-snug ${soft}`}>{storyText(story, now)}</p>
           {slot.state === "intact" && slot.damage > 0 && (
-            <p className="mt-1.5 text-[13px] font-semibold text-[#D85A30]">Are crăpături: e următoarea care cade.</p>
+            <p className="mt-1.5 text-[13px] font-semibold text-[#D85A30]">Cracked: it's the next one to fall.</p>
           )}
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Închide"
+          aria-label="Close"
           className="-mt-1 -mr-1 grid size-11 place-items-center rounded-full text-[#5E5E5E] hover:bg-black/5 dark:text-[#B3B8B4] dark:hover:bg-white/10"
         >
           <X size={20} aria-hidden />

@@ -1,7 +1,7 @@
 import { ChevronRight, Square } from "lucide-react";
 import { nextDemo, stopDemo, useDemo } from "./demo";
 
-const clock = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", weekday: "short", hour: "2-digit", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Bucharest", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** The running demo over the city: what happens now, the app's clock, the step, next and stop buttons. */
 export function DemoBar({ now }: { now: number }) {
@@ -15,17 +15,17 @@ export function DemoBar({ now }: { now: number }) {
     >
       <div className="flex items-center gap-3">
         <p className="min-w-0 flex-1 text-[12px] text-white/70 tabular-nums">
-          Demo · pas {demo.step}/{demo.total} · ceas {clock.format(now)}
+          Demo · step {demo.step}/{demo.total} · clock {clock.format(now)}
         </p>
         <button
           type="button"
           onClick={nextDemo}
           className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-[#1D9E75] pr-3 pl-4 text-[15px] font-bold"
         >
-          {last ? "Gata" : "Următorul"}
+          {last ? "Done" : "Next"}
           {!last && <ChevronRight size={18} aria-hidden />}
         </button>
-        <button type="button" onClick={stopDemo} aria-label="Oprește demo" className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15">
+        <button type="button" onClick={stopDemo} aria-label="Stop demo" className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15">
           <Square size={18} aria-hidden fill="currentColor" />
         </button>
       </div>

@@ -72,7 +72,7 @@ export function InviteSpot({ at, onInvite }: { at: { x: number; z: number }; onI
   return (
     <WorldHtml position={[at.x, 0.5, at.z]} center zIndex={15}>
       <button type="button" onClick={onInvite} className="friend-label friend-invite">
-        + Invită un prieten
+        + Invite a friend
       </button>
     </WorldHtml>
   );

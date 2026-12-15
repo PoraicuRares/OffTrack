@@ -9,11 +9,11 @@ class CityNumbersTest {
     @Test
     fun saysWhatStayingCostsAndWhatLeavingBrings() {
         assertEquals(
-            "Încă ~12 min pe feed și cade o clădire din orașul tău.\n„Gata, ies” acum = decizia 2 din 3 pentru o clădire nouă.",
+            "~12 more min on the feed and a building in your city falls.\n“Done, I'm out” now = decision 2 of 3 for a new building.",
             CityNumbers.cardBody(12, 1, 3, 0, now)
         )
         assertEquals(
-            "Orașul tău se strică cât stai aici.\n„Gata, ies” acum ridică o clădire nouă!",
+            "Your city gets damaged while you stay here.\n“Done, I'm out” now builds a new building!",
             CityNumbers.cardBody(null, 2, 3, 0, now)
         )
     }
@@ -21,7 +21,7 @@ class CityNumbersTest {
     @Test
     fun saysWhenAGoodDecisionCountsAgain() {
         assertEquals(
-            "Încă ~30 min pe feed și cade o clădire din orașul tău.\n„Gata, ies” contează din nou ca decizie bună peste 18 min.",
+            "~30 more min on the feed and a building in your city falls.\n“Done, I'm out” counts as a good decision again in 18 min.",
             CityNumbers.cardBody(30, 0, 3, now + 17 * 60_000 + 1, now)
         )
     }
@@ -29,7 +29,7 @@ class CityNumbersTest {
     @Test
     fun ignoresAWaitLongerThanTheGap() {
         assertEquals(
-            "Încă ~30 min pe feed și cade o clădire din orașul tău.\n„Gata, ies” acum = decizia 1 din 3 pentru o clădire nouă.",
+            "~30 more min on the feed and a building in your city falls.\n“Done, I'm out” now = decision 1 of 3 for a new building.",
             CityNumbers.cardBody(30, 0, 3, now + 772L * 60_000, now)
         )
     }

@@ -51,6 +51,6 @@ class GuardStore(private val load: () -> Long, private val save: (Long) -> Unit)
         }  // end of: fun settle(context: Context): Boolean
 
         fun blockedText(until: Long): String =  // text shown on the blocking screen
-            "Mod calm activ până ${SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(until))}. Mesajele rămân libere."  // includes the end time as hours and minutes
+            "Calm mode active until ${SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(until))}. Messages stay open."  // includes the end time as hours and minutes
     }  // end of: companion object
 }  // end of: class GuardStore(private val load: () -> Long

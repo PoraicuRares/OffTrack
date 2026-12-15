@@ -15,7 +15,7 @@ const num = (key: string, fallback: number) => Number(params.get(key) ?? fallbac
 function useCityControls() {
   const timer = useRef(0);
   const current = useRef<Values>({ buildings: 12, points: 0 });
-  const [values, set] = useControls("Oraș", () => ({
+  const [values, set] = useControls("City", () => ({
     user: { value: params.get("user") ?? "demo", label: "seed (user)" },
     buildings: { value: num("buildings", 12), min: 1, max: MAX_SLOTS, step: 1 },
     points: { value: num("points", 0), min: 0, max: MAX_SLOTS * POINTS_PER_RUIN, step: 1 },
@@ -30,7 +30,7 @@ function useCityControls() {
       if (step === STEPS) window.clearInterval(timer.current);
     }, STEP_MS);
   };
-  useControls("Povești", () =>
+  useControls("Stories", () =>
     Object.fromEntries(Object.entries(STORIES).map(([name, to]) => [name, button(() => play(to(current.current)))])),
   );
   useEffect(() => () => window.clearInterval(timer.current), []);
@@ -42,8 +42,8 @@ export function SceneSandbox(): ReactElement {
   const c = useCityControls();
   const view = useMemo(() => fixtureView(c.user, c.buildings, c.points), [c.user, c.buildings, c.points]);
   const derived = sceneStateFrom(view);
-  const look = useControls("Atmosferă", {
-    auto: { value: !params.has("smog") && !params.has("beauty"), label: "din oraș" },
+  const look = useControls("Atmosphere", {
+    auto: { value: !params.has("smog") && !params.has("beauty"), label: "from city" },
     smog: { value: num("smog", derived.smog), min: 0, max: 100, step: 1 },
     beauty: { value: num("beauty", derived.beauty), min: 0, max: 100, step: 1 },
     mood: { value: (params.get("mood") ?? derived.mood) as Mood, options: [...MOODS] },

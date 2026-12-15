@@ -45,17 +45,17 @@ class SceneErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
     if (!this.state.failed) return this.props.children;
     return (
       <div className="grid h-full place-items-center bg-[#FAF8F3] p-6 text-center dark:bg-[#161A18]">
-        <p className="text-[15px] font-semibold text-[#5E5E5E] dark:text-[#B3B8B4]">Orașul 3D nu s-a putut încărca. Reîncarcă pagina.</p>
+        <p className="text-[15px] font-semibold text-[#5E5E5E] dark:text-[#B3B8B4]">Could not load the 3D city. Reload the page.</p>
       </div>
     );
   }
 }
 
 const TABS: TabItem<Tab>[] = [
-  { key: "city", label: "Oraș", icon: Building2 },
-  { key: "today", label: "Azi", icon: CalendarDays },
-  { key: "friends", label: "Prieteni", icon: Users },
-  { key: "guard", label: "Mod calm", icon: Shield },
+  { key: "city", label: "City", icon: Building2 },
+  { key: "today", label: "Today", icon: CalendarDays },
+  { key: "friends", label: "Friends", icon: Users },
+  { key: "guard", label: "Calm mode", icon: Shield },
   ...(SHOW_DEV ? [{ key: "dev" as const, label: "Dev", icon: Wrench }] : []),
 ];
 
@@ -159,25 +159,25 @@ export function MainPage() {
             <button
               type="button"
               onClick={() => setFocus(focus === "world" ? null : "world")}
-              aria-label={focus === "world" ? "Înapoi la orașul meu" : "Vezi insulele prietenilor"}
+              aria-label={focus === "world" ? "Back to my city" : "View friends' islands"}
               className={`${card} absolute bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] left-4 z-10 flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold active:scale-95`}
             >
               {focus === "world" ? <ArrowLeft size={16} aria-hidden /> : <Globe size={16} aria-hidden className="text-[#0F6E56] dark:text-[#5DCAA5]" />}
-              {focus === "world" ? "Acasă" : "Prieteni"}
+              {focus === "world" ? "Home" : "Friends"}
             </button>
           )}
           {focused && (
-            <section aria-label={`Orașul lui ${focused.name}`} className={`${card} absolute inset-x-3 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-20 mx-auto flex max-w-md items-center gap-3 p-3`}>
+            <section aria-label={`${focused.name}'s city`} className={`${card} absolute inset-x-3 bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] z-20 mx-auto flex max-w-md items-center gap-3 p-3`}>
               <HealthRing health={focused.view.health} size={52} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold">Orașul lui {focused.name}</p>
+                <p className="truncate text-[15px] font-bold">{focused.name}'s city</p>
                 <p className={`text-[13px] ${soft}`}>
                   {buildingsText(focused.view)}
-                  {focused.streak > 0 && ` · ${focused.streak} ${focused.streak === 1 ? "zi bună" : "zile bune"} la rând`}
+                  {focused.streak > 0 && ` · ${focused.streak} ${focused.streak === 1 ? "good day" : "good days"} in a row`}
                 </p>
               </div>
               <button type="button" onClick={() => setFocus(null)} className="flex min-h-11 items-center gap-1 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56] dark:bg-[#1D9E75]/20 dark:text-[#5DCAA5]">
-                <ArrowLeft size={16} aria-hidden /> Acasă
+                <ArrowLeft size={16} aria-hidden /> Home
               </button>
             </section>
           )}

@@ -14,7 +14,7 @@ describe("demo story", () => {
     }
     const at = (say: string) => seen.find((x) => x.say.startsWith(say))!;
     expect(seen[0]!.total).toBe(6); // a clean slate
-    expect(at("Ziua 3").total).toBe(8);
+    expect(at("Day 3").total).toBe(8);
     expect(Math.min(...seen.map((x) => x.health))).toBeLessThan(50); // the fall
     expect(seen[seen.length - 2]!.health).toBe(100); // back on its feet
     expect(seen[seen.length - 1]!.total).toBeGreaterThan(9); // and growing

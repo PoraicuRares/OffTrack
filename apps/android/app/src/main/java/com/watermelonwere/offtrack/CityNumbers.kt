@@ -45,16 +45,16 @@ object CityNumbers {  // keeps the city's numbers for the card text
 
     fun cardBody(minutes: Int?, decisions: Int, perBuilding: Int, nextGoodAt: Long, now: Long): String {  // pure version of the text, easy to test
         val cost = if (minutes == null) {  // first sentence: the cost of staying
-            "Orașul tău se strică cât stai aici."  // unknown number of minutes
+            "Your city gets damaged while you stay here."  // unknown number of minutes
         } else {  // otherwise say how many minutes are left
-            "Încă ~$minutes min pe feed și cade o clădire din orașul tău."  // otherwise say how many minutes are left before a building falls
+            "~$minutes more min on the feed and a building in your city falls."  // otherwise say how many minutes are left before a building falls
         }  // end of: val cost = if (minutes == null)
         // A wait is never longer than the 30-min gap; anything else is a clock mix-up and is ignored.
         val waitMin = ((nextGoodAt - now + 59_999) / 60_000).toInt().takeIf { it <= MAX_WAIT_MIN } ?: 0  // minutes to wait, rounded up, 0 if implausible
         val gain = when {  // second sentence: the gain of leaving
-            waitMin > 0 -> "„Gata, ies” contează din nou ca decizie bună peste $waitMin min."  // leaving now does not count yet
-            decisions + 1 >= perBuilding -> "„Gata, ies” acum ridică o clădire nouă!"  // this decision completes a building
-            else -> "„Gata, ies” acum = decizia ${decisions + 1} din $perBuilding pentru o clădire nouă."  // show the progress towards the next building
+            waitMin > 0 -> "“Done, I'm out” counts as a good decision again in $waitMin min."  // leaving now does not count yet
+            decisions + 1 >= perBuilding -> "“Done, I'm out” now builds a new building!"  // this decision completes a building
+            else -> "“Done, I'm out” now = decision ${decisions + 1} of $perBuilding for a new building."  // show the progress towards the next building
         }  // end of: val gain = when
         return "$cost\n$gain"  // the two sentences on two lines
     }  // end of: fun cardBody(minutes: Int?, decisions: Int, p

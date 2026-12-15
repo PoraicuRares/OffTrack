@@ -9,7 +9,7 @@ import { currentSpeed, EMPTY_DEV, setDev, useDev, type DevState } from "./devSto
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
-const clock = new Intl.DateTimeFormat("ro-RO", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit" });
+const clock = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** Moves the app's clock so that it shows `target` (epoch ms on the app's clock). */
 const jumpTo = (target: number, now: number) => setDev((s) => ({ ...s, clockOffsetMs: s.clockOffsetMs + target - now }));
@@ -33,7 +33,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
   // Also the phone's own history, so the city really starts over; that cannot be undone, hence the question.
   const clearAll = () => {
     const phone = window.AndroidBridge?.clearHistory;
-    if (phone && !window.confirm("Ștergi și istoricul Reels și deciziile de pe telefon? Nu se mai pot recupera.")) return;
+    if (phone && !window.confirm("Also erase phone Reels history and decisions? This cannot be undone.")) return;
     stopDemo();
     setDev(() => EMPTY_DEV);
     phone?.();
@@ -46,89 +46,89 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
     <div className="flex flex-col gap-4">
       <header>
         <h1 className={panelTitle}>Dev</h1>
-        <p className={`text-[14px] ${soft}`}>Doar pentru testare. Datele de aici se adaugă peste cele de pe telefon.</p>
+        <p className={`text-[14px] ${soft}`}>Testing only. Data added here layers on top of the phone's data.</p>
       </header>
 
       <section className={`${card} p-4`}>
-        <h2 className="text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Demo pentru juriu</h2>
+        <h2 className="text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Stage demo</h2>
         <p className={`mb-3 text-[13px] ${soft}`}>
-          {demo ? `Pasul ${demo.step}/${demo.total}: ${demo.say}. Treci mai departe cu „Următorul” din bara de pe Oraș.` : "Nouă zile, pas cu pas, pe tab-ul Oraș: o bară spune ce se întâmplă și treci la pasul următor când vrei. Pornește de la un oraș nou."}
+          {demo ? `Step ${demo.step}/${demo.total}: ${demo.say}. Advance with “Next” in the bar on City.` : "Nine days, step by step, on the City tab: a bar explains what happens and you advance when ready. Starts from a fresh city."}
         </p>
         <button
           type="button"
           onClick={() => (demo ? stopDemo() : startDemo())}
           className={`min-h-12 w-full rounded-2xl text-[16px] font-bold text-white ${demo ? "bg-[#B3261E]" : "bg-[#1D9E75]"}`}
         >
-          {demo ? "Oprește demo" : "▶ Pornește demo"}
+          {demo ? "Stop demo" : "▶ Start demo"}
         </button>
       </section>
 
-      <Group title="Simulează">
-        <Row label="Derulezi pe Reels (ceasul merge înainte)">
+      <Group title="Simulate">
+        <Row label="Scrolling on Reels (clock advances)">
           <Btn tone="warn" onClick={() => addReels(1)}>+1 min</Btn>
           <Btn tone="warn" onClick={() => addReels(5)}>+5 min</Btn>
           <Btn tone="warn" onClick={() => addReels(20)}>+20 min</Btn>
         </Row>
-        <Row label="Decizie bună „Gata, ies” (aici contează imediat: 3 = o clădire)">
-          <Btn tone="good" onClick={() => decide("leave")}>Gata, ies</Btn>
+        <Row label="Good decision “Done, I'm out” (counts immediately here: 3 = one building)">
+          <Btn tone="good" onClick={() => decide("leave")}>Done, I'm out</Btn>
         </Row>
       </Group>
 
-      <Group title="Mod calm">
+      <Group title="Calm mode">
         <Row
           label={
             guard.until > guard.now
-              ? `Activ${guard.onPhone ? "" : " (simulat)"}: mai are ${countdownText(guard.until - guard.now)}. Oprit de aici contează ca decizie bună, ca la final.`
-              : "Nu e pornit. Îl pornești din tab-ul Mod calm (ex. 1 minut); când se termină, contează ca decizie bună."
+              ? `Active${guard.onPhone ? "" : " (simulated)"}: ${countdownText(guard.until - guard.now)} left. Stopping from here counts as a good decision, just like expiry.`
+              : "Not running. Start it from the Calm mode tab (e.g. 1 minute); when it finishes, it counts as a good decision."
           }
         >
-          <Btn tone="good" disabled={guard.until <= guard.now} onClick={guard.stop}>Termină Modul calm acum</Btn>
+          <Btn tone="good" disabled={guard.until <= guard.now} onClick={guard.stop}>Finish Calm mode now</Btn>
         </Row>
       </Group>
 
-      <Group title="Timp">
-        <Row label={`Ceas: ${clock.format(now)}${dev.clockOffsetMs ? " (mutat)" : ""}`}>
-          <Btn onClick={() => jumpTo(now + HOUR, now)}>+1 oră</Btn>
-          <Btn onClick={() => { const t = cityDayAt(day, 23, 30); jumpTo(t <= now ? cityDayAt(cityDayStart(day + 26 * HOUR), 23, 30) : t, now); }}>La 23:30</Btn>
-          <Btn onClick={() => jumpTo(cityDayAt(cityDayStart(day + 26 * HOUR), 5, 1), now)}>Mâine 05:01</Btn>
-          <Btn onClick={() => set({ clockOffsetMs: 0 })}>Ora reală</Btn>
+      <Group title="Time">
+        <Row label={`Clock: ${clock.format(now)}${dev.clockOffsetMs ? " (shifted)" : ""}`}>
+          <Btn onClick={() => jumpTo(now + HOUR, now)}>+1 hour</Btn>
+          <Btn onClick={() => { const t = cityDayAt(day, 23, 30); jumpTo(t <= now ? cityDayAt(cityDayStart(day + 26 * HOUR), 23, 30) : t, now); }}>At 23:30</Btn>
+          <Btn onClick={() => jumpTo(cityDayAt(cityDayStart(day + 26 * HOUR), 5, 1), now)}>Tomorrow 05:01</Btn>
+          <Btn onClick={() => set({ clockOffsetMs: 0 })}>Real time</Btn>
         </Row>
-        <Row label={`Viteză: ×${speed} (Reels de acum încolo costă de ${speed} ori mai mult)`}>
+        <Row label={`Speed: ×${speed} (Reels from now on costs ${speed}× as much)`}>
           {[1, 10, 30].map((x) => (
             <Btn key={x} on={speed === x} onClick={() => setDev((s) => ({ ...s, speeds: [...s.speeds, { from: now, speed: x }] }))}>
               ×{x}
             </Btn>
           ))}
         </Row>
-        <Row label="Cer">
+        <Row label="Sky">
           {(["auto", "day", "night"] as const).map((sky) => (
             <Btn key={sky} on={dev.sky === sky} onClick={() => set({ sky })}>
-              {{ auto: "După ceas", day: "Zi", night: "Noapte" }[sky]}
+              {{ auto: "By clock", day: "Day", night: "Night" }[sky]}
             </Btn>
           ))}
         </Row>
       </Group>
 
-      <Group title="Arată">
+      <Group title="Show">
         <Row>
-          <Btn onClick={() => window.dispatchEvent(new Event("offtrack-talk"))}>Un omuleț vorbește acum</Btn>
-          <Btn onClick={() => window.dispatchEvent(new Event("offtrack-start"))}>Ecranul de pornire</Btn>
-          <Btn onClick={() => setDev((d) => ({ ...d, testFriends: !d.testFriends }))}>{dev.testFriends ? "Ascunde prietenii de test" : "Prieteni de test"}</Btn>
+          <Btn onClick={() => window.dispatchEvent(new Event("offtrack-talk"))}>Make a citizen speak</Btn>
+          <Btn onClick={() => window.dispatchEvent(new Event("offtrack-start"))}>Welcome screen</Btn>
+          <Btn onClick={() => setDev((d) => ({ ...d, testFriends: !d.testFriends }))}>{dev.testFriends ? "Hide test friends" : "Test friends"}</Btn>
         </Row>
       </Group>
 
       <details className={`${card} p-4`}>
-        <summary className="min-h-6 cursor-pointer text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Starea orașului (numere)</summary>
+        <summary className="min-h-6 cursor-pointer text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">City state (numbers)</summary>
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] tabular-nums">
           {[
-            ["Puncte", Math.floor(view.points)],
-            ["Ruine", view.ruins],
-            ["Clădiri total", view.buildings_total],
-            ["Decizii spre următoarea", `${view.decisions_progress}/3`],
-            ["Sănătate", `${view.health}%`],
-            ["Vizite (telefon + dev)", offTrack.sessions.length],
-            ["Vizite dev", dev.sessions.length],
-            ["Decizii dev", dev.decisions.length],
+            ["Points", Math.floor(view.points)],
+            ["Ruins", view.ruins],
+            ["Total buildings", view.buildings_total],
+            ["Decisions to next", `${view.decisions_progress}/3`],
+            ["Health", `${view.health}%`],
+            ["Visits (phone + dev)", offTrack.sessions.length],
+            ["Dev visits", dev.sessions.length],
+            ["Dev decisions", dev.decisions.length],
           ].map(([k, v]) => (
             <div key={k} className="contents">
               <dt className={soft}>{k}</dt>
@@ -143,7 +143,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
         onClick={clearAll}
         className="min-h-12 rounded-2xl border-2 border-[#B3261E]/30 text-[15px] font-semibold text-[#B3261E] dark:border-[#F29B7E]/40 dark:text-[#F29B7E]"
       >
-        Șterge datele de test
+        Clear test data
       </button>
     </div>
   );

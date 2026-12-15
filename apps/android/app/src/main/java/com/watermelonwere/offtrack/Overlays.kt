@@ -40,7 +40,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         if (warning != null) return  // already showing
         val view = column(topRounded = true).apply {  // builds a rounded column
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE  // screen readers announce it
-            val text = "Ai ieșit din mesaje. De acum se numără timpul pe feed."  // the warning text
+            val text = "You left messages. Feed time is counting now."  // the warning text
             addView(label(text, 18f, inkColor(), bold = true, center = true))  // adds the text to the column
         }  // end of: val view = column(topRounded = true).apply
         warning = add(view, fullScreen = false, touchable = false)  // puts it on screen, touches pass through
@@ -133,11 +133,11 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         shownCard = null  // no shared card any more
         val body = CityNumbers.cardBody(service, minutes)  // text built from the city's numbers
         val view = column(topRounded = true).apply {  // column that becomes the card
-            addView(label("Ai terminat cu feedul?", 22f, inkColor(), bold = true))  // title
+            addView(label("Done with the feed?", 22f, inkColor(), bold = true))  // title
             addView(label(body, 16f, inkSoftColor(), topMargin = 8))  // explanation text
-            addView(button("Gata, ies", Style.FILLED, onLeave), buttonParams(16))  // first button: leave Instagram
-            addView(button("Mod calm · Alege timpul", Style.TONAL, onGuard), buttonParams(8))  // second button: start calm mode
-            addView(button("Mai stau 10 min", Style.TEXT, onSnooze), buttonParams(8))  // third button: ask again later
+            addView(button("Done, I'm out", Style.FILLED, onLeave), buttonParams(16))  // first button: leave Instagram
+            addView(button("Calm mode · Choose time", Style.TONAL, onGuard), buttonParams(8))  // second button: start calm mode
+            addView(button("Stay 10 more min", Style.TEXT, onSnooze), buttonParams(8))  // third button: ask again later
         }  // end of: val view = column(topRounded = true).apply
         card = add(view, fullScreen = false)  // puts the card at the bottom of the screen
         card?.let { shownCard = windowManager to it }  // remembers it for other instances
@@ -149,7 +149,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         val view = column(topRounded = false).apply {  // column with square corners
             gravity = Gravity.CENTER  // content centered
             addView(label(text, 22f, inkColor(), bold = true, center = true))  // the blocking message
-            addView(button("Du-mă la mesaje", Style.FILLED, onMessages), buttonParams(24))  // button that goes to messages
+            addView(button("Take me to messages", Style.FILLED, onMessages), buttonParams(24))  // button that goes to messages
         }  // end of: val view = column(topRounded = false).apply
         blocker = add(view, fullScreen = true)  // covers the whole screen
         Log.d(LOG_TAG, "guard blocker added=${blocker != null}: $text")  // log whether it was added

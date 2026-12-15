@@ -6,7 +6,7 @@ export type TabItem<T extends string> = { key: T; label: string; icon: LucideIco
 export function TabBar<T extends string>({ tabs, active, onChange }: { tabs: TabItem<T>[]; active: T; onChange: (key: T) => void }) {
   return (
     <nav
-      aria-label="Secțiuni"
+      aria-label="Sections"
       className="absolute inset-x-0 bottom-0 z-40 border-t border-black/5 bg-[#FAF8F3]/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-md dark:border-white/10 dark:bg-[#1E2421]/95"
     >
       <ul className="mx-auto flex max-w-md">

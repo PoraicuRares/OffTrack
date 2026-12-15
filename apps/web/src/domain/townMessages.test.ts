@@ -12,7 +12,7 @@ describe("pickLine", () => {
   });
   it("at night only says night-friendly lines", () => {
     const night = { ...mood, night: true, hour: 1, reelsMin: 0 };
-    for (let i = 0; i < 100; i++) expect(pickLine(night, [])).not.toMatch(/soare|Bună dimineața|plimbare!/);
+    for (let i = 0; i < 100; i++) expect(pickLine(night, [])).not.toMatch(/sunlight|Good morning|stroll!/);
   });
   it("does not repeat one of the last 10", () => {
     const recent: string[] = [];

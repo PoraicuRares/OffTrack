@@ -157,10 +157,10 @@ class QaPhase3MatrixTest {
         assertFalse(VisitWindowRules.isOverlay("com.whatsapp", own, true, "com.gboard"))
 
         val now = 1_000_000_000L
-        assertTrue(CityNumbers.cardBody(0, 0, 3, now, now).contains("~0 min"))
-        assertTrue(CityNumbers.cardBody(10, 0, 3, now + 30 * 60_000, now).contains("peste 30 min"))
+        assertTrue(CityNumbers.cardBody(0, 0, 3, now, now).contains("~0 more min"))
+        assertTrue(CityNumbers.cardBody(10, 0, 3, now + 30 * 60_000, now).contains("in 30 min"))
         // 30 min + 1 ms -> waitMin rounds up to 31 (> MAX_WAIT_MIN = 30), treated as 0 (ready now)
-        assertTrue(CityNumbers.cardBody(10, 0, 3, now + 30 * 60_000 + 1, now).contains("decizia 1 din 3"))
+        assertTrue(CityNumbers.cardBody(10, 0, 3, now + 30 * 60_000 + 1, now).contains("decision 1 of 3"))
     }
 
     @Test

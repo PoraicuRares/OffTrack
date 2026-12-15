@@ -109,14 +109,14 @@ export function useFriends(view: CityView, seed: string, streak: number): Friend
 
   const add = useCallback(
     async (friendCode: string) => {
-      if (!/^[A-Z0-9]{6}$/i.test(friendCode.trim())) return "Codul are 6 litere sau cifre.";
-      if (code && friendCode.trim().toUpperCase() === code) return "Ăsta e codul tău 🙂";
+      if (!/^[A-Z0-9]{6}$/i.test(friendCode.trim())) return "Code must be 6 letters or numbers.";
+      if (code && friendCode.trim().toUpperCase() === code) return "That's your own code 🙂";
       try {
         const added = await addFriend(friendCode);
         await refresh();
-        return added ? `L-ai adăugat pe ${added}!` : "Nu există niciun oraș cu codul ăsta.";
+        return added ? `Added ${added}!` : "No city found with that code.";
       } catch {
-        return "Nu merge internetul acum. Încearcă din nou.";
+        return "No internet connection right now. Try again.";
       }
     },
     [code, refresh],
