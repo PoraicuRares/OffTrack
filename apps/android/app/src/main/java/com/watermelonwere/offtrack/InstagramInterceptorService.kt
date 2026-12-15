@@ -92,6 +92,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
 
     override fun onServiceConnected() {  // the system connected the service
         super.onServiceConnected()  // default handling
+        activeInstance = this  // remember the running service instance
         val channel = NotificationChannel(  // notification channel for our alerts
             CHANNEL_ID,  // its id
             "Alerte feed",  // its name in settings
@@ -220,8 +221,8 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
         if (active != null && VisitWindowRules.isOverlay(  // something that only covers Instagram
                 active,  // which app it is
                 this.packageName,  // our own package
-                overlays.interventionShowing || overlays.guardShowing || overlays.warningShowing ||  // one of our overlays is showing
-                    overlays.debugShowing,  // including the debug banner
+                !MainActivity.isForeground && (overlays.interventionShowing || overlays.guardShowing ||  // one of our overlays is showing (not MainActivity itself)
+                    overlays.warningShowing || overlays.debugShowing),  // including the debug banner
                 keyboardPackage()  // the keyboard app
             )  // end of: Verdict.COVER -> cover(guardUntil)
         ) {  // start of the body of: if (active != null && VisitWindowRules.isOver
@@ -230,6 +231,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
         Log.d(TAG, "window left: $active")  // log who took over
         // Leaving Instagram is a screen change too: say which app took the screen.
         showScreen(Detected(Screen.OTHER_APP, active), null, null)  // show it in the debug banner
+        handler.removeCallbacks(leaveSoon)  // reset any earlier pending leave
         handler.postDelayed(leaveSoon, LEAVE_AFTER_MS)  // end the visit if Instagram does not return
     }  // end of: private fun onOtherWindowChanged()
 
@@ -446,7 +448,14 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
         Log.d(TAG, "Reels detected: $reason")  // log it
     }  // end of: private fun notifyReelsDetected(reason: Strin
 
+    private fun onOwnAppForegrounded() {  // user switched to OffTrack itself
+        handler.removeCallbacks(leaveSoon)  // cancel any delayed leave
+        handler.removeCallbacks(recheckUnknown)  // stop unknown-screen re-checks
+        leaveSoon.run()  // end any visit/DM state and clear overlays immediately
+    }
+
     override fun onUnbind(intent: Intent?): Boolean {  // the service is being disconnected
+        if (activeInstance === this) activeInstance = null  // clear reference
         unregisterScreenOff()  // stop listening for screen off
         handler.removeCallbacks(checkScreen)  // cancel the screen check
         handler.removeCallbacks(recheckUnknown)  // cancel the unknown-screen check
@@ -458,6 +467,7 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
     }  // end of: override fun onUnbind(intent: Intent?): Boole
 
     override fun onDestroy() {  // the service is destroyed
+        if (activeInstance === this) activeInstance = null  // clear reference
         overlays.hideDebug()  // remove the banner
         unregisterScreenOff()  // stop listening for screen off
         handler.removeCallbacks(checkScreen)  // cancel the screen check
@@ -477,6 +487,14 @@ class InstagramInterceptorService : AccessibilityService() {  // the accessibili
     override fun onInterrupt() = Unit  // required by Android, nothing to do
 
     companion object {  // constants
+        @Volatile
+        private var activeInstance: InstagramInterceptorService? = null  // currently connected service
+
+        /** Ends any active Instagram visit and clears overlays when OffTrack itself comes to the foreground. */
+        fun onAppForegrounded() {
+            activeInstance?.onOwnAppForegrounded()
+        }
+
         private const val TAG = "InstagramInterceptor"  // log tag
         private const val INSTAGRAM_PACKAGE = "com.instagram.android"  // Instagram's package name
         private const val CLIPS_TAB_ID = "$INSTAGRAM_PACKAGE:id/clips_tab"  // id of the Reels tab

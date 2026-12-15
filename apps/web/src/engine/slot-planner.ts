@@ -14,7 +14,7 @@ export class SlotPlanner {
   constructor(private readonly config: CityConfig) {}
 
   plan(city: City, seed: string): SlotView[] {
-    const { buildings_total, points } = city.toState();
+    const { buildings_total, points } = city.summary();
     const rng = new SeededRandom(seed);
     const coords = this.layout.slotCoords(this.config.maxSlots);
     const seeds = coords.map(() => Math.floor(rng.next() * 2 ** 31));

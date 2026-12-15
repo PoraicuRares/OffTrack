@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from "react";
+import { useEffect, useMemo, type ReactElement } from "react";
 import { PLAZA_RADIUS, STREET_WIDTH } from "../config";
 import { CITY_MATERIALS } from "../core/material";
 import { mergeGeometry } from "../core/merge";
@@ -27,5 +27,6 @@ export function Streets({ segments }: { segments: readonly Segment[] }): ReactEl
     }
     return mergeGeometry(b.parts);
   }, [segments]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return <mesh geometry={geometry} material={CITY_MATERIALS} receiveShadow />;
 }

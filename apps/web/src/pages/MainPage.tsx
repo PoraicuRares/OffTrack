@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Building2, CalendarDays, Globe, Shield, Users, Wrench } from "lucide-react";
 import type { SlotView } from "@offtrack/engine";
 import { useSceneOverrides } from "../app/androidBridge";
@@ -11,6 +11,7 @@ import { CityScene, nightAt, sceneStateFrom } from "../scene";
 import { pickLine } from "../domain/townMessages";
 import { useGuard } from "../hooks/useGuard";
 import { usePermissions, type Permissions } from "../hooks/usePermissions";
+import { useTheme } from "../hooks/useTheme";
 import { useOffTrack } from "../state/useOffTrack";
 import { friendView } from "../friends/friendCity";
 import { FriendsTab } from "../friends/FriendsTab";
@@ -35,6 +36,21 @@ const SHOW_DEV = true;
 
 const WAS_ON_KEY = "offtrack-was-on";
 
+class SceneErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="grid h-full place-items-center bg-[#FAF8F3] p-6 text-center dark:bg-[#161A18]">
+        <p className="text-[15px] font-semibold text-[#5E5E5E] dark:text-[#B3B8B4]">Orașul 3D nu s-a putut încărca. Reîncarcă pagina.</p>
+      </div>
+    );
+  }
+}
+
 const TABS: TabItem<Tab>[] = [
   { key: "city", label: "Oraș", icon: Building2 },
   { key: "today", label: "Azi", icon: CalendarDays },
@@ -46,6 +62,7 @@ const TABS: TabItem<Tab>[] = [
 /** The app: the city always underneath, the other tabs as sheets over it. */
 export function MainPage() {
   const [tab, setTab] = useState<Tab>("city");
+  const theme = useTheme();
   const guard = useGuard(() => setTab("guard"));
   const [rules, setRules] = useState(false);
   // Starting the demo takes you to the city, where it plays.
@@ -115,20 +132,22 @@ export function MainPage() {
   const slot: SlotView | undefined = selected === null ? undefined : view.slots[selected];
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#FAF8F3] font-sans text-[#2C2C2C] select-none">
-      <div className="absolute inset-0" aria-hidden={tab !== "city"}>
-        <CityScene
-          view={view}
-          scene={scene}
-          construction={construction}
-          say={say}
-          talkNow={talkNow}
-          onSelect={(s) => (setSelected(s.index), setFocus(null))}
-          friends={islands}
-          focus={focus}
-          onFriend={setFocus}
-          onInvite={() => setTab("friends")}
-        />
+    <div className="fixed inset-0 overflow-hidden bg-[#FAF8F3] font-sans text-[#2C2C2C] select-none dark:bg-[#161A18] dark:text-[#F2EFE9]">
+      <div className="absolute inset-0" aria-hidden={tab !== "city"} inert={tab !== "city"}>
+        <SceneErrorBoundary>
+          <CityScene
+            view={view}
+            scene={scene}
+            construction={construction}
+            say={say}
+            talkNow={talkNow}
+            onSelect={(s) => (setSelected(s.index), setFocus(null))}
+            friends={islands}
+            focus={focus}
+            onFriend={setFocus}
+            onInvite={() => setTab("friends")}
+          />
+        </SceneErrorBoundary>
       </div>
 
       {tab === "city" && (
@@ -141,9 +160,9 @@ export function MainPage() {
               type="button"
               onClick={() => setFocus(focus === "world" ? null : "world")}
               aria-label={focus === "world" ? "Înapoi la orașul meu" : "Vezi insulele prietenilor"}
-              className={`${card} absolute bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] left-4 z-10 flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold active:scale-95`}
+              className={`${card} absolute bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.75rem)] left-4 z-10 flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold active:scale-95`}
             >
-              {focus === "world" ? <ArrowLeft size={16} aria-hidden /> : <Globe size={16} aria-hidden className="text-[#0F6E56]" />}
+              {focus === "world" ? <ArrowLeft size={16} aria-hidden /> : <Globe size={16} aria-hidden className="text-[#0F6E56] dark:text-[#5DCAA5]" />}
               {focus === "world" ? "Acasă" : "Prieteni"}
             </button>
           )}
@@ -157,7 +176,7 @@ export function MainPage() {
                   {focused.streak > 0 && ` · ${focused.streak} ${focused.streak === 1 ? "zi bună" : "zile bune"} la rând`}
                 </p>
               </div>
-              <button type="button" onClick={() => setFocus(null)} className="flex items-center gap-1 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56]">
+              <button type="button" onClick={() => setFocus(null)} className="flex min-h-11 items-center gap-1 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56] dark:bg-[#1D9E75]/20 dark:text-[#5DCAA5]">
                 <ArrowLeft size={16} aria-hidden /> Acasă
               </button>
             </section>
@@ -169,9 +188,9 @@ export function MainPage() {
       )}
 
       {tab !== "city" && (
-        <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
+        <main key={tab} className="absolute inset-0 z-30 overflow-y-auto bg-[#F3F0E8] px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28 dark:bg-[#161A18]">
           <div className="mx-auto max-w-md">
-            {tab === "today" && <TodayTab offTrack={offTrack} onRules={() => setRules(true)} />}
+            {tab === "today" && <TodayTab offTrack={offTrack} onRules={() => setRules(true)} theme={theme} />}
             {tab === "friends" && <FriendsTab friends={friends} onShow={(id) => (setFocus(id), setTab("city"))} />}
             {tab === "guard" && <GuardTab guard={guard} onPhone={offTrack.onPhone} />}
             {tab === "dev" && <DevTab offTrack={offTrack} guard={guard} />}

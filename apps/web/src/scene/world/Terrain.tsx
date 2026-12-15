@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { WATER_LEVEL } from "../config";
@@ -106,6 +106,8 @@ export function Terrain({ radius, shape, seed, reach = 7, lift = 0 }: { radius: 
   const size = useRef(radius);
   const island = useMemo(() => islandGeometry(shape, seed), [shape, seed]);
   const water = useMemo(() => waterGeometry(shape, reach), [shape, reach]);
+  useEffect(() => () => island.dispose(), [island]);
+  useEffect(() => () => water.dispose(), [water]);
   useFrame((_, dt) => {
     size.current = damp(size.current, radius, Math.min(dt, 0.1), 2, 0.001);
     group.current?.scale.set(size.current, 1, size.current);

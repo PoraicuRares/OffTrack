@@ -56,13 +56,13 @@ export function useGuard(onOpen: () => void): Guard {
   }, []);
 
   useEffect(() => {
-    if (until === 0) return;
+    if (until <= 0) return;
     const tick = () => {
       setNow(Date.now());
       if (Date.now() < until) return;
       // Asking when it runs out also makes the phone record the good decision; the pretend one records its own.
       if (onPhone) setPhoneUntil(read());
-      else setDev((s) => ({ ...s, guardUntil: 0, decisions: [...s.decisions, { at: devNow(s), kind: "calm" }] }));
+      else setDev((s) => (s.guardUntil > 0 ? { ...s, guardUntil: 0, decisions: [...s.decisions, { at: devNow(s), kind: "calm" }] } : s));
     };
     tick();
     const id = setInterval(tick, 1000);

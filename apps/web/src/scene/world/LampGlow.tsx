@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { SceneState } from "../sceneState";
@@ -20,6 +20,10 @@ export function LampGlow({ items, scene }: { items: readonly DecorItem[]; scene:
   const halos = useRef<THREE.InstancedMesh>(null);
   const pools = useRef<THREE.InstancedMesh>(null);
   const materials = useMemo(() => ({ halo: glow("#ffd27a"), pool: glow("#ffb84d") }), []);
+  useEffect(() => () => {
+    materials.halo.dispose();
+    materials.pool.dispose();
+  }, [materials]);
   const level = useRef(0);
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint  // import SuppressLint
 import android.content.ComponentName  // import ComponentName
 import android.content.Intent  // import Intent
 import android.content.pm.PackageManager  // import PackageManager
+import android.content.res.Configuration  // import Configuration
 import android.os.Build  // import Build
 import android.os.Bundle  // import Bundle
 import android.provider.Settings  // import Settings
@@ -34,9 +35,19 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
             .build()  // create it on first use
     }  // end of: private val assetLoader by lazy
 
+    private var openedNotificationsFromUi = false  // true when the user tapped the notification button
+
     private val requestNotifications = registerForActivityResult(  // permission dialog for notifications
         ActivityResultContracts.RequestPermission()  // standard "request one permission" contract
-    ) { }  // the answer is not needed
+    ) { granted ->
+        val fromUi = openedNotificationsFromUi  // remember whether the user asked for it
+        openedNotificationsFromUi = false  // reset for the next attempt
+        if (!granted && fromUi && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            openNotificationSettings()  // "Don't ask again" was chosen earlier: send the user to system settings
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")  // the JavaScript warning is intentional
     override fun onCreate(savedInstanceState: Bundle?) {  // called when the screen is created
@@ -52,6 +63,8 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
         openGuardRequested = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_GUARD, false)  // opened from "Alege timpul", first launch only
 
         webView = WebView(this).apply {  // creates the web view
+            val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            setBackgroundColor(if (night) 0xFF161A18.toInt() else 0xFFFAF8F3.toInt())  // match theme while page loads
             settings.javaScriptEnabled = true  // the app is written in JavaScript
             settings.domStorageEnabled = true  // allows localStorage
             webViewClient = object : WebViewClient() {  // controls what the page may load
@@ -79,9 +92,16 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
 
     override fun onResume() {  // every time the user comes back
         super.onResume()  // default handling
+        isForeground = true  // MainActivity is now in the foreground
+        InstagramInterceptorService.onAppForegrounded()  // close any open Instagram visit or overlay before reading events
         AccessibilitySelfHeal.heal(this)  // turn the service back on if permitted
         pushEvents()  // send fresh data to the page
     }  // end of: override fun onResume()
+
+    override fun onPause() {  // the user is leaving our screen
+        isForeground = false  // no longer in the foreground
+        super.onPause()  // default handling
+    }  // end of: override fun onPause()
 
     private fun pushEvents() {  // sends visits, decisions and guard state to the page
         GuardStore.settle(this)  // record a finished guard first
@@ -186,12 +206,10 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
                     ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS)  // and not granted yet
                     != PackageManager.PERMISSION_GRANTED  // checks the permission result
                 ) {  // start of the body of: if (which == "notifications" && Build.VERSION
+                    openedNotificationsFromUi = true  // fall back to settings if the dialog is permanently blocked
                     requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)  // show the dialog
                 } else if (which == "notifications") {  // otherwise, for notifications
-                    startActivity(  // open a system screen
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)  // the notification settings
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)  // of our app
-                    )  // end of: startActivity
+                    openNotificationSettings()  // end of: startActivity
                 } else {  // anything else means accessibility
                     startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))  // the accessibility settings
                 }  // end of: if (which == "notifications" && Build.VERSION
@@ -208,8 +226,18 @@ class MainActivity : ComponentActivity() {  // the only screen of the app: a web
     private fun notificationsOn(): Boolean =  // are our notifications allowed
         NotificationManagerCompat.from(this).areNotificationsEnabled()  // asks the system
 
+    private fun openNotificationSettings() {  // opens this app's system notification settings
+        startActivity(  // launch settings
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)  // the notification settings
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)  // of our app
+        )  // end of: startActivity
+    }  // end of: private fun openNotificationSettings()
+
     companion object {  // constants
         const val EXTRA_OPEN_GUARD = "open_guard"  // intent flag that opens calm mode
+        @Volatile
+        var isForeground = false  // true while MainActivity is resumed
+            private set
         private const val ASSET_HOST = "appassets.androidplatform.net"  // fake host for local files
         private const val ASSET_ORIGIN = "https://appassets.androidplatform.net"  // base address of the app
     }  // end of: companion object

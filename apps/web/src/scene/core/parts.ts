@@ -35,7 +35,8 @@ const shapes = new Map<string, THREE.BufferGeometry>();
 function shape(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
   let g = shapes.get(key);
   if (!g) {
-    g = make().toNonIndexed();
+    const raw = make();
+    g = raw.index ? raw.toNonIndexed() : raw;
     g.deleteAttribute("uv");
     g.computeBoundingBox();
     shapes.set(key, g);

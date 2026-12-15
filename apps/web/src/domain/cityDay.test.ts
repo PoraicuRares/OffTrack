@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cityDayStart, GOOD_DAY_SEC, todayStats } from "./cityDay";
+import { cityDayAt, cityDayStart, GOOD_DAY_SEC, todayStats } from "./cityDay";
 
 const MIN = 60_000;
 const at = (d: number, h: number, min = 0) => Date.UTC(2026, 11, d, h - 2, min); // Bucharest winter time (UTC+2)
@@ -14,6 +14,17 @@ describe("cityDayStart", () => {
 
   it("follows summer time too", () => {
     expect(cityDayStart(Date.UTC(2026, 5, 15, 12))).toBe(Date.UTC(2026, 5, 15, 2)); // UTC+3
+  });
+
+  it("lands on exact 05:00 across Bucharest DST transitions", () => {
+    // Spring forward: 2026-03-29 03:00 EET -> 04:00 EEST. At 04:30 EEST (01:30 UTC), day started 2026-03-28 05:00 EET (03:00 UTC).
+    expect(cityDayStart(Date.UTC(2026, 2, 29, 1, 30))).toBe(Date.UTC(2026, 2, 28, 3, 0));
+    // Fall back: 2026-10-25 04:00 EEST -> 03:00 EET. At 04:30 EET (02:30 UTC), day started 2026-10-24 05:00 EEST (02:00 UTC).
+    expect(cityDayStart(Date.UTC(2026, 9, 25, 2, 30))).toBe(Date.UTC(2026, 9, 24, 2, 0));
+    // Next-day 05:01 and 23:30 on fall-back day stay exact local wall clock.
+    const oct24Start = Date.UTC(2026, 9, 24, 2, 0);
+    expect(cityDayAt(oct24Start, 23, 30)).toBe(Date.UTC(2026, 9, 24, 20, 30));
+    expect(cityDayAt(oct24Start + 26 * 3_600_000, 5, 1)).toBe(Date.UTC(2026, 9, 25, 3, 1));
   });
 });
 

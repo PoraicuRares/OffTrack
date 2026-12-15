@@ -12,7 +12,7 @@ export class CityViewFactory {
   }
 
   create(city: City): CityView {
-    const { user_id, points, buildings_total, decisions_progress } = city.toState();
+    const { user_id, points, buildings_total, decisions_progress } = city.summary();
     return {
       user_id,
       points,

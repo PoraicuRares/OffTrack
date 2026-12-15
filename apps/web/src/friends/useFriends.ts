@@ -8,6 +8,7 @@ import { TEST_FRIENDS } from "./testFriends";
 const NAME_KEY = "offtrack.name";
 /** Our city goes up (only when it changed) and friends come down this often: near-live on stage. */
 const SYNC_MS = 5_000;
+const MAX_BACKOFF_MS = 60_000;
 
 const readName = () => {
   try {
@@ -39,12 +40,22 @@ export function useFriends(view: CityView, seed: string, streak: number): Friend
   const [rows, setRows] = useState<FriendCity[]>([]);
   const [status, setStatus] = useState<Friends["status"]>(friendsEnabled ? "loading" : "off");
 
+  const sendRef = useRef<() => void>(() => {});
+  const nextRetryAt = useRef(0);
+  const failures = useRef(0);
+
   const refresh = useCallback(async () => {
     if (!friendsEnabled) return;
+    if (Date.now() < nextRetryAt.current) return;
     try {
       setRows((await friendRows()).flatMap((r) => parseFriend(r) ?? []));
+      failures.current = 0;
+      nextRetryAt.current = 0;
       setStatus("ok");
+      sendRef.current();
     } catch {
+      failures.current = Math.min(4, failures.current + 1);
+      nextRetryAt.current = Date.now() + Math.min(MAX_BACKOFF_MS, SYNC_MS * 2 ** (failures.current - 1));
       setStatus("error");
     }
   }, []);
@@ -53,7 +64,10 @@ export function useFriends(view: CityView, seed: string, streak: number): Friend
   const mine = JSON.stringify({ name, seed, points: Math.floor(view.points), buildings_total: view.buildings_total, decisions_progress: view.decisions_progress, streak });
   const lastSent = useRef({ at: 0, body: "" });
   useEffect(() => {
-    if (!friendsEnabled || !name) return;
+    if (!friendsEnabled || !name) {
+      sendRef.current = () => {};
+      return;
+    }
     const send = async () => {
       if (lastSent.current.body === mine) return;
       lastSent.current = { at: Date.now(), body: mine };
@@ -64,6 +78,9 @@ export function useFriends(view: CityView, seed: string, streak: number): Friend
         lastSent.current.body = ""; // try again next time
         setStatus("error");
       }
+    };
+    sendRef.current = () => {
+      if (!lastSent.current.body && Date.now() - lastSent.current.at >= SYNC_MS) void send();
     };
     const wait = Math.max(0, lastSent.current.at + SYNC_MS - Date.now());
     const id = setTimeout(send, wait);

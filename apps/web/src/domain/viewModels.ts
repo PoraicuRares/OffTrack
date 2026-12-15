@@ -1,4 +1,4 @@
-import { DECISIONS_PER_BUILDING, MAX_SLOTS, MIN_PER_POINT_DAY, POINTS_PER_RUIN, TZ, type CityView } from "@offtrack/engine";
+import { DECISIONS_PER_BUILDING, MAX_SLOTS, MIN_PER_POINT_DAY, MIN_PER_POINT_NIGHT, POINTS_PER_RUIN, TZ, type CityView } from "@offtrack/engine";
 import type { SlotStory } from "./cityFromReels";
 
 /** Romanian texts of the screens (ARCHITECTURE §16 microcopy). Numbers always come with words. */
@@ -21,15 +21,16 @@ export function nextBuildingText(view: CityView): string {
   return left === 1 ? "Încă o decizie bună și apare o clădire nouă" : `Încă ${left} decizii bune și apare o clădire nouă`;
 }
 
-/** Daytime Reels minutes until the next building falls (`speed` = demo mode), or null when none can fall. */
-export function minutesToNextRuin(view: CityView, speed = 1): number | null {
+/** Reels minutes until the next building falls (`speed` = demo mode, `night` = 2× rate), or null when none can fall. */
+export function minutesToNextRuin(view: CityView, speed = 1, night = false): number | null {
   if (standing(view) <= 0) return null;
   const pointsLeft = POINTS_PER_RUIN - (view.points % POINTS_PER_RUIN);
-  return Math.max(1, Math.ceil((pointsLeft * MIN_PER_POINT_DAY) / speed));
+  const minPerPoint = night ? MIN_PER_POINT_NIGHT : MIN_PER_POINT_DAY;
+  return Math.max(1, Math.ceil((pointsLeft * minPerPoint) / speed));
 }
 
-export function dangerText(view: CityView, speed = 1): string {
-  const minutes = minutesToNextRuin(view, speed);
+export function dangerText(view: CityView, speed = 1, night = false): string {
+  const minutes = minutesToNextRuin(view, speed, night);
   if (minutes === null) return "Toate clădirile sunt în ruine. Deciziile bune și diminețile le repară.";
   if (view.points === 0) return "Orașul e întreg. Fiecare minut pe Reels îl macină.";
   return `Următoarea clădire cade după încă ~${minutes} min de Reels`;

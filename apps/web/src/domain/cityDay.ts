@@ -18,18 +18,35 @@ const partsFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 /** Bucharest wall clock at `ms`, read as if it were UTC (so Date.UTC arithmetic works on it). */
-function wallClock(ms: number): number {
+function wallClock(ms: number): { year: number; month: number; day: number; hour: number; minute: number; utc: number } {
   const p = Object.fromEntries(partsFormat.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
-  return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!);
+  const [year, month, day, hour, minute] = [p.year!, p.month!, p.day!, p.hour!, p.minute!];
+  return { year, month, day, hour, minute, utc: Date.UTC(year, month - 1, day, hour, minute) };
+}
+
+/** Epoch ms for a Bucharest wall-clock date/time, exact across DST transitions. */
+function bucharestMs(year: number, month0: number, day: number, hour: number, minute = 0): number {
+  const target = Date.UTC(year, month0, day, hour, minute);
+  let t = target - (wallClock(target).utc - target);
+  const diff = target - wallClock(t).utc;
+  if (diff !== 0) t += diff;
+  return t;
 }
 
 /** Start of the city day that contains `ms`: 05:00 in Bucharest (the hour the city repairs itself). */
 export function cityDayStart(ms: number): number {
-  const wall = wallClock(ms);
-  const offset = wall - Math.floor(ms / 60_000) * 60_000; // Bucharest minus UTC
-  const d = new Date(wall - DAY_START_HOUR * HOUR_MS);
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), DAY_START_HOUR) - offset;
+  const w = wallClock(ms);
+  const d = new Date(Date.UTC(w.year, w.month - 1, w.day, w.hour - DAY_START_HOUR));
+  return bucharestMs(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), DAY_START_HOUR);
 }
+
+/** Epoch ms for wall-clock `hour:minute` inside the city day starting at `dayStart` (handles 23/25h DST days). */
+export function cityDayAt(dayStart: number, hour: number, minute = 0): number {
+  const w = wallClock(dayStart);
+  return bucharestMs(w.year, w.month - 1, w.day + (hour < DAY_START_HOUR ? 1 : 0), hour, minute);
+}
+
+const nextDayStart = (dayStart: number): number => cityDayStart(dayStart + 26 * HOUR_MS);
 
 /** One visit clipped to what counts: open ones end now, forgotten ones are capped, glances dropped. */
 function counted(session: ReelsSession, nowMs: number): { start: number; end: number } | null {
@@ -62,26 +79,37 @@ export type TodayStats = {
 };
 
 const MAX_DAYS = 400;
+const MIN_PLAUSIBLE_EPOCH_MS = 1_000_000_000_000; // 2001-09-09: filters seconds-scale timestamps when `nowMs` is modern
 
 /** Everything the "Azi" tab shows, from the raw visits and decisions. */
 export function todayStats(sessions: ReelsSession[], decisions: Decision[], nowMs: number): TodayStats {
   const dayStart = cityDayStart(nowMs);
-  const dayEnd = dayStart + DAY_MS;
-  const visits = sessions.flatMap((s) => counted(s, nowMs) ?? []);
-  const frac = (ms: number) => Math.min(1, Math.max(0, (ms - dayStart) / DAY_MS));
+  const dayEnd = nextDayStart(dayStart);
+  const minTs = nowMs >= MIN_PLAUSIBLE_EPOCH_MS ? MIN_PLAUSIBLE_EPOCH_MS : -Infinity;
+  // Deduplicate by start (keeping latest), matching City.applySession (`reels-${start}`).
+  const byStart = new Map<number, ReelsSession>();
+  for (const s of sessions) {
+    if (Number.isFinite(s.start) && s.start >= minTs) byStart.set(s.start, s);
+  }
+  const visits = [...byStart.values()].flatMap((s) => counted(s, nowMs) ?? []);
+  const validDecisions = decisions.filter((d) => Number.isFinite(d.at) && d.at >= minTs);
+  const frac = (ms: number) => Math.min(1, Math.max(0, (ms - dayStart) / (dayEnd - dayStart)));
 
   const today = visits.filter((v) => v.end > dayStart && v.start < dayEnd);
-  const todays = decisions.filter((d) => d.at >= dayStart && d.at < dayEnd);
+  const todays = validDecisions.filter((d) => d.at >= dayStart && d.at < dayEnd);
+  const dayReels = (start: number, end: number) => visits.reduce((sum, v) => sum + overlapSec(v, start, end), 0);
   const week = Array.from({ length: 7 }, (_, i) => {
-    const start = cityDayStart(dayStart - (6 - i) * DAY_MS + HOUR_MS); // +1 h: safe across a DST change
-    return { start, reelsSec: visits.reduce((sum, v) => sum + overlapSec(v, start, start + DAY_MS), 0) };
+    const start = cityDayStart(dayStart - (6 - i) * DAY_MS + 2 * HOUR_MS); // +2 h: safe across a DST change
+    return { start, reelsSec: dayReels(start, nextDayStart(start)) };
   });
   // Only days since the first visit or decision count: before that the app knew nothing (no free streak).
-  const first = Math.min(...visits.map((v) => v.start), ...decisions.map((d) => d.at));
+  let first = Infinity;
+  for (const v of visits) if (v.start < first) first = v.start;
+  for (const d of validDecisions) if (d.at < first) first = d.at;
   const tracked = Number.isFinite(first) && first < dayEnd ? Math.min(MAX_DAYS, Math.round((dayStart - cityDayStart(first)) / DAY_MS) + 1) : 0;
   const good = Array.from({ length: tracked }, (_, i) => {
-    const start = cityDayStart(dayStart - (tracked - 1 - i) * DAY_MS + HOUR_MS);
-    return visits.reduce((sum, v) => sum + overlapSec(v, start, start + DAY_MS), 0) < GOOD_DAY_SEC;
+    const start = cityDayStart(dayStart - (tracked - 1 - i) * DAY_MS + 2 * HOUR_MS);
+    return dayReels(start, nextDayStart(start)) < GOOD_DAY_SEC;
   });
   let streak = 0;
   for (let i = good.length - 1; i >= 0 && good[i]; i--) streak++;

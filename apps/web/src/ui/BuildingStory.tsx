@@ -28,14 +28,14 @@ export function BuildingStory({
     >
       <div className="flex items-start gap-3">
         <span
-          className={`grid size-11 shrink-0 place-items-center rounded-2xl ${ruin ? "bg-[#FBE3DA] text-[#B3261E]" : "bg-[#D6EFE6] text-[#0F6E56]"}`}
+          className={`grid size-11 shrink-0 place-items-center rounded-2xl ${ruin ? "bg-[#FBE3DA] text-[#B3261E] dark:bg-[#D85A30]/20 dark:text-[#F29B7E]" : "bg-[#D6EFE6] text-[#0F6E56] dark:bg-[#1D9E75]/20 dark:text-[#5DCAA5]"}`}
         >
           <Icon size={22} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold text-[#2C2C2C]">
+          <p className="text-[17px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">
             {name}
-            {ruin && <span className="ml-2 text-[13px] font-semibold text-[#B3261E]">în ruine</span>}
+            {ruin && <span className="ml-2 text-[13px] font-semibold text-[#B3261E] dark:text-[#F29B7E]">în ruine</span>}
           </p>
           <p className={`mt-0.5 text-[14px] leading-snug ${soft}`}>{storyText(story, now)}</p>
           {slot.state === "intact" && slot.damage > 0 && (
@@ -46,7 +46,7 @@ export function BuildingStory({
           type="button"
           onClick={onClose}
           aria-label="Închide"
-          className="-mt-1 -mr-1 grid size-11 place-items-center rounded-full text-[#5E5E5E] hover:bg-black/5"
+          className="-mt-1 -mr-1 grid size-11 place-items-center rounded-full text-[#5E5E5E] hover:bg-black/5 dark:text-[#B3B8B4] dark:hover:bg-white/10"
         >
           <X size={20} aria-hidden />
         </button>

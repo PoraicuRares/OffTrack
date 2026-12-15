@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
+import { WorldHtml } from "../core/WorldHtml";
 import * as THREE from "three";
 import type { CityView } from "@offtrack/engine";
 import type { Segment } from "../plan/streets";
@@ -59,39 +59,63 @@ export function Townsfolk({ view, segments, scene, reduced, say, talkNow }: Town
   );
   const groups = useRef<(THREE.Group | null)[]>([]);
   const [bubbles, setBubbles] = useState<Map<number, string>>(new Map());
+  const bubblesRef = useRef(bubbles);
+  bubblesRef.current = bubbles;
+  const bubbleTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    setBubbles(new Map());
+    const timers = bubbleTimers.current;
+    return () => {
+      timers.forEach((id) => clearTimeout(id));
+      timers.clear();
+    };
+  }, [people]);
 
   const talk = useRef(() => {});
   talk.current = () => {
     if (!say || !people.length) return;
-    setBubbles((now) => {
-      if (now.size >= MAX_TALKING) return now;
-      // A second speaker only far from the first, so two bubbles never cover each other.
-      const far = (i: number) =>
-        [...now.keys()].every((j) => {
-          const a = groups.current[i]?.position;
-          const b = groups.current[j]?.position;
-          return !a || !b || Math.hypot(a.x - b.x, a.z - b.z) > 2.2;
-        });
-      const free = people.map((_, i) => i).filter((i) => !now.has(i) && far(i));
-      const line = free.length ? say() : null;
-      if (!line) return now;
-      const who = pick(free);
-      setTimeout(() => setBubbles((b) => { const n = new Map(b); n.delete(who); return n; }), BUBBLE_MS);
-      return new Map(now).set(who, line);
-    });
+    const now = bubblesRef.current;
+    if (now.size >= MAX_TALKING) return;
+    // A second speaker only far from the first, so two bubbles never cover each other.
+    const far = (i: number) =>
+      [...now.keys()].every((j) => {
+        const a = groups.current[i]?.position;
+        const b = groups.current[j]?.position;
+        return !a || !b || Math.hypot(a.x - b.x, a.z - b.z) > 2.2;
+      });
+    const free = people.map((_, i) => i).filter((i) => !now.has(i) && far(i));
+    const line = free.length ? say() : null;
+    if (!line) return;
+    const who = pick(free);
+    setBubbles((prev) => new Map(prev).set(who, line));
+    const id = setTimeout(() => {
+      bubbleTimers.current.delete(id);
+      setBubbles((b) => {
+        if (!b.has(who)) return b;
+        const n = new Map(b);
+        n.delete(who);
+        return n;
+      });
+    }, BUBBLE_MS);
+    bubbleTimers.current.add(id);
   };
   // Someone speaks 4 s after the city appears, then every 10–16 s; sometimes a second person answers.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
+    let replyTimer: ReturnType<typeof setTimeout> | undefined;
     const loop = (ms: number) => {
       timer = setTimeout(() => {
         talk.current();
-        if (Math.random() < 0.25) setTimeout(() => talk.current(), 1800);
+        if (Math.random() < 0.25) replyTimer = setTimeout(() => talk.current(), 1800);
         loop(10000 + Math.random() * 6000);
       }, ms);
     };
     loop(4000);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (replyTimer) clearTimeout(replyTimer);
+    };
   }, []);
   useEffect(() => {
     if (talkNow) talk.current();
@@ -137,9 +161,9 @@ export function Townsfolk({ view, segments, scene, reduced, say, talkNow }: Town
             <meshLambertMaterial color={look.hair} />
           </mesh>
           {bubbles.has(i) && (
-            <Html position={[0, 0.34, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
+            <WorldHtml position={[0, 0.34, 0]} center zIndex={20} style={{ pointerEvents: "none" }}>
               <div className="bubble">{bubbles.get(i)}</div>
-            </Html>
+            </WorldHtml>
           )}
         </group>
       ))}

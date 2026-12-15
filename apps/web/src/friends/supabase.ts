@@ -26,11 +26,14 @@ const store = (s: Session) => {
   }
 };
 
+const FETCH_TIMEOUT_MS = 10_000;
+
 async function auth(path: string, body: object): Promise<Session> {
   const res = await fetch(`${URL}/auth/v1/${path}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout?.(FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`auth ${res.status}`);
   const r = (await res.json()) as { access_token: string; refresh_token: string; expires_in: number; user: { id: string } };
@@ -55,6 +58,7 @@ async function rest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const s = await session();
   const res = await fetch(`${URL}/rest/v1/${path}`, {
     ...init,
+    signal: init.signal ?? AbortSignal.timeout?.(FETCH_TIMEOUT_MS),
     headers: { apikey: KEY!, Authorization: `Bearer ${s.access_token}`, "Content-Type": "application/json", ...init.headers },
   });
   if (!res.ok) throw new Error(`${path.split("?")[0]} ${res.status}`);

@@ -19,10 +19,10 @@ export function GuardCard({ guard }: { guard: Guard }) {
 
       {active ? (
         <>
-          <p role="timer" className="text-center text-[40px] leading-none font-bold tabular-nums text-[#0F6E56]">
+          <p role="timer" className="text-center text-[40px] leading-none font-bold tabular-nums text-[#0F6E56] dark:text-[#5DCAA5]">
             {countdownText(guard.until - guard.now)}
           </p>
-          <p className="text-center text-[15px] font-semibold text-[#2C2C2C]">Mod calm activ până {clock(guard.until)}</p>
+          <p className="text-center text-[15px] font-semibold text-[#2C2C2C] dark:text-[#F2EFE9]">Mod calm activ până {clock(guard.until)}</p>
           <p className={`text-center text-[13px] ${soft}`}>Mesajele rămân libere. Se oprește singur.</p>
         </>
       ) : (
@@ -40,7 +40,7 @@ export function GuardCard({ guard }: { guard: Guard }) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => (setMinutes(m), setCustom(""))}
-                  className={`h-12 rounded-2xl text-[14px] font-bold ${on ? "bg-[#1D9E75] text-white" : "bg-[#D6EFE6] text-[#0F6E56]"}`}
+                  className={`h-12 rounded-2xl text-[14px] font-bold ${on ? "bg-[#1D9E75] text-white" : "bg-[#D6EFE6] text-[#0F6E56] dark:bg-[#1D9E75]/20 dark:text-[#5DCAA5]"}`}
                 >
                   {m} min
                 </button>
@@ -56,7 +56,7 @@ export function GuardCard({ guard }: { guard: Guard }) {
               max={MAX_GUARD_MIN}
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
-              className="h-12 w-24 rounded-2xl bg-white px-3 text-[16px] text-[#2C2C2C] ring-1 ring-black/10 select-text"
+              className="h-12 w-24 rounded-2xl bg-white px-3 text-[16px] text-[#2C2C2C] ring-1 ring-black/10 select-text dark:bg-[#272F2B] dark:text-[#F2EFE9] dark:ring-white/12"
             />
           </label>
           <button

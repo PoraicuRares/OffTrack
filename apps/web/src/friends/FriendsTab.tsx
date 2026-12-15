@@ -6,7 +6,7 @@ import { card, panelTitle, soft } from "../ui/theme";
 import { friendView } from "./friendCity";
 import type { Friends } from "./useFriends";
 
-const input = "min-w-0 flex-1 rounded-xl bg-white px-3 py-2.5 text-[15px] ring-1 ring-black/10 outline-none focus:ring-2 focus:ring-[#1D9E75]";
+const input = "min-w-0 flex-1 rounded-xl bg-white px-3 py-2.5 text-[15px] text-[#2C2C2C] ring-1 ring-black/10 outline-none focus:ring-2 focus:ring-[#1D9E75] dark:bg-[#272F2B] dark:text-[#F2EFE9] dark:ring-white/12";
 const primary = "rounded-xl bg-[#1D9E75] px-4 py-2.5 text-[14px] font-bold text-white disabled:opacity-40";
 
 /** "Prieteni": your name and code, add a friend by code, the list, and a way to see everyone's islands. */
@@ -46,14 +46,14 @@ export function FriendsTab({ friends, onShow }: { friends: Friends; onShow: (id:
       {friends.enabled && friends.name && (
         <section className={`${card} flex flex-col gap-2 p-4`}>
           <p className={`text-[13px] ${soft}`}>Codul tău, {friends.name}</p>
-          <p className="font-mono text-[30px] font-bold tracking-[0.2em] text-[#0F6E56]">{friends.code ?? "······"}</p>
+          <p className="font-mono text-[30px] font-bold tracking-[0.2em] text-[#0F6E56] dark:text-[#5DCAA5]">{friends.code ?? "······"}</p>
           {friends.code && (
             <div className="flex gap-2">
-              <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56]" onClick={() => void navigator.clipboard?.writeText(friends.code!)}>
+              <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56] dark:bg-[#1D9E75]/20 dark:text-[#5DCAA5]" onClick={() => void navigator.clipboard?.writeText(friends.code!)}>
                 <Copy size={16} aria-hidden /> Copiază
               </button>
               {"share" in navigator && (
-                <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56]" onClick={() => void navigator.share({ text: shareText }).catch(() => undefined)}>
+                <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#1D9E75]/12 px-3 py-2 text-[14px] font-bold text-[#0F6E56] dark:bg-[#1D9E75]/20 dark:text-[#5DCAA5]" onClick={() => void navigator.share({ text: shareText }).catch(() => undefined)}>
                   <Share2 size={16} aria-hidden /> Trimite
                 </button>
               )}
@@ -66,7 +66,7 @@ export function FriendsTab({ friends, onShow }: { friends: Friends; onShow: (id:
       {friends.enabled && friends.name && (
         <section className={`${card} flex flex-col gap-2 p-4`}>
           <p className="flex items-center gap-2 text-[15px] font-bold">
-            <UserPlus size={18} aria-hidden className="text-[#0F6E56]" /> Adaugă un prieten
+            <UserPlus size={18} aria-hidden className="text-[#0F6E56] dark:text-[#5DCAA5]" /> Adaugă un prieten
           </p>
           <form
             className="flex gap-2"
@@ -106,7 +106,7 @@ export function FriendsTab({ friends, onShow }: { friends: Friends; onShow: (id:
                   </span>
                 </button>
                 {!f.id.startsWith("test-") && (
-                  <button type="button" aria-label={`Șterge-l pe ${f.name}`} onClick={() => void friends.remove(f.id)} className="grid size-9 place-items-center rounded-full text-[#5E5E5E] active:bg-black/5">
+                  <button type="button" aria-label={`Șterge-l pe ${f.name}`} onClick={() => void friends.remove(f.id)} className="grid size-9 place-items-center rounded-full text-[#5E5E5E] active:bg-black/5 dark:text-[#B3B8B4] dark:active:bg-white/10">
                     <X size={18} aria-hidden />
                   </button>
                 )}

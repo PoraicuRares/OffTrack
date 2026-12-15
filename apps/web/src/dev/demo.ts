@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { cityDayStart } from "../domain/cityDay";
+import { cityDayAt, cityDayStart } from "../domain/cityDay";
 import { devNow, EMPTY_DEV, setDev, type DevState } from "./devStore";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
-const DAY = 24 * HOUR;
 
 type Step = (s: DevState) => DevState;
 
@@ -21,7 +20,7 @@ const decide = (kind: "leave" | "calm" = "leave"): Step => (s) => {
 /** To `hour` o'clock of the next city day: 05:00 passes and the city repairs. */
 const nextDay = (hour = 10): Step => (s) => {
   const now = devNow(s);
-  const target = cityDayStart(now) + DAY + (hour - 5) * HOUR;
+  const target = cityDayAt(cityDayStart(cityDayStart(now) + 26 * HOUR), hour);
   return { ...s, clockOffsetMs: s.clockOffsetMs + target - now };
 };
 
@@ -40,7 +39,7 @@ export const DEMO: readonly { say: string; step: Step }[] = [
   { say: "Încă o clădire", step: (s) => decide()(decide()(decide()(s))) },
   { say: "Ziua 4: derulezi o oră", step: (s) => reels(60)(nextDay(14)(s)) },
   { say: "…încă o oră", step: reels(60) },
-  { say: "…și noaptea, la 23:30", step: (s) => ({ ...s, clockOffsetMs: s.clockOffsetMs + cityDayStart(devNow(s)) + 18.5 * HOUR - devNow(s) }) },
+  { say: "…și noaptea, la 23:30", step: (s) => ({ ...s, clockOffsetMs: s.clockOffsetMs + cityDayAt(cityDayStart(devNow(s)), 23, 30) - devNow(s) }) },
   { say: "Noaptea costă dublu", step: reels(30) },
   { say: "Ziua 5: dimineața se ridică o parte din oraș", step: nextDay() },
   { say: "Ziua 5: din nou o oră pe Reels", step: reels(60) },

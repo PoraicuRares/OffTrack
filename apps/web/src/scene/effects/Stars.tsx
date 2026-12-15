@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, type ReactElement } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { WATER_LEVEL } from "../config";
@@ -25,6 +25,7 @@ export function Stars({ scene, world: radius }: EffectProps): ReactElement {
     }
     return new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(positions, 3));
   }, [radius]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame((_, dt) => {
     shown.current = damp(shown.current, scene.night, Math.min(dt, 0.1), 1.5, 0.005);
     if (material.current) {

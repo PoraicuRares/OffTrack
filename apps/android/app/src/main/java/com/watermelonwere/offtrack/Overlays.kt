@@ -2,6 +2,7 @@ package com.watermelonwere.offtrack  // package of this file
 
 import android.accessibilityservice.AccessibilityService  // import AccessibilityService
 import android.content.Context  // import Context
+import android.content.res.Configuration  // import Configuration
 import android.graphics.Color  // import Color
 import android.graphics.PixelFormat  // import PixelFormat
 import android.graphics.Typeface  // import Typeface
@@ -40,7 +41,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         val view = column(topRounded = true).apply {  // builds a rounded column
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE  // screen readers announce it
             val text = "Ai ieșit din mesaje. De acum se numără timpul pe feed."  // the warning text
-            addView(label(text, 18f, INK, bold = true, center = true))  // adds the text to the column
+            addView(label(text, 18f, inkColor(), bold = true, center = true))  // adds the text to the column
         }  // end of: val view = column(topRounded = true).apply
         warning = add(view, fullScreen = false, touchable = false)  // puts it on screen, touches pass through
         warning?.postDelayed(dismissWarning, WARNING_MS)  // schedules its removal
@@ -72,11 +73,11 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         val banner = TextView(service).apply {  // creates a new text view
             this.text = text  // sets the text
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)  // text size 13 sp
-            setTextColor(INK)  // dark text
+            setTextColor(inkColor())  // dark/light text
             setPadding(dp(12), dp(8), dp(12), dp(8))  // inner spacing
             background = GradientDrawable().apply {  // rounded background
                 cornerRadius = dp(12).toFloat()  // corner radius
-                setColor(DEBUG_PAPER)  // almost white fill
+                setColor(debugPaperColor())  // theme-matching fill
             }  // end of: background = GradientDrawable().apply
         }  // end of: val banner = TextView(service).apply
         val params = WindowManager.LayoutParams(  // describes the window
@@ -132,8 +133,8 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         shownCard = null  // no shared card any more
         val body = CityNumbers.cardBody(service, minutes)  // text built from the city's numbers
         val view = column(topRounded = true).apply {  // column that becomes the card
-            addView(label("Ai terminat cu feedul?", 22f, INK, bold = true))  // title
-            addView(label(body, 16f, INK_SOFT, topMargin = 8))  // explanation text
+            addView(label("Ai terminat cu feedul?", 22f, inkColor(), bold = true))  // title
+            addView(label(body, 16f, inkSoftColor(), topMargin = 8))  // explanation text
             addView(button("Gata, ies", Style.FILLED, onLeave), buttonParams(16))  // first button: leave Instagram
             addView(button("Mod calm · Alege timpul", Style.TONAL, onGuard), buttonParams(8))  // second button: start calm mode
             addView(button("Mai stau 10 min", Style.TEXT, onSnooze), buttonParams(8))  // third button: ask again later
@@ -147,7 +148,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         if (blocker != null) return  // already showing
         val view = column(topRounded = false).apply {  // column with square corners
             gravity = Gravity.CENTER  // content centered
-            addView(label(text, 22f, INK, bold = true, center = true))  // the blocking message
+            addView(label(text, 22f, inkColor(), bold = true, center = true))  // the blocking message
             addView(button("Du-mă la mesaje", Style.FILLED, onMessages), buttonParams(24))  // button that goes to messages
         }  // end of: val view = column(topRounded = false).apply
         blocker = add(view, fullScreen = true)  // covers the whole screen
@@ -216,7 +217,7 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         box.orientation = LinearLayout.VERTICAL  // children go top to bottom
         box.setPadding(dp(24), dp(24), dp(24), dp(24))  // 24 dp padding all around
         val background = GradientDrawable()  // background shape
-        background.setColor(PAPER)  // paper colour
+        background.setColor(paperColor())  // paper colour
         if (topRounded) {  // only for bottom sheets
             val radius = dp(16).toFloat()  // 16 dp radius
             background.cornerRadii = floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)  // round just the two top corners
@@ -247,13 +248,13 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         view.setTypeface(view.typeface, Typeface.BOLD)  // bold
         view.minHeight = dp(48)  // at least 48 dp tall, easy to tap
         view.minimumHeight = dp(48)  // same minimum for the view itself
-        view.setTextColor(if (style == Style.FILLED) Color.WHITE else TEAL_DARK)  // white on filled, dark teal otherwise
+        view.setTextColor(if (style == Style.FILLED) Color.WHITE else tealDarkColor())  // white on filled, teal otherwise
         val background = GradientDrawable()  // background shape
         background.cornerRadius = dp(12).toFloat()  // rounded corners
         background.setColor(  // fill colour by style
             when (style) {  // pick by style
                 Style.FILLED -> TEAL  // solid teal
-                Style.TONAL -> TEAL_LIGHT  // light teal
+                Style.TONAL -> tealLightColor()  // light teal
                 Style.TEXT -> Color.TRANSPARENT  // no fill
             }  // end of: when (style)
         )  // end of: background.setColor
@@ -268,6 +269,16 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
             LinearLayout.LayoutParams.WRAP_CONTENT  // natural height
         ).apply { setMargins(0, dp(topMargin), 0, 0) }  // space above
 
+    private fun isDark(): Boolean =
+        (service.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun paperColor(): Int = if (isDark()) DARK_PAPER else PAPER
+    private fun inkColor(): Int = if (isDark()) DARK_INK else INK
+    private fun inkSoftColor(): Int = if (isDark()) DARK_INK_SOFT else INK_SOFT
+    private fun tealDarkColor(): Int = if (isDark()) DARK_TEAL_LIGHT else TEAL_DARK
+    private fun tealLightColor(): Int = if (isDark()) DARK_TEAL_BG else TEAL_LIGHT
+    private fun debugPaperColor(): Int = if (isDark()) DARK_DEBUG_PAPER else DEBUG_PAPER
+
     private companion object {  // shared constants
         /** The "Ai terminat?" card on screen, whichever instance drew it. */
         var shownCard: Pair<WindowManager, View>? = null  // one card for the whole process
@@ -281,5 +292,11 @@ class Overlays(private val service: AccessibilityService) {  // draws our cards 
         const val TEAL_DARK = 0xFF0F6E56.toInt()  // dark accent
         const val TEAL_LIGHT = 0xFFD6EFE6.toInt()  // light accent
         const val DEBUG_PAPER = 0xF2FFFFFF.toInt()  // debug banner background
+        const val DARK_PAPER = 0xFF1E2421.toInt()  // dark background colour
+        const val DARK_INK = 0xFFF2EFE9.toInt()  // dark main text colour
+        const val DARK_INK_SOFT = 0xFFB3B8B4.toInt()  // dark secondary text colour
+        const val DARK_TEAL_LIGHT = 0xFF5DCAA5.toInt()  // dark accent text
+        const val DARK_TEAL_BG = 0xFF1A3A30.toInt()  // dark tonal button fill
+        const val DARK_DEBUG_PAPER = 0xF21E2421.toInt()  // dark debug banner background
     }  // end of: private companion object
 }  // end of: class Overlays(private val service: Accessibi

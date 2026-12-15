@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from "react";
-import { Html } from "@react-three/drei";
+import { WorldHtml } from "../core/WorldHtml";
 import type { CityView } from "@offtrack/engine";
 import { islandRadius } from "../config";
 import { islandShape, ringsInUse } from "../plan/island";
@@ -56,12 +56,12 @@ export function FriendIsland({ view, name, at, order, night, detailed, reduced, 
       ))}
       {/* Up close the card below names the island; the label would only cover the houses. */}
       {!detailed && (
-        <Html position={[0, 2.2, 0]} center zIndexRange={[15, 0]}>
+        <WorldHtml position={[0, 2.2, 0]} center zIndex={15}>
           <button type="button" onClick={onSelect} className="friend-label">
             <span style={{ background: healthColour(view.health) }} />
             {name} · {view.health}%
           </button>
-        </Html>
+        </WorldHtml>
       )}
     </group>
   );
@@ -70,10 +70,10 @@ export function FriendIsland({ view, name, at, order, night, detailed, reduced, 
 /** The free place on the ring: a "+" that invites a friend. */
 export function InviteSpot({ at, onInvite }: { at: { x: number; z: number }; onInvite: () => void }): ReactElement {
   return (
-    <Html position={[at.x, 0.5, at.z]} center zIndexRange={[15, 0]}>
+    <WorldHtml position={[at.x, 0.5, at.z]} center zIndex={15}>
       <button type="button" onClick={onInvite} className="friend-label friend-invite">
         + Invită un prieten
       </button>
-    </Html>
+    </WorldHtml>
   );
 }

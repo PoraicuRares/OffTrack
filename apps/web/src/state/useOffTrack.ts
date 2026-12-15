@@ -5,6 +5,7 @@ import { nextDecisionAt } from "../domain/cityFromReels";
 import { DECISIONS_PER_BUILDING } from "@offtrack/engine";
 import { eventFor, type CityEvent } from "../domain/cityEvents";
 import { minutesToNextRuin } from "../domain/viewModels";
+import { nightAt } from "../scene";
 import useDecisions from "../hooks/useDecisions";
 import useReelsSessions, { type ReelsSession } from "../hooks/useReelsSessions";
 
@@ -44,18 +45,33 @@ export function useOffTrack(userId: string): OffTrack {
     [userId, all, decisions, dev, now],
   );
 
+  const [hydrated, setHydrated] = useState(() => typeof window.AndroidBridge?.onAppReady !== "function");
+  useEffect(() => {
+    if (hydrated) return;
+    const onHydrated = () => setHydrated(true);
+    window.addEventListener("reels-events", onHydrated, { once: true });
+    return () => window.removeEventListener("reels-events", onHydrated);
+  }, [hydrated]);
+
+  const wasHydrated = useRef(hydrated);
   const previous = useRef(model.view);
   const eventId = useRef(0);
   const [event, setEvent] = useState<OffTrack["event"]>(null);
   useEffect(() => {
+    // On the phone, wait until the first bridge payload hydrates the city so opening the app never fires a fake toast.
+    if (!hydrated || !wasHydrated.current) {
+      wasHydrated.current = hydrated;
+      previous.current = model.view;
+      return;
+    }
     const happened = eventFor(previous.current, model.view);
     previous.current = model.view;
     if (happened) setEvent({ ...happened, id: ++eventId.current });
-  }, [model.view]);
+  }, [model.view, hydrated]);
 
   // The card on the phone words these numbers; the rules stay here.
   const card = JSON.stringify({
-    minutesToRuin: minutesToNextRuin(model.view),
+    minutesToRuin: minutesToNextRuin(model.view, 1, nightAt(now) >= 1),
     decisions: model.view.decisions_progress,
     perBuilding: DECISIONS_PER_BUILDING,
     // Only the phone's real decisions: Dev tab ones may sit at a moved (future) clock.

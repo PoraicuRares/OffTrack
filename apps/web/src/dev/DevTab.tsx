@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { countdownText, type Guard } from "../hooks/useGuard";
 import { startDemo, stopDemo, useDemo } from "./demo";
 import { TZ } from "@offtrack/engine";
-import { cityDayStart } from "../domain/cityDay";
+import { cityDayAt, cityDayStart } from "../domain/cityDay";
 import type { OffTrack } from "../state/useOffTrack";
 import { card, panelTitle, soft } from "../ui/theme";
 import { currentSpeed, EMPTY_DEV, setDev, useDev, type DevState } from "./devStore";
@@ -50,7 +50,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
       </header>
 
       <section className={`${card} p-4`}>
-        <h2 className="text-[15px] font-bold text-[#2C2C2C]">Demo pentru juriu</h2>
+        <h2 className="text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Demo pentru juriu</h2>
         <p className={`mb-3 text-[13px] ${soft}`}>
           {demo ? `Pasul ${demo.step}/${demo.total}: ${demo.say}. Treci mai departe cu „Următorul” din bara de pe Oraș.` : "Nouă zile, pas cu pas, pe tab-ul Oraș: o bară spune ce se întâmplă și treci la pasul următor când vrei. Pornește de la un oraș nou."}
         </p>
@@ -89,8 +89,8 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
       <Group title="Timp">
         <Row label={`Ceas: ${clock.format(now)}${dev.clockOffsetMs ? " (mutat)" : ""}`}>
           <Btn onClick={() => jumpTo(now + HOUR, now)}>+1 oră</Btn>
-          <Btn onClick={() => jumpTo(day + 18.5 * HOUR + (day + 18.5 * HOUR <= now ? 24 * HOUR : 0), now)}>La 23:30</Btn>
-          <Btn onClick={() => jumpTo(day + 24 * HOUR + MIN, now)}>Mâine 05:01</Btn>
+          <Btn onClick={() => { const t = cityDayAt(day, 23, 30); jumpTo(t <= now ? cityDayAt(cityDayStart(day + 26 * HOUR), 23, 30) : t, now); }}>La 23:30</Btn>
+          <Btn onClick={() => jumpTo(cityDayAt(cityDayStart(day + 26 * HOUR), 5, 1), now)}>Mâine 05:01</Btn>
           <Btn onClick={() => set({ clockOffsetMs: 0 })}>Ora reală</Btn>
         </Row>
         <Row label={`Viteză: ×${speed} (Reels de acum încolo costă de ${speed} ori mai mult)`}>
@@ -118,7 +118,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
       </Group>
 
       <details className={`${card} p-4`}>
-        <summary className="min-h-6 cursor-pointer text-[15px] font-bold text-[#2C2C2C]">Starea orașului (numere)</summary>
+        <summary className="min-h-6 cursor-pointer text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">Starea orașului (numere)</summary>
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] tabular-nums">
           {[
             ["Puncte", Math.floor(view.points)],
@@ -132,7 +132,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
           ].map(([k, v]) => (
             <div key={k} className="contents">
               <dt className={soft}>{k}</dt>
-              <dd className="text-right font-semibold text-[#2C2C2C]">{v}</dd>
+              <dd className="text-right font-semibold text-[#2C2C2C] dark:text-[#F2EFE9]">{v}</dd>
             </div>
           ))}
         </dl>
@@ -141,7 +141,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
       <button
         type="button"
         onClick={clearAll}
-        className="min-h-12 rounded-2xl border-2 border-[#B3261E]/30 text-[15px] font-semibold text-[#B3261E]"
+        className="min-h-12 rounded-2xl border-2 border-[#B3261E]/30 text-[15px] font-semibold text-[#B3261E] dark:border-[#F29B7E]/40 dark:text-[#F29B7E]"
       >
         Șterge datele de test
       </button>
@@ -152,7 +152,7 @@ export function DevTab({ offTrack, guard }: { offTrack: OffTrack; guard: Guard }
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={`${card} flex flex-col gap-4 p-4`}>
-      <h2 className="text-[15px] font-bold text-[#2C2C2C]">{title}</h2>
+      <h2 className="text-[15px] font-bold text-[#2C2C2C] dark:text-[#F2EFE9]">{title}</h2>
       {children}
     </section>
   );
@@ -168,7 +168,7 @@ function Row({ label, children }: { label?: string; children: ReactNode }) {
 }
 
 const TONES = {
-  plain: "bg-white text-[#2C2C2C] ring-1 ring-black/10",
+  plain: "bg-white text-[#2C2C2C] ring-1 ring-black/10 dark:bg-[#272F2B] dark:text-[#F2EFE9] dark:ring-white/12",
   good: "bg-[#1D9E75] text-white",
   warn: "bg-[#D85A30] text-white",
 };

@@ -30,10 +30,11 @@ export function offTrackModel(
   speedAt: (start: number) => number = () => 1,
   testDecisions: Decision[] = [],
 ): OffTrackModel {
+  const cleanTest = testDecisions.filter((d) => Number.isFinite(d.at));
   const summaries = [
     ...sessions.flatMap((s) => reelsSummary(userId, s, nowMs, speedAt(s.start)) ?? []),
-    ...[...countedDecisions(decisions), ...testDecisions].map((d) => decisionSummary(userId, d)),
+    ...[...countedDecisions(decisions), ...cleanTest].map((d) => decisionSummary(userId, d)),
   ];
   const { city, stories } = cityHistory(userId, summaries, nowMs, config);
-  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, [...decisions, ...testDecisions], nowMs), nextGoodAt: nextDecisionAt(decisions) };
+  return { view: views.create(city), stories, nextSlot: nextBuildSlot(city, config), today: todayStats(sessions, [...decisions, ...cleanTest], nowMs), nextGoodAt: nextDecisionAt(decisions) };
 }

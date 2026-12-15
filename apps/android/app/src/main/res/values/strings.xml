@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">OffTrack</string>
-    <string name="accessibility_service_description">Detects when Instagram opens and can send you back out of the feed.</string>
+    <string name="accessibility_service_description">Detectează când intri pe Instagram și te ajută să ieși din feed.</string>
 </resources>

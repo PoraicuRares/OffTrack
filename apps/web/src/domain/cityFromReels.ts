@@ -1,4 +1,5 @@
-import { City, CityConfig, CityViewFactory, DayBoundary, TZ, type SessionSummary, type SlotState } from "@offtrack/engine";
+import { City, CityConfig, CityViewFactory, DayBoundary, type SessionSummary, type SlotState } from "@offtrack/engine";
+import { cityDayAt, cityDayStart } from "./cityDay";
 import type { ReelsSession } from "../hooks/useReelsSessions";
 
 /** A decision made on the phone ("Ai terminat?" / "Mod calm"); `at` is epoch ms. */
@@ -13,7 +14,9 @@ export const DECISION_GAP_MS = 30 * 60_000;
 /** The decisions that count: the first one, then only those at least [DECISION_GAP_MS] after the last counted. */
 export function countedDecisions(decisions: readonly Decision[]): Decision[] {
   const counted: Decision[] = [];
-  for (const d of [...decisions].sort((a, b) => a.at - b.at)) {
+  const valid = decisions.filter((d) => Number.isFinite(d.at));
+  const ordered = [...valid].sort((a, b) => a.at - b.at || (a.kind === b.kind ? 0 : a.kind === "leave" ? -1 : 1));
+  for (const d of ordered) {
     const last = counted[counted.length - 1];
     if (!last || d.at - last.at >= DECISION_GAP_MS) counted.push(d);
   }
@@ -32,23 +35,19 @@ export const MIN_SESSION_SEC = 10;
 /** A forgotten, never-closed session must not count for days. */
 export const MAX_SESSION_SEC = 4 * 3600;
 
-const MINUTE_MS = 60_000;
-const NIGHT_START_HOUR = 23;
-const NIGHT_END_HOUR = 5;
-const hourFormat = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" });
+const HOUR_MS = 3_600_000;
 
-const isNight = (ms: number): boolean => {
-  const hour = Number(hourFormat.formatToParts(ms).find((p) => p.type === "hour")?.value);
-  return hour >= NIGHT_START_HOUR || hour < NIGHT_END_HOUR;
-};
-
-/** Seconds of [startMs, endMs) between 23:00 and 05:00 Bucharest time (checked minute by minute). */
+/** Seconds of [startMs, endMs) between 23:00 and 05:00 Bucharest time (exact across boundaries and DST). */
 export function nightSeconds(startMs: number, endMs: number): number {
-  let night = 0;
-  for (let t = startMs; t < endMs; t += MINUTE_MS) {
-    if (isNight(t)) night += Math.min(MINUTE_MS, endMs - t) / 1000;
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
+  let nightMs = 0;
+  for (let dStart = cityDayStart(startMs); dStart < endMs; ) {
+    const dEnd = cityDayStart(dStart + 26 * HOUR_MS);
+    const nStart = cityDayAt(dStart, 23, 0);
+    nightMs += Math.max(0, Math.min(endMs, dEnd) - Math.max(startMs, nStart));
+    dStart = dEnd;
   }
-  return Math.round(night);
+  return Math.round(nightMs / 1000);
 }
 
 const base = (userId: string, id: string, at: number): SessionSummary => ({
@@ -92,12 +91,15 @@ export const decisionSummary = (userId: string, decision: Decision): SessionSumm
   response: decision.kind,
 });
 
+const byTimeAndId = (a: SessionSummary, b: SessionSummary) =>
+  a.started_at - b.started_at || a.session_id.localeCompare(b.session_id);
+
 /**
  * The city as the engine rules make it from what happened, in order: points per session, the morning
  * halving at 05:00, good decisions building new houses. The same input always gives the same city.
  */
 export function replay(userId: string, sessions: SessionSummary[], nowMs: number, config = new CityConfig()): City {
-  const ordered = [...sessions].sort((a, b) => a.started_at - b.started_at);
+  const ordered = [...sessions].sort(byTimeAndId);
   const morning = mornings(ordered, config);
   const city = ordered.reduce((c, s) => morning(c, s.started_at).applySession(s), City.create(userId, config));
   return morning(city, nowMs);
@@ -119,11 +121,25 @@ function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
   const days = new DayBoundary(config);
   const reelsSec = new Map<string, number>();
   for (const s of sessions) {
-    const key = days.dayKey(s.started_at, config.tz);
-    reelsSec.set(key, (reelsSec.get(key) ?? 0) + s.aimless_sec);
+    const startKey = days.dayKey(s.started_at, config.tz);
+    const totalMs = s.updated_at - s.started_at;
+    if (totalMs <= 0 || days.dayKey(s.updated_at, config.tz) === startKey) {
+      reelsSec.set(startKey, (reelsSec.get(startKey) ?? 0) + s.aimless_sec);
+      continue;
+    }
+    // Session crosses 05:00: split aimless seconds proportionally across the city days it spans.
+    for (let dStart = cityDayStart(s.started_at); dStart < s.updated_at; ) {
+      const dEnd = cityDayStart(dStart + 26 * HOUR_MS);
+      const overlap = Math.max(0, Math.min(s.updated_at, dEnd) - Math.max(s.started_at, dStart));
+      if (overlap > 0) {
+        const key = days.dayKey(Math.max(s.started_at, dStart), config.tz);
+        reelsSec.set(key, (reelsSec.get(key) ?? 0) + s.aimless_sec * (overlap / totalMs));
+      }
+      dStart = dEnd;
+    }
   }
   return (city: City, at: number): City => {
-    const state = city.toState();
+    const state = city.summary();
     const last = state.last_rollover_day;
     const next = city.rollover(at, config.tz); // only for its day bookkeeping; the points are ours
     if (!last || last >= days.dayKey(at, config.tz)) return next;
@@ -131,7 +147,7 @@ function mornings(sessions: readonly SessionSummary[], config: CityConfig) {
     const total = state.buildings_total;
     const lastDay = repairs((reelsSec.get(last) ?? 0) < GOOD_DAY_SEC ? REPAIR_AFTER_GOOD_DAY : REPAIR_AFTER_BAD_DAY, total);
     const repaired = lastDay + (crossed - 1) * repairs(REPAIR_AFTER_GOOD_DAY, total);
-    return City.fromState({ ...next.toState(), points: Math.max(0, state.points - repaired * config.pointsPerRuin) }, config);
+    return next.withPoints(state.points - repaired * config.pointsPerRuin);
   };
 }
 
@@ -156,13 +172,21 @@ export function cityHistory(
   const views = new CityViewFactory(config);
   const stories = new Map<number, SlotStory>();
   let city = City.create(userId, config);
-  const ordered = [...sessions].sort((a, b) => a.started_at - b.started_at);
+  const ordered = [...sessions].sort(byTimeAndId);
   const repair = mornings(ordered, config);
+  let prevTotal = city.summary().buildings_total;
+  let prevRuins = city.ruins;
   let states: SlotState[] = views.create(city).slots.map((s) => s.state);
   const step = (next: City, tell: (changes: Change[]) => void) => {
+    const nextTotal = next.summary().buildings_total;
+    const nextRuins = next.ruins;
+    if (nextTotal === prevTotal && nextRuins === prevRuins) {
+      city = next;
+      return;
+    }
     const after = views.create(next).slots.map((s) => s.state);
     tell(after.flatMap((to, index) => (states[index] === to ? [] : [{ index, from: states[index]!, to }])));
-    [city, states] = [next, after];
+    [city, prevTotal, prevRuins, states] = [next, nextTotal, nextRuins, after];
   };
   const morning = (at: number) => (changes: Change[]) => {
     for (const c of changes) if (c.from === "ruin" && c.to === "intact") stories.set(c.index, { kind: "rebuilt", at, by: "morning" });
