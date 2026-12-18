@@ -72,11 +72,11 @@ const HOME = { x: 0, z: 0 };
  * Isometric camera with pan and zoom, no rotation. `world` is how far friends' islands reach: zooming out (or
  * `focus`ing the whole world) shows them; `focus` frames one island, ours by default.
  */
-export function Rig({ radius, world = radius, focus }: { radius: number; world?: number; focus?: { x: number; z: number; radius: number } }): ReactElement {
+export function Rig({ radius, world = radius, focus }: { radius: number; world?: number; focus?: { x: number; z: number; radius: number; pad?: number } }): ReactElement {
   const controls = useRef<MapControlsImpl | null>(null);
   const size = useThree((s) => s.size);
-  const fitFor = (r: number) => Math.min(size.width, size.height) / (r * 2.1);
-  const fit = fitFor(focus?.radius ?? radius);
+  const fitFor = (r: number, pad = 0) => Math.max(1, Math.min(size.width, size.height) - pad * 2) / (r * 2.1);
+  const fit = fitFor(focus?.radius ?? radius, focus?.pad);
   const clamp = useClampedPan(controls, world > radius ? world * 0.85 : radius * 0.6);
   useFittedZoom(fit);
   useGlideTo(controls, focus ?? HOME);
@@ -88,7 +88,7 @@ export function Rig({ radius, world = radius, focus }: { radius: number; world?:
         makeDefault
         enableRotate={false}
         screenSpacePanning={false}
-        minZoom={Math.min(fitFor(world) * 0.9, fitFor(radius) * 0.6)}
+        minZoom={Math.min(fitFor(world, focus?.pad) * 0.9, fitFor(radius) * 0.6)}
         maxZoom={fitFor(radius) * 3.5}
         onChange={clamp}
       />

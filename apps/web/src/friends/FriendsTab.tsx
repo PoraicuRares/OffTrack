@@ -3,6 +3,7 @@ import { Copy, Globe, Share2, UserPlus, X } from "lucide-react";
 import { buildingsText } from "../domain/viewModels";
 import { HealthRing } from "../ui/HealthRing";
 import { card, panelTitle, soft } from "../ui/theme";
+import { MAX_FRIENDS_ON_MAP } from "../scene/plan/archipelago";
 import { friendView } from "./friendCity";
 import type { Friends } from "./useFriends";
 
@@ -92,6 +93,9 @@ export function FriendsTab({ friends, onShow }: { friends: Friends; onShow: (id:
           <button type="button" onClick={() => onShow("world")} className={`${primary} flex items-center justify-center gap-2 py-3`}>
             <Globe size={18} aria-hidden /> View all islands
           </button>
+          {list.length > MAX_FRIENDS_ON_MAP && (
+            <p className={`text-[13px] ${soft}`}>The map shows your first {MAX_FRIENDS_ON_MAP} friends. The rest are only in this list.</p>
+          )}
           <ul className="flex flex-col gap-2">
             {list.map(({ f, view }) => (
               <li key={f.id} className={`${card} flex items-center gap-3 p-3`}>

@@ -52,12 +52,16 @@ function useStreets(view: CityView, rings: number) {
   }, [built, rings]);
 }
 
+/** Half a name pill, in pixels: kept free at the screen edge when all islands are in view. */
+const LABEL_PAD = 64;
+
 /** Frames every island (ours, friends', the invite spot): centred on all of them, not on ours. */
 function overview(radius: number, map: ReturnType<typeof archipelago>, radii: readonly number[]) {
   const spots = [{ x: 0, z: 0, r: radius }, ...map.islands.map((p, i) => ({ ...p, r: radii[i]! })), ...(map.free ? [{ ...map.free, r: 3 }] : [])];
   const x = spots.reduce((s, p) => s + p.x, 0) / spots.length;
   const z = spots.reduce((s, p) => s + p.z, 0) / spots.length;
-  return { x, z, radius: Math.max(...spots.map((p) => Math.hypot(p.x - x, p.z - z) + p.r)) };
+  // `pad`: the name pills are wider than the islands under them, so the edge of the screen must leave room for them.
+  return { x, z, radius: Math.max(...spots.map((p) => Math.hypot(p.x - x, p.z - z) + p.r)), pad: LABEL_PAD };
 }
 
 /** The 3D city: a procedural low-poly island seen from an isometric camera. Pure display, no data access. */
@@ -79,9 +83,12 @@ export function CityScene({ view, scene, onSelect, construction, say, talkNow, f
   );
   const friendRadii = friends.map((f) => islandRadius(ringsInUse(f.view.slots)));
   const map = friends.length ? archipelago(radius, friendRadii) : null;
-  const focused = friends.findIndex((f) => f.id === focus);
+  // Only the first friends fit on the ring; the others live in the list. Asking for one of them shows everyone.
+  const shown = map ? friends.slice(0, map.islands.length) : [];
+  const focused = shown.findIndex((f) => f.id === focus);
+  const offMap = focus !== null && focus !== "world" && focused < 0 && friends.some((f) => f.id === focus);
   const target =
-    focus === "world" && map
+    (focus === "world" || offMap) && map
       ? overview(radius, map, friendRadii)
       : focused >= 0 && map
         ? { ...map.islands[focused]!, radius: friendRadii[focused]! }
@@ -94,7 +101,7 @@ export function CityScene({ view, scene, onSelect, construction, say, talkNow, f
       <Rig radius={radius} world={map?.worldRadius} focus={target} />
       <Terrain radius={radius} shape={shape} seed={view.user_id} reach={map ? Math.max(7, (map.worldRadius * 4) / radius) : 7} />
       {map &&
-        friends.slice(0, map.islands.length).map((f, i) => (
+        shown.map((f, i) => (
           <FriendIsland key={f.id} view={f.view} name={f.name} at={map.islands[i]!} order={i} night={knobs.night} detailed={i === focused} reduced={reduced} onSelect={() => onFriend?.(f.id)} />
         ))}
       {map?.free && onInvite && <InviteSpot at={map.free} onInvite={onInvite} />}
