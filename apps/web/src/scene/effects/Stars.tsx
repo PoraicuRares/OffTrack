@@ -6,7 +6,7 @@ import { rndFor } from "../core/random";
 import { damp } from "../transitions/timing";
 import type { EffectProps } from "./types";
 
-const COUNT = 900;
+const COUNT = 1800;
 
 /**
  * Stars mirrored on the sea around the island at night (23:00–05:00 is when Reels cost double: the city shows
@@ -20,7 +20,7 @@ export function Stars({ scene, world: radius }: EffectProps): ReactElement {
     const positions = new Float32Array(COUNT * 3);
     for (let i = 0; i < COUNT; i++) {
       const a = rnd() * Math.PI * 2;
-      const r = radius * (1.25 + Math.sqrt(rnd()) * 4);
+      const r = radius * (1.25 + Math.sqrt(rnd()) * 7);
       positions.set([Math.cos(a) * r, WATER_LEVEL + 0.03, Math.sin(a) * r], i * 3);
     }
     return new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(positions, 3));

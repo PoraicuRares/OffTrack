@@ -82,7 +82,9 @@ export function Rig({ radius, world = radius, focus }: { radius: number; world?:
   useGlideTo(controls, focus ?? HOME);
   return (
     <>
-      <OrthographicCamera makeDefault position={CAMERA_POSITION} near={0.1} far={800} />
+      {/* Ground between the camera and the target is cut by a positive `near`: zoomed out, that showed as a grey band
+          at the bottom of the screen. A negative near keeps the whole sea in front of the lens. */}
+      <OrthographicCamera makeDefault position={CAMERA_POSITION} near={-2500} far={2500} />
       <MapControls
         ref={controls}
         makeDefault

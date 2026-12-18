@@ -62,7 +62,7 @@ The card offers **Done, I'm leaving** (takes you home and counts as a good decis
     <td align="center"><img src="docs/images/city-damaged.png" width="210" alt="City with damage and smoke"><br><sub><b>City</b><br>damage, smoke, repairs</sub></td>
     <td align="center"><img src="docs/images/today.png" width="210" alt="Daily summary screen"><br><sub><b>Today</b><br>minutes, streak, last 7 days</sub></td>
     <td align="center"><img src="docs/images/calm-mode.png" width="210" alt="Calm mode screen"><br><sub><b>Calm mode</b><br>a break you choose</sub></td>
-    <td align="center"><img src="docs/images/friends.png" width="210" alt="Friends screen with a friend code"><br><sub><b>Friends</b><br>6-character codes</sub></td>
+    <td align="center"><img src="docs/images/friends-1.png" width="210" alt="Friends' islands around your own city, each with its name and health"><br><sub><b>Friends</b><br>their islands next to yours</sub></td>
   </tr>
 </table>
 

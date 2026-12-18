@@ -99,7 +99,8 @@ export function CityScene({ view, scene, onSelect, construction, say, talkNow, f
         <Effect key={i} scene={knobs} radius={radius} world={map ? map.worldRadius : radius} reduced={reduced} />
       ))}
       <Rig radius={radius} world={map?.worldRadius} focus={target} />
-      <Terrain radius={radius} shape={shape} seed={view.user_id} reach={map ? Math.max(7, (map.worldRadius * 4) / radius) : 7} />
+      {/* The sea must outrun the screen at the furthest zoom, or its edge shows as a grey band (tall phones, labels' padding). */}
+      <Terrain radius={radius} shape={shape} seed={view.user_id} reach={map ? Math.max(7, (map.worldRadius * 9) / radius) : 7} />
       {map &&
         shown.map((f, i) => (
           <FriendIsland key={f.id} view={f.view} name={f.name} at={map.islands[i]!} order={i} night={knobs.night} detailed={i === focused} reduced={reduced} onSelect={() => onFriend?.(f.id)} />
